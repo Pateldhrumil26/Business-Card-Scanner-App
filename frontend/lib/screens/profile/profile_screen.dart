@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/config/supabase_config.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/helpers.dart';
 import '../../providers/auth_provider.dart';
 import '../auth/login_screen.dart';
 import 'change_password_dialog.dart';
-import 'server_config_dialog.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -134,16 +134,13 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const Divider(height: 1, indent: 54, color: AppColors.border),
                   ListTile(
-                    leading: const Icon(Icons.dns_outlined, color: AppColors.textSecondary),
-                    title: const Text('Backend Server Configuration'),
-                    subtitle: const Text('Switch between emulator, device LAN, or custom URL'),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textMuted),
-                    onTap: () {
-                      showDialog(
-                        context: context,
-                        builder: (_) => const ServerConfigDialog(),
-                      );
-                    },
+                    leading: const Icon(Icons.cloud_done_outlined, color: AppColors.textSecondary),
+                    title: const Text('Cloud Backend'),
+                    subtitle: Text(
+                      SupabaseConfig.isConfigured
+                          ? 'Supabase Serverless (Connected)'
+                          : 'Supabase Serverless (Configure URL & Key)',
+                    ),
                   ),
                   const Divider(height: 1, indent: 54, color: AppColors.border),
                   ListTile(

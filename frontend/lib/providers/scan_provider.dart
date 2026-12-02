@@ -1,15 +1,12 @@
-import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
-import '../core/api/api_client.dart';
-import '../core/api/api_endpoints.dart';
-import '../core/api/api_exception.dart';
+import '../core/config/supabase_config.dart';
+import '../core/services/supabase_storage_service.dart';
+import '../core/utils/local_card_parser.dart';
 import '../models/contact_model.dart';
 
 class ScanProvider with ChangeNotifier {
-  final ApiClient _api = ApiClient();
-
   File? _scannedImageFile;
   File? _scannedBackImageFile;
   String _rawExtractedText = '';
@@ -38,8 +35,8 @@ class ScanProvider with ChangeNotifier {
 
   /// Process captured/selected image(s):
   /// 1. Runs Google ML Kit Text Recognition on front (and optional back) image
-  /// 2. Uploads images to backend /api/cards/upload
-  /// 3. Sends combined extracted text to backend /api/cards/extract for intelligent parsing
+  /// 2. Uploads images to Supabase Storage (`business-cards`)
+  /// 3. Invokes Supabase Edge Function `extract-card` (with local parser fallback)
   Future<bool> processBusinessCardImage(File imageFile, {File? backImageFile}) async {
     _scannedImageFile = imageFile;
     _scannedBackImageFile = backImageFile;
@@ -60,7 +57,6 @@ class ScanProvider with ChangeNotifier {
 
       String frontText = recognizedText.text;
 
-      // Extract lines with their visual bounding box heights (to accurately detect largest font Company text)
       final List<Map<String, dynamic>> lineData = [];
       for (final block in recognizedText.blocks) {
         for (final line in block.lines) {
@@ -104,105 +100,95 @@ class ScanProvider with ChangeNotifier {
           : frontText;
 
       if (_rawExtractedText.trim().isEmpty) {
-        throw ApiException(
-          message: 'No readable text was detected on the card. Please ensure good lighting and clear focus, then retake.',
+        throw Exception(
+          'No readable text was detected on the card. Please ensure good lighting and clear focus, then retake.',
         );
       }
 
-      // Step 2: Upload Card Image(s) to AWS S3 (Multer-free)
-      _processingStatusText = 'Uploading card image(s) to AWS S3...';
+      // Step 2: Upload Card Image(s) to Supabase Storage
+      _processingStatusText = 'Uploading card image(s) to Supabase Storage...';
       notifyListeners();
 
       try {
-        final bytes = await imageFile.readAsBytes();
-        final base64String = base64Encode(bytes);
-        final fileName = imageFile.path.split(Platform.pathSeparator).last;
-
-        String? backBase64;
-        String? backFileName;
-        if (backImageFile != null && await backImageFile.exists()) {
-          final backBytes = await backImageFile.readAsBytes();
-          backBase64 = base64Encode(backBytes);
-          backFileName = backImageFile.path.split(Platform.pathSeparator).last;
-        }
-
-        final uploadRes = await _api.post(
-          ApiEndpoints.uploadCard,
-          data: {
-            'image': base64String,
-            'fileName': fileName,
-            'mimeType': fileName.endsWith('.png') ? 'image/png' : 'image/jpeg',
-            if (backBase64 != null) 'backImage': backBase64,
-            if (backFileName != null) 'backFileName': backFileName,
-          },
+        final uploaded = await SupabaseStorageService.uploadBusinessCard(
+          frontFile: imageFile,
+          backFile: backImageFile,
+          extractedText: _rawExtractedText,
         );
 
-        if (uploadRes.statusCode == 201 && uploadRes.data['card'] != null) {
-          _uploadedCardId = uploadRes.data['card']['id'];
-          _cardImageUrl = uploadRes.data['card']['imageUrl'];
-          _backCardImageUrl = uploadRes.data['card']['backImageUrl'];
+        if (uploaded != null) {
+          _uploadedCardId = uploaded.cardId;
+          _cardImageUrl = uploaded.imageUrl;
+          _backCardImageUrl = uploaded.backImageUrl;
         }
       } catch (uploadErr) {
-        // Continue extraction even if network upload hit soft issue
-        debugPrint('[AWS S3 Upload Soft Failure]: $uploadErr');
+        debugPrint('[Supabase Storage Upload Soft Failure]: $uploadErr');
+        _cardImageUrl = imageFile.path;
+        _backCardImageUrl = backImageFile?.path;
       }
 
-      // Step 3: Send to Backend Intelligent Extraction Endpoint
+      // Step 3: Extract structured details via Supabase Edge Function (with local fallback)
       _processingStatusText = 'Structuring details (names, companies, numbers, services)...';
       notifyListeners();
 
-      final extractRes = await _api.post(
-        ApiEndpoints.extractCard,
-        data: {
-          'rawText': _rawExtractedText,
-          'cardId': _uploadedCardId,
-          'lineData': lineData,
-        },
-      );
-
-      if (extractRes.statusCode == 200 && extractRes.data['data'] != null) {
-        final data = extractRes.data['data'];
-
-        _missingFields = List<String>.from(data['missingFields'] ?? []);
-
-        final List<DetectedPerson> detectedPersons = [];
-        if (data['detectedPersons'] != null && data['detectedPersons'] is List) {
-          for (final p in data['detectedPersons']) {
-            if (p is Map<String, dynamic>) {
-              detectedPersons.add(DetectedPerson.fromJson(p));
-            }
-          }
-        }
-
-        _extractedContact = ContactModel(
-          id: '',
-          businessCardId: _uploadedCardId,
-          cardImageUrl: _cardImageUrl,
-          backImageUrl: _backCardImageUrl,
-          personName: data['personName'] ?? '',
-          companyName: data['companyName'] ?? '',
-          designation: data['designation'] ?? '',
-          phone: data['phone'] ?? '',
-          alternativePhone: data['alternativePhone'] ?? '',
-          email: data['email'] ?? '',
-          website: data['website'] ?? '',
-          address: data['address'] ?? '',
-          city: data['city'] ?? '',
-          state: data['state'] ?? '',
-          country: data['country'] ?? 'India',
-          gstNumber: data['gstNumber'] ?? '',
-          category: data['category'] ?? 'Business',
-          servicesOffered: data['servicesOffered'] ?? '',
-          hasMultiplePersons: data['hasMultiplePersons'] == true || detectedPersons.length >= 2,
-          detectedPersons: detectedPersons,
+      Map<String, dynamic> data;
+      try {
+        final fnRes = await SupabaseConfig.client.functions.invoke(
+          'extract-card',
+          body: {
+            'rawText': _rawExtractedText,
+            'cardId': _uploadedCardId,
+            'lineData': lineData,
+          },
         );
 
-        _isProcessing = false;
-        notifyListeners();
-        return true;
+        if (fnRes.status == 200 && fnRes.data != null && fnRes.data['data'] != null) {
+          data = Map<String, dynamic>.from(fnRes.data['data']);
+        } else {
+          data = LocalCardParser.parse(_rawExtractedText, lineData);
+        }
+      } catch (fnErr) {
+        debugPrint('[Edge Function Fallback to Local Parser]: $fnErr');
+        data = LocalCardParser.parse(_rawExtractedText, lineData);
       }
-    } on ApiException catch (e) {
-      _errorMessage = e.message;
+
+      _missingFields = List<String>.from(data['missingFields'] ?? []);
+
+      final List<DetectedPerson> detectedPersons = [];
+      if (data['detectedPersons'] != null && data['detectedPersons'] is List) {
+        for (final p in data['detectedPersons']) {
+          if (p is Map) {
+            detectedPersons.add(DetectedPerson.fromJson(Map<String, dynamic>.from(p)));
+          }
+        }
+      }
+
+      _extractedContact = ContactModel(
+        id: '',
+        businessCardId: _uploadedCardId,
+        cardImageUrl: _cardImageUrl,
+        backImageUrl: _backCardImageUrl,
+        personName: data['personName'] ?? '',
+        companyName: data['companyName'] ?? '',
+        designation: data['designation'] ?? '',
+        phone: data['phone'] ?? '',
+        alternativePhone: data['alternativePhone'] ?? '',
+        email: data['email'] ?? '',
+        website: data['website'] ?? '',
+        address: data['address'] ?? '',
+        city: data['city'] ?? '',
+        state: data['state'] ?? '',
+        country: data['country'] ?? 'India',
+        gstNumber: data['gstNumber'] ?? '',
+        category: data['category'] ?? 'Business',
+        servicesOffered: data['servicesOffered'] ?? '',
+        hasMultiplePersons: data['hasMultiplePersons'] == true || detectedPersons.length >= 2,
+        detectedPersons: detectedPersons,
+      );
+
+      _isProcessing = false;
+      notifyListeners();
+      return true;
     } catch (e) {
       _errorMessage = 'OCR Processing error: $e';
     } finally {

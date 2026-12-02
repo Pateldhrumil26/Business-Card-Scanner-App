@@ -84,13 +84,14 @@ class ContactModel {
     String? backImg;
     String? cardId;
 
-    if (json['businessCardId'] != null) {
-      if (json['businessCardId'] is Map<String, dynamic>) {
-        cardImg = json['businessCardId']['originalImage'];
-        backImg = json['businessCardId']['backImage'];
-        cardId = json['businessCardId']['_id'] ?? json['businessCardId']['id'];
-      } else if (json['businessCardId'] is String) {
-        cardId = json['businessCardId'];
+    final rawCard = json['businessCardId'] ?? json['business_card_id'] ?? json['business_cards'];
+    if (rawCard != null) {
+      if (rawCard is Map<String, dynamic>) {
+        cardImg = rawCard['originalImage'] ?? rawCard['original_image'];
+        backImg = rawCard['backImage'] ?? rawCard['back_image'];
+        cardId = rawCard['_id'] ?? rawCard['id'];
+      } else if (rawCard is String) {
+        cardId = rawCard;
       }
     }
 
@@ -103,30 +104,57 @@ class ContactModel {
       }
     }
 
+    final created = json['createdAt'] ?? json['created_at'];
+
     return ContactModel(
       id: json['_id'] ?? json['id'] ?? '',
       businessCardId: cardId,
-      cardImageUrl: cardImg ?? json['cardImageUrl'],
-      backImageUrl: backImg ?? json['backImageUrl'],
-      personName: json['personName'] ?? '',
-      companyName: json['companyName'] ?? '',
+      cardImageUrl: cardImg ?? json['cardImageUrl'] ?? json['card_image_url'],
+      backImageUrl: backImg ?? json['backImageUrl'] ?? json['back_image_url'],
+      personName: json['personName'] ?? json['person_name'] ?? '',
+      companyName: json['companyName'] ?? json['company_name'] ?? '',
       designation: json['designation'] ?? '',
       phone: json['phone'] ?? '',
-      alternativePhone: json['alternativePhone'] ?? '',
+      alternativePhone: json['alternativePhone'] ?? json['alternative_phone'] ?? '',
       email: json['email'] ?? '',
       website: json['website'] ?? '',
       address: json['address'] ?? '',
       city: json['city'] ?? '',
       state: json['state'] ?? '',
       country: json['country'] ?? 'India',
-      gstNumber: json['gstNumber'] ?? '',
+      gstNumber: json['gstNumber'] ?? json['gst_number'] ?? '',
       category: json['category'] ?? 'Business',
-      servicesOffered: json['servicesOffered'] ?? '',
+      servicesOffered: json['servicesOffered'] ?? json['services_offered'] ?? '',
       notes: json['notes'] ?? '',
       hasMultiplePersons: json['hasMultiplePersons'] == true || persons.length >= 2,
       detectedPersons: persons,
-      createdAt: json['createdAt'] != null ? DateTime.tryParse(json['createdAt']) : null,
+      createdAt: created != null ? DateTime.tryParse(created.toString()) : null,
     );
+  }
+
+  /// Convert to Supabase Postgres snake_case payload
+  Map<String, dynamic> toSupabaseJson(String userId) {
+    return {
+      'user_id': userId,
+      'person_name': personName,
+      'company_name': companyName,
+      'designation': designation,
+      'phone': phone,
+      'alternative_phone': alternativePhone,
+      'email': email,
+      'website': website,
+      'address': address,
+      'city': city,
+      'state': state,
+      'country': country,
+      'gst_number': gstNumber,
+      'category': category,
+      'services_offered': servicesOffered,
+      'notes': notes,
+      if (businessCardId != null && businessCardId!.isNotEmpty) 'business_card_id': businessCardId,
+      if (cardImageUrl != null && cardImageUrl!.isNotEmpty) 'card_image_url': cardImageUrl,
+      if (backImageUrl != null && backImageUrl!.isNotEmpty) 'back_image_url': backImageUrl,
+    };
   }
 
   Map<String, dynamic> toJson() {

@@ -1,4 +1,7 @@
-import { IParsedCardData, ILineData, IDetectedPerson } from '../types';
+export interface ILineData { text: string; height: number; width: number; top: number; left: number; }
+export interface IDetectedPerson { name: string; designation: string; phone: string; email: string; }
+export interface IParsedCardData { personName: string; companyName: string; designation: string; phone: string; alternativePhone: string; email: string; website: string; address: string; city: string; state: string; country: string; gstNumber: string; category: string; servicesOffered: string; confidenceScore: number; missingFields: string[]; hasMultiplePersons?: boolean; detectedPersons?: IDetectedPerson[]; }
+
 
 // Common generic email domains to exclude from company domain guessing
 const GENERIC_EMAIL_DOMAINS = new Set([

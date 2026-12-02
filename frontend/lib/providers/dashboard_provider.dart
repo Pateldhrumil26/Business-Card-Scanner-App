@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import '../core/api/api_client.dart';
-import '../core/api/api_endpoints.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/config/supabase_config.dart';
 import '../models/business_card_model.dart';
 import '../models/contact_model.dart';
 import '../models/dashboard_stats_model.dart';
 
 class DashboardProvider with ChangeNotifier {
-  final ApiClient _api = ApiClient();
+  SupabaseClient get _supabase => SupabaseConfig.client;
 
   DashboardStatsModel _stats = DashboardStatsModel();
   List<ContactModel> _recentContacts = [];
@@ -20,37 +20,53 @@ class DashboardProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  /// Fetch both dashboard stats and recent activity in parallel
+  /// Fetch dashboard stats and recent activity from Supabase in parallel
   Future<void> fetchDashboardData() async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final results = await Future.wait([
-        _api.get(ApiEndpoints.dashboardStats),
-        _api.get(ApiEndpoints.dashboardRecent),
+      final userId = _supabase.auth.currentUser?.id;
+      if (userId == null) {
+        throw Exception('Not authenticated');
+      }
+
+      final results = await Future.wait<dynamic>([
+        _supabase.rpc('get_dashboard_stats'),
+        _supabase
+            .from('contacts')
+            .select('*, business_cards(id, original_image, back_image)')
+            .eq('user_id', userId)
+            .order('created_at', ascending: false)
+            .limit(5),
+        _supabase
+            .from('business_cards')
+            .select()
+            .eq('user_id', userId)
+            .order('created_at', ascending: false)
+            .limit(5),
       ]);
 
       // Process Stats
-      final statsRes = results[0];
-      if (statsRes.statusCode == 200 && statsRes.data['stats'] != null) {
-        _stats = DashboardStatsModel.fromJson(statsRes.data['stats']);
+      final statsData = results[0];
+      if (statsData is Map<String, dynamic>) {
+        _stats = DashboardStatsModel.fromJson(statsData);
       }
 
-      // Process Recent Contacts and Cards
-      final recentRes = results[1];
-      if (recentRes.statusCode == 200) {
-        if (recentRes.data['recentContacts'] != null) {
-          final List cList = recentRes.data['recentContacts'];
-          _recentContacts = cList.map((e) => ContactModel.fromJson(e)).toList();
-        }
-        if (recentRes.data['recentCards'] != null) {
-          final List cardList = recentRes.data['recentCards'];
-          _recentCards = cardList.map((e) => BusinessCardModel.fromJson(e)).toList();
-        }
-      }
+      // Process Recent Contacts
+      final recentContactRows = results[1] as List;
+      _recentContacts = recentContactRows
+          .map((e) => ContactModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+
+      // Process Recent Business Cards
+      final recentCardRows = results[2] as List;
+      _recentCards = recentCardRows
+          .map((e) => BusinessCardModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
     } catch (e) {
+      debugPrint('[DashboardProvider Error]: $e');
       _errorMessage = 'Could not refresh dashboard data.';
     } finally {
       _isLoading = false;

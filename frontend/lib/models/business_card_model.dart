@@ -14,12 +14,13 @@ class BusinessCardModel {
   });
 
   factory BusinessCardModel.fromJson(Map<String, dynamic> json) {
+    final created = json['createdAt'] ?? json['created_at'];
     return BusinessCardModel(
       id: json['_id'] ?? json['id'] ?? '',
-      originalImage: json['originalImage'] ?? '',
-      extractedText: json['extractedText'] ?? '',
-      processingStatus: json['processingStatus'] ?? 'completed',
-      createdAt: json['createdAt'] != null ? DateTime.tryParse(json['createdAt']) : null,
+      originalImage: json['originalImage'] ?? json['original_image'] ?? '',
+      extractedText: json['extractedText'] ?? json['extracted_text'] ?? '',
+      processingStatus: json['processingStatus'] ?? json['processing_status'] ?? 'completed',
+      createdAt: created != null ? DateTime.tryParse(created.toString()) : null,
     );
   }
 }

@@ -1,12 +1,12 @@
-import 'dart:convert';
+
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../core/api/api_client.dart';
-import '../../core/api/api_endpoints.dart';
+import '../../core/config/supabase_config.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/services/supabase_storage_service.dart';
 import '../../core/utils/helpers.dart';
 import '../../core/utils/card_crop_helper.dart';
 import '../../models/contact_model.dart';
@@ -25,7 +25,6 @@ class ContactDetailsScreen extends StatefulWidget {
 
 class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
   late ContactModel _contact;
-  final ApiClient _api = ApiClient();
   bool _isLoadingFresh = false;
 
   @override
@@ -39,10 +38,15 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
     if (_contact.id.isEmpty) return;
     setState(() => _isLoadingFresh = true);
     try {
-      final res = await _api.get(ApiEndpoints.contactById(_contact.id));
-      if (res.statusCode == 200 && res.data['contact'] != null && mounted) {
+      final row = await SupabaseConfig.client
+          .from('contacts')
+          .select('*, business_cards(id, original_image, back_image)')
+          .eq('id', _contact.id)
+          .maybeSingle();
+
+      if (row != null && mounted) {
         setState(() {
-          _contact = ContactModel.fromJson(res.data['contact']);
+          _contact = ContactModel.fromJson(Map<String, dynamic>.from(row));
         });
       }
     } catch (e) {
@@ -162,34 +166,22 @@ Web: ${_contact.website}
       if (picked == null) return;
 
       if (!mounted) return;
-      Helpers.showSnackBar(context, 'Cropping card and uploading to AWS S3...', isSuccess: true);
+      Helpers.showSnackBar(context, 'Cropping card and uploading to Supabase Storage...', isSuccess: true);
 
       final rawFile = File(picked.path);
       final file = await CardCropHelper.autoCropToCard(rawFile);
-      final bytes = await file.readAsBytes();
-      final base64String = base64Encode(bytes);
-      final fileName = file.path.split(Platform.pathSeparator).last;
-
-      // Upload to backend AWS S3
-      final uploadRes = await _api.post(
-        ApiEndpoints.uploadCard,
-        data: {
-          'image': base64String,
-          'fileName': fileName,
-          'mimeType': 'image/jpeg',
-        },
-      );
 
       String newImageUrl = '';
       String? cardId;
-      if (uploadRes.statusCode == 201 && uploadRes.data['card'] != null) {
-        newImageUrl = uploadRes.data['card']['imageUrl'] ?? '';
-        cardId = uploadRes.data['card']['id'];
+      final uploaded = await SupabaseStorageService.uploadBusinessCard(frontFile: file);
+      if (uploaded != null) {
+        newImageUrl = uploaded.imageUrl;
+        cardId = uploaded.cardId;
       }
 
       final finalUrl = newImageUrl.isNotEmpty ? newImageUrl : file.path;
 
-      // Update contact on backend
+      // Update contact on Supabase
       final contactProvider = Provider.of<ContactProvider>(context, listen: false);
       final updatedContact = _contact.copyWith(
         cardImageUrl: finalUrl,

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import '../core/api/api_client.dart';
-import '../core/api/api_endpoints.dart';
-import '../core/api/api_exception.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/config/supabase_config.dart';
+import '../core/utils/vcf_helper.dart';
 import '../models/contact_model.dart';
 
 class ContactProvider with ChangeNotifier {
-  final ApiClient _api = ApiClient();
+  SupabaseClient get _supabase => SupabaseConfig.client;
 
   List<ContactModel> _contacts = [];
   List<String> _companies = [];
@@ -29,7 +29,7 @@ class ContactProvider with ChangeNotifier {
   int get totalPages => _totalPages;
   int get totalContacts => _totalContacts;
 
-  /// Fetch Contacts with current filters, search, and pagination
+  /// Fetch Contacts from Supabase with current filters, search, and pagination
   Future<void> fetchContacts({bool refresh = false}) async {
     if (refresh) {
       _page = 1;
@@ -40,43 +40,77 @@ class ContactProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      final queryParams = <String, dynamic>{
-        'page': _page,
-        'limit': 50,
-        'sortBy': _sortBy,
-      };
-
-      if (_searchQuery.trim().isNotEmpty) {
-        queryParams['search'] = _searchQuery.trim();
+      final userId = _supabase.auth.currentUser?.id;
+      if (userId == null) {
+        throw Exception('Not authenticated');
       }
+
+      const int limit = 50;
+      final int from = (_page - 1) * limit;
+      final int to = from + limit - 1;
+
+      var query = _supabase
+          .from('contacts')
+          .select('*, business_cards(id, original_image, back_image)')
+          .eq('user_id', userId);
 
       if (_selectedCompany != null && _selectedCompany!.isNotEmpty) {
-        queryParams['company'] = _selectedCompany!;
+        query = query.eq('company_name', _selectedCompany!);
       }
 
-      final res = await _api.get(
-        ApiEndpoints.contacts,
-        queryParameters: queryParams,
-      );
-
-      if (res.statusCode == 200 && res.data['contacts'] != null) {
-        final List rawList = res.data['contacts'];
-        final fetched = rawList.map((e) => ContactModel.fromJson(e)).toList();
-
-        if (refresh || _page == 1) {
-          _contacts = fetched;
-        } else {
-          _contacts.addAll(fetched);
-        }
-
-        _totalPages = res.data['pages'] ?? 1;
-        _totalContacts = res.data['total'] ?? _contacts.length;
-
-        if (res.data['companies'] != null) {
-          _companies = List<String>.from(res.data['companies']);
-        }
+      final q = _searchQuery.trim();
+      if (q.isNotEmpty) {
+        query = query.or(
+          'person_name.ilike.%$q%,company_name.ilike.%$q%,phone.ilike.%$q%,email.ilike.%$q%,services_offered.ilike.%$q%',
+        );
       }
-    } on ApiException catch (e) {
+
+      String orderColumn = 'created_at';
+      bool ascending = false;
+      if (_sortBy == 'oldest') {
+        orderColumn = 'created_at';
+        ascending = true;
+      } else if (_sortBy == 'name') {
+        orderColumn = 'person_name';
+        ascending = true;
+      } else if (_sortBy == 'company') {
+        orderColumn = 'company_name';
+        ascending = true;
+      }
+
+      final response = await query
+          .order(orderColumn, ascending: ascending)
+          .range(from, to)
+          .count(CountOption.exact);
+
+      final List rawList = response.data;
+      final fetched = rawList
+          .map((e) => ContactModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+
+      if (refresh || _page == 1) {
+        _contacts = fetched;
+      } else {
+        _contacts.addAll(fetched);
+      }
+
+      _totalContacts = response.count;
+      _totalPages = (_totalContacts / limit).ceil().clamp(1, 9999);
+
+      // Refresh distinct company filter chips
+      final compRows = await _supabase
+          .from('contacts')
+          .select('company_name')
+          .eq('user_id', userId)
+          .neq('company_name', '');
+
+      final distinctCompanies = <String>{};
+      for (final row in compRows) {
+        final name = (row['company_name'] ?? '').toString().trim();
+        if (name.isNotEmpty) distinctCompanies.add(name);
+      }
+      _companies = distinctCompanies.toList()..sort();
+    } on PostgrestException catch (e) {
       _errorMessage = e.message;
     } catch (e) {
       _errorMessage = 'Failed to load contacts: $e';
@@ -104,27 +138,33 @@ class ContactProvider with ChangeNotifier {
     fetchContacts(refresh: true);
   }
 
-  /// Save new contact
+  /// Save new contact to Supabase
   Future<bool> createContact(ContactModel contact) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final res = await _api.post(
-        ApiEndpoints.contacts,
-        data: contact.toJson(),
-      );
+      final userId = _supabase.auth.currentUser?.id;
+      if (userId == null) throw Exception('Not authenticated');
 
-      if (res.statusCode == 201 && res.data['contact'] != null) {
-        final newContact = ContactModel.fromJson(res.data['contact']);
-        _contacts.insert(0, newContact);
-        _totalContacts += 1;
-        _isLoading = false;
-        notifyListeners();
-        return true;
+      final inserted = await _supabase
+          .from('contacts')
+          .insert(contact.toSupabaseJson(userId))
+          .select('*, business_cards(id, original_image, back_image)')
+          .single();
+
+      final newContact = ContactModel.fromJson(Map<String, dynamic>.from(inserted));
+      _contacts.insert(0, newContact);
+      _totalContacts += 1;
+      if (newContact.companyName.isNotEmpty && !_companies.contains(newContact.companyName)) {
+        _companies.add(newContact.companyName);
+        _companies.sort();
       }
-    } on ApiException catch (e) {
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } on PostgrestException catch (e) {
       _errorMessage = e.message;
     } catch (e) {
       _errorMessage = 'Failed to save contact: $e';
@@ -135,7 +175,7 @@ class ContactProvider with ChangeNotifier {
     return false;
   }
 
-  /// Batch Save multiple contacts at once using backend batch endpoint
+  /// Batch Save multiple contacts at once to Supabase
   Future<int> createBatchContacts(List<ContactModel> contactsList) async {
     if (contactsList.isEmpty) return 0;
     _isLoading = true;
@@ -143,22 +183,25 @@ class ContactProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      final payload = contactsList.map((c) => c.toJson()).toList();
-      final res = await _api.post(
-        ApiEndpoints.batchContacts,
-        data: {'contacts': payload},
-      );
+      final userId = _supabase.auth.currentUser?.id;
+      if (userId == null) throw Exception('Not authenticated');
 
-      if (res.statusCode == 201 && res.data['contacts'] != null) {
-        final List rawList = res.data['contacts'];
-        final createdContacts = rawList.map((e) => ContactModel.fromJson(e)).toList();
-        _contacts.insertAll(0, createdContacts);
-        _totalContacts += createdContacts.length;
-        _isLoading = false;
-        notifyListeners();
-        return createdContacts.length;
-      }
-    } on ApiException catch (e) {
+      final payload = contactsList.map((c) => c.toSupabaseJson(userId)).toList();
+      final insertedList = await _supabase
+          .from('contacts')
+          .insert(payload)
+          .select('*, business_cards(id, original_image, back_image)');
+
+      final createdContacts = (insertedList as List)
+          .map((e) => ContactModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+
+      _contacts.insertAll(0, createdContacts);
+      _totalContacts += createdContacts.length;
+      _isLoading = false;
+      notifyListeners();
+      return createdContacts.length;
+    } on PostgrestException catch (e) {
       _errorMessage = e.message;
     } catch (e) {
       _errorMessage = 'Failed to batch save contacts: $e';
@@ -169,29 +212,33 @@ class ContactProvider with ChangeNotifier {
     return 0;
   }
 
-  /// Update contact
+  /// Update contact in Supabase
   Future<bool> updateContact(ContactModel contact) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final res = await _api.put(
-        ApiEndpoints.contactById(contact.id),
-        data: contact.toJson(),
-      );
+      final userId = _supabase.auth.currentUser?.id;
+      if (userId == null) throw Exception('Not authenticated');
 
-      if (res.statusCode == 200 && res.data['contact'] != null) {
-        final updated = ContactModel.fromJson(res.data['contact']);
-        final index = _contacts.indexWhere((c) => c.id == contact.id);
-        if (index != -1) {
-          _contacts[index] = updated;
-        }
-        _isLoading = false;
-        notifyListeners();
-        return true;
+      final updatedRow = await _supabase
+          .from('contacts')
+          .update(contact.toSupabaseJson(userId))
+          .eq('id', contact.id)
+          .eq('user_id', userId)
+          .select('*, business_cards(id, original_image, back_image)')
+          .single();
+
+      final updated = ContactModel.fromJson(Map<String, dynamic>.from(updatedRow));
+      final index = _contacts.indexWhere((c) => c.id == contact.id);
+      if (index != -1) {
+        _contacts[index] = updated;
       }
-    } on ApiException catch (e) {
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } on PostgrestException catch (e) {
       _errorMessage = e.message;
     } catch (e) {
       _errorMessage = 'Failed to update contact: $e';
@@ -202,17 +249,23 @@ class ContactProvider with ChangeNotifier {
     return false;
   }
 
-  /// Delete contact
+  /// Delete contact from Supabase
   Future<bool> deleteContact(String id) async {
     try {
-      final res = await _api.delete(ApiEndpoints.contactById(id));
-      if (res.statusCode == 200) {
-        _contacts.removeWhere((c) => c.id == id);
-        _totalContacts = _totalContacts > 0 ? _totalContacts - 1 : 0;
-        notifyListeners();
-        return true;
-      }
-    } on ApiException catch (e) {
+      final userId = _supabase.auth.currentUser?.id;
+      if (userId == null) throw Exception('Not authenticated');
+
+      await _supabase
+          .from('contacts')
+          .delete()
+          .eq('id', id)
+          .eq('user_id', userId);
+
+      _contacts.removeWhere((c) => c.id == id);
+      _totalContacts = _totalContacts > 0 ? _totalContacts - 1 : 0;
+      notifyListeners();
+      return true;
+    } on PostgrestException catch (e) {
       _errorMessage = e.message;
     } catch (e) {
       _errorMessage = 'Failed to delete contact: $e';
@@ -221,15 +274,26 @@ class ContactProvider with ChangeNotifier {
     return false;
   }
 
-  /// Get VCF String
+  /// Generate VCF String locally for instant sharing
   Future<String?> getVcfString(String id) async {
     try {
-      final res = await _api.get(ApiEndpoints.contactVcf(id));
-      if (res.statusCode == 200) {
-        return res.data.toString();
+      final existing = _contacts.where((c) => c.id == id).firstOrNull;
+      if (existing != null) {
+        return VcfHelper.generateVCard(existing);
+      }
+
+      final row = await _supabase
+          .from('contacts')
+          .select()
+          .eq('id', id)
+          .maybeSingle();
+      if (row != null) {
+        return VcfHelper.generateVCard(
+          ContactModel.fromJson(Map<String, dynamic>.from(row)),
+        );
       }
     } catch (e) {
-      debugPrint('[VCF Fetch Error]: $e');
+      debugPrint('[VCF Generation Error]: $e');
     }
     return null;
   }

@@ -1,12 +1,12 @@
-import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:provider/provider.dart';
-import '../../core/api/api_client.dart';
-import '../../core/api/api_endpoints.dart';
+import '../../core/config/supabase_config.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/services/supabase_storage_service.dart';
 import '../../core/utils/helpers.dart';
+import '../../core/utils/local_card_parser.dart';
 import '../../models/contact_model.dart';
 import '../../providers/contact_provider.dart';
 import '../../providers/dashboard_provider.dart';
@@ -38,7 +38,6 @@ class BatchReviewScreen extends StatefulWidget {
 }
 
 class _BatchReviewScreenState extends State<BatchReviewScreen> {
-  final ApiClient _api = ApiClient();
   final List<BatchCardItem> _items = [];
   bool _isExtracting = true;
   bool _isSavingAll = false;
@@ -118,50 +117,69 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
 
     if (mounted) {
       setState(() {
-        _currentProcessingText = 'Structuring contacts via backend batch parser...';
+        _currentProcessingText = 'Structuring contacts via Supabase Edge Function...';
       });
     }
 
     try {
-      final batchRes = await _api.post(
-        ApiEndpoints.batchExtractCard,
-        data: {'cards': batchPayload},
-      );
+      List results = [];
+      try {
+        final fnRes = await SupabaseConfig.client.functions.invoke(
+          'extract-card',
+          body: {'cards': batchPayload},
+        );
+        if (fnRes.status == 200 && fnRes.data != null && fnRes.data['data'] != null) {
+          results = List.from(fnRes.data['data']);
+        }
+      } catch (fnErr) {
+        debugPrint('[Batch Edge Function Fallback to Local Parser]: $fnErr');
+      }
 
-      if (batchRes.statusCode == 200 && batchRes.data['data'] != null) {
-        final List results = batchRes.data['data'];
-        for (int i = 0; i < validPhotos.length; i++) {
-          final photo = validPhotos[i];
-          final resItem = results.firstWhere(
-            (r) => r['index'] == i,
-            orElse: () => null,
+      if (results.isEmpty) {
+        results = batchPayload.map((item) {
+          final rawText = (item['rawText'] ?? '').toString();
+          final lineData = item['lineData'] is List
+              ? List<Map<String, dynamic>>.from(item['lineData'])
+              : null;
+          return {
+            'index': item['index'],
+            'extracted': LocalCardParser.parse(rawText, lineData),
+          };
+        }).toList();
+      }
+
+      for (int i = 0; i < validPhotos.length; i++) {
+        final photo = validPhotos[i];
+        final resItem = results.firstWhere(
+          (r) => r['index'] == i,
+          orElse: () => null,
+        );
+
+        if (resItem != null && resItem['extracted'] != null) {
+          final data = Map<String, dynamic>.from(resItem['extracted']);
+          final contact = ContactModel(
+            id: '',
+            businessCardId: '',
+            cardImageUrl: '',
+            personName: data['personName'] != null && data['personName'].toString().trim().isNotEmpty
+                ? data['personName'].toString().trim()
+                : (data['companyName'] != null && data['companyName'].toString().trim().isNotEmpty
+                    ? data['companyName'].toString().trim()
+                    : 'Card #${i + 1}'),
+            companyName: data['companyName'] ?? '',
+            designation: data['designation'] ?? '',
+            phone: data['phone'] ?? '',
+            alternativePhone: data['alternativePhone'] ?? '',
+            email: data['email'] ?? '',
+            website: data['website'] ?? '',
+            address: data['address'] ?? '',
+            city: data['city'] ?? '',
+            state: data['state'] ?? '',
+            country: data['country'] ?? 'India',
+            servicesOffered: data['servicesOffered'] ?? '',
+            gstNumber: data['gstNumber'] ?? '',
+            notes: 'Batch Scanned Card',
           );
-
-          if (resItem != null && resItem['extracted'] != null) {
-            final data = resItem['extracted'];
-            final contact = ContactModel(
-              id: '',
-              businessCardId: '',
-              cardImageUrl: '',
-              personName: data['personName'] != null && data['personName'].toString().trim().isNotEmpty
-                  ? data['personName'].toString().trim()
-                  : (data['companyName'] != null && data['companyName'].toString().trim().isNotEmpty
-                      ? data['companyName'].toString().trim()
-                      : 'Card #${i + 1}'),
-              companyName: data['companyName'] ?? '',
-              designation: data['designation'] ?? '',
-              phone: data['phone'] ?? '',
-              alternativePhone: data['alternativePhone'] ?? '',
-              email: data['email'] ?? '',
-              website: data['website'] ?? '',
-              address: data['address'] ?? '',
-              city: data['city'] ?? '',
-              state: data['state'] ?? '',
-              country: data['country'] ?? 'India',
-              servicesOffered: data['servicesOffered'] ?? '',
-              gstNumber: data['gstNumber'] ?? '',
-              notes: 'Batch Scanned Card',
-            );
 
             _items.add(BatchCardItem(
               photo: photo,
@@ -184,24 +202,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
             ));
           }
         }
-      } else {
-        for (int i = 0; i < validPhotos.length; i++) {
-          _items.add(BatchCardItem(
-            photo: validPhotos[i],
-            contact: ContactModel(
-              id: '',
-              businessCardId: '',
-              cardImageUrl: '',
-              personName: 'Card #${i + 1}',
-              companyName: '',
-              phone: '',
-              email: '',
-            ),
-            isApproved: true,
-          ));
-        }
-      }
-    } catch (apiErr) {
+      } catch (apiErr) {
       debugPrint('[Batch Extract API Error]: $apiErr');
       for (int i = 0; i < validPhotos.length; i++) {
         _items.add(BatchCardItem(
@@ -553,7 +554,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
     final contactProvider = Provider.of<ContactProvider>(context, listen: false);
     final dashProvider = Provider.of<DashboardProvider>(context, listen: false);
 
-    // 1. Upload card photos to AWS S3
+    // 1. Upload card photos to Supabase Storage
     final List<ContactModel> contactsToSave = [];
 
     for (int i = 0; i < approvedItems.length; i++) {
@@ -562,25 +563,15 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
       String uploadedCardId = '';
 
       try {
-        final bytes = await item.photo.readAsBytes();
-        final base64String = base64Encode(bytes);
-        final fileName = item.photo.path.split(Platform.pathSeparator).last;
-
-        final uploadRes = await _api.post(
-          ApiEndpoints.uploadCard,
-          data: {
-            'image': base64String,
-            'fileName': fileName,
-            'mimeType': 'image/jpeg',
-          },
+        final uploaded = await SupabaseStorageService.uploadBusinessCard(
+          frontFile: item.photo,
         );
-
-        if (uploadRes.statusCode == 201 && uploadRes.data['card'] != null) {
-          uploadedCardId = uploadRes.data['card']['id'] ?? '';
-          cardImageUrl = uploadRes.data['card']['imageUrl'] ?? '';
+        if (uploaded != null) {
+          uploadedCardId = uploaded.cardId;
+          cardImageUrl = uploaded.imageUrl;
         }
       } catch (uploadErr) {
-        debugPrint('[Batch S3 Upload Soft Failure]: $uploadErr');
+        debugPrint('[Batch Supabase Upload Soft Failure]: $uploadErr');
       }
 
       contactsToSave.add(item.contact.copyWith(
@@ -589,7 +580,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
       ));
     }
 
-    // 2. Bulk Save Contacts via Backend Batch Endpoint (single HTTP request & insertMany)
+    // 2. Bulk Save Contacts via Supabase
     final savedCount = await contactProvider.createBatchContacts(contactsToSave);
 
     if (!mounted) return;

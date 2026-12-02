@@ -6,7 +6,6 @@ import '../../providers/auth_provider.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
 import '../main_navigation_screen.dart';
-import '../profile/server_config_dialog.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -63,16 +62,6 @@ class _LoginScreenState extends State<LoginScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings_outlined, color: AppColors.textSecondary),
-            tooltip: 'Server Settings',
-            onPressed: () => showDialog(
-              context: context,
-              builder: (_) => const ServerConfigDialog(),
-            ),
-          ),
-        ],
       ),
       body: SafeArea(
         child: Center(
