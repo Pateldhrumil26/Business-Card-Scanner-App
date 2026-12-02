@@ -18,10 +18,12 @@ class AuthProvider with ChangeNotifier {
   String? get token => _supabase.auth.currentSession?.accessToken;
   bool get isLoading => _isLoading;
   bool get isInitialized => _isInitialized;
-  bool get isAuthenticated => _supabase.auth.currentSession != null && _user != null;
+  bool get isAuthenticated =>
+      _supabase.auth.currentSession != null && _user != null && _user!.isActive;
+  bool get isAdmin => _user?.isAdmin == true && _user?.isActive == true;
   String? get errorMessage => _errorMessage;
 
-  /// Check stored Supabase session and load profile on app launch
+  /// Check stored Supabase session and load profile + role on app launch
   Future<bool> checkAuthStatus() async {
     _isLoading = true;
     notifyListeners();
@@ -37,7 +39,7 @@ class AuthProvider with ChangeNotifier {
           _user = UserModel.fromJson(jsonDecode(storedUser));
         }
 
-        // Fetch fresh profile from `profiles` table
+        // Fetch fresh profile (including role & is_active) from `profiles` table
         try {
           final profile = await _supabase
               .from('profiles')
@@ -46,7 +48,12 @@ class AuthProvider with ChangeNotifier {
               .maybeSingle();
 
           if (profile != null) {
-            _user = UserModel.fromJson(profile);
+            final loadedUser = UserModel.fromJson(profile);
+            if (!loadedUser.isActive) {
+              await _forceDeactivatedSignOut();
+              return false;
+            }
+            _user = loadedUser;
           } else {
             final meta = authUser.userMetadata ?? {};
             _user = UserModel(
@@ -54,9 +61,20 @@ class AuthProvider with ChangeNotifier {
               name: (meta['name'] ?? '').toString(),
               email: authUser.email ?? '',
               mobile: (meta['mobile'] ?? '').toString(),
+              role: 'user',
+              isActive: true,
               createdAt: DateTime.tryParse(authUser.createdAt),
             );
           }
+
+          // Update last_active_at timestamp (best-effort)
+          try {
+            await _supabase
+                .from('profiles')
+                .update({'last_active_at': DateTime.now().toUtc().toIso8601String()})
+                .eq('id', authUser.id);
+          } catch (_) {}
+
           await prefs.setString(AppConstants.userKey, jsonEncode(_user!.toJson()));
         } catch (_) {
           // If offline, keep cached user session
@@ -81,7 +99,7 @@ class AuthProvider with ChangeNotifier {
     return isAuthenticated;
   }
 
-  /// User Registration via Supabase Auth
+  /// User Registration via Supabase Auth (strictly creates 'user' role, never admin)
   Future<bool> register({
     required String name,
     required String email,
@@ -105,7 +123,6 @@ class AuthProvider with ChangeNotifier {
       final authUser = response.user;
       if (authUser != null) {
         if (response.session == null) {
-          // Email confirmation is enabled in Supabase project settings
           _errorMessage =
               'Account created! Please check your email to confirm your account, then sign in.';
           _isLoading = false;
@@ -118,6 +135,8 @@ class AuthProvider with ChangeNotifier {
           name: name.trim(),
           email: email.trim().toLowerCase(),
           mobile: mobile.trim(),
+          role: 'user',
+          isActive: true,
           createdAt: DateTime.tryParse(authUser.createdAt),
         );
 
@@ -139,7 +158,7 @@ class AuthProvider with ChangeNotifier {
     return false;
   }
 
-  /// User Login via Supabase Auth
+  /// User / Admin Login via Supabase Auth
   Future<bool> login({
     required String email,
     required String password,
@@ -149,8 +168,12 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
 
     try {
+      final rawIdentifier = email.trim().toLowerCase();
+      final resolvedEmail =
+          rawIdentifier.contains('@') ? rawIdentifier : '$rawIdentifier@gmail.com';
+
       final response = await _supabase.auth.signInWithPassword(
-        email: email.trim().toLowerCase(),
+        email: resolvedEmail,
         password: password,
       );
 
@@ -162,17 +185,35 @@ class AuthProvider with ChangeNotifier {
             .eq('id', authUser.id)
             .maybeSingle();
 
+        UserModel loadedUser;
         if (profile != null) {
-          _user = UserModel.fromJson(profile);
+          loadedUser = UserModel.fromJson(profile);
         } else {
           final meta = authUser.userMetadata ?? {};
-          _user = UserModel(
+          loadedUser = UserModel(
             id: authUser.id,
             name: (meta['name'] ?? '').toString(),
             email: authUser.email ?? email.trim().toLowerCase(),
             mobile: (meta['mobile'] ?? '').toString(),
+            role: 'user',
+            isActive: true,
           );
         }
+
+        if (!loadedUser.isActive) {
+          await _forceDeactivatedSignOut();
+          return false;
+        }
+
+        _user = loadedUser;
+
+        // Update last_active_at timestamp (best-effort)
+        try {
+          await _supabase
+              .from('profiles')
+              .update({'last_active_at': DateTime.now().toUtc().toIso8601String()})
+              .eq('id', authUser.id);
+        } catch (_) {}
 
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(AppConstants.userKey, jsonEncode(_user!.toJson()));
@@ -192,7 +233,21 @@ class AuthProvider with ChangeNotifier {
     return false;
   }
 
-  /// Update Profile in `profiles` table and Supabase Auth metadata
+  Future<void> _forceDeactivatedSignOut() async {
+    try {
+      await _supabase.auth.signOut();
+    } catch (_) {}
+    _user = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(AppConstants.tokenKey);
+    await prefs.remove(AppConstants.userKey);
+    _errorMessage = 'Your account has been deactivated. Please contact an administrator.';
+    _isLoading = false;
+    _isInitialized = true;
+    notifyListeners();
+  }
+
+  /// Update Profile in `profiles` table and Supabase Auth metadata (never modifies role)
   Future<bool> updateProfile({required String name, required String mobile}) async {
     _isLoading = true;
     _errorMessage = null;
@@ -211,12 +266,11 @@ class AuthProvider with ChangeNotifier {
 
       final updated = await _supabase
           .from('profiles')
-          .upsert({
-            'id': authUser.id,
+          .update({
             'name': trimmedName,
-            'email': authUser.email ?? _user?.email ?? '',
             'mobile': trimmedMobile,
           })
+          .eq('id', authUser.id)
           .select()
           .single();
 
@@ -250,7 +304,6 @@ class AuthProvider with ChangeNotifier {
     try {
       final email = _supabase.auth.currentUser?.email ?? _user?.email ?? '';
       if (email.isNotEmpty) {
-        // Re-authenticate to verify currentPassword
         await _supabase.auth.signInWithPassword(
           email: email,
           password: currentPassword,

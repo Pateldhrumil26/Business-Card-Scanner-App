@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_constants.dart';
 import '../providers/auth_provider.dart';
+import 'admin/admin_navigation_screen.dart';
 import 'auth/login_screen.dart';
 import 'main_navigation_screen.dart';
 
@@ -34,7 +35,11 @@ class _SplashScreenState extends State<SplashScreen> {
 
     if (isAuthenticated) {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+        MaterialPageRoute(
+          builder: (_) => authProvider.isAdmin
+              ? const AdminNavigationScreen()
+              : const MainNavigationScreen(),
+        ),
       );
     } else {
       Navigator.of(context).pushReplacement(

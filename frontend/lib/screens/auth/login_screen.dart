@@ -5,8 +5,8 @@ import '../../core/utils/helpers.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
+import '../admin/admin_navigation_screen.dart';
 import '../main_navigation_screen.dart';
-import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -42,7 +42,11 @@ class _LoginScreenState extends State<LoginScreen> {
     if (success) {
       Helpers.showSnackBar(context, 'Login successful!', isSuccess: true);
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+        MaterialPageRoute(
+          builder: (_) => authProvider.isAdmin
+              ? const AdminNavigationScreen()
+              : const MainNavigationScreen(),
+        ),
       );
     } else {
       Helpers.showSnackBar(
@@ -111,20 +115,24 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 32),
 
-                  // Email Field
+                  // Email or Login ID Field
                   CustomTextField(
                     controller: _emailController,
-                    label: 'Email Address',
-                    hint: 'name@company.com',
-                    prefixIcon: Icons.email_outlined,
+                    label: 'Email or Login ID',
+                    hint: 'name@company.com or dhrumil',
+                    prefixIcon: Icons.person_outline,
                     keyboardType: TextInputType.emailAddress,
                     isRequired: true,
                     validator: (val) {
-                      if (val == null || val.trim().isEmpty) {
-                        return 'Please enter your email';
+                      final v = val?.trim() ?? '';
+                      if (v.isEmpty) {
+                        return 'Please enter your email or login ID';
                       }
-                      if (!RegExp(r'^\S+@\S+\.\S+$').hasMatch(val.trim())) {
+                      if (v.contains('@') && !RegExp(r'^\S+@\S+\.\S+$').hasMatch(v)) {
                         return 'Please enter a valid email';
+                      }
+                      if (!v.contains('@') && (v.length < 3 || v.contains(' '))) {
+                        return 'Please enter a valid login ID';
                       }
                       return null;
                     },
@@ -169,32 +177,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     isLoading: authProvider.isLoading,
                     onPressed: _handleLogin,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
 
-                  // Register Link
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text(
-                        "Don't have an account? ",
-                        style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const RegisterScreen()),
-                          );
-                        },
-                        child: const Text(
-                          'Register',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.accent,
-                          ),
-                        ),
-                      ),
-                    ],
+                  const Text(
+                    'Accounts are created and managed by your administrator.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
                   ),
                 ],
               ),

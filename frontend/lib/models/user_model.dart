@@ -3,6 +3,9 @@ class UserModel {
   final String name;
   final String email;
   final String mobile;
+  final String role;
+  final bool isActive;
+  final DateTime? lastActiveAt;
   final DateTime? createdAt;
 
   UserModel({
@@ -10,16 +13,25 @@ class UserModel {
     required this.name,
     required this.email,
     required this.mobile,
+    this.role = 'user',
+    this.isActive = true,
+    this.lastActiveAt,
     this.createdAt,
   });
 
+  bool get isAdmin => role.toLowerCase() == 'admin';
+
   factory UserModel.fromJson(Map<String, dynamic> json) {
     final created = json['createdAt'] ?? json['created_at'];
+    final lastActive = json['lastActiveAt'] ?? json['last_active_at'];
     return UserModel(
       id: json['id'] ?? json['_id'] ?? '',
       name: json['name'] ?? '',
       email: json['email'] ?? '',
       mobile: json['mobile'] ?? '',
+      role: (json['role'] ?? 'user').toString().toLowerCase(),
+      isActive: json['isActive'] ?? json['is_active'] ?? true,
+      lastActiveAt: lastActive != null ? DateTime.tryParse(lastActive.toString()) : null,
       createdAt: created != null ? DateTime.tryParse(created.toString()) : null,
     );
   }
@@ -30,6 +42,9 @@ class UserModel {
       'name': name,
       'email': email,
       'mobile': mobile,
+      'role': role,
+      'isActive': isActive,
+      'lastActiveAt': lastActiveAt?.toIso8601String(),
       'createdAt': createdAt?.toIso8601String(),
     };
   }
