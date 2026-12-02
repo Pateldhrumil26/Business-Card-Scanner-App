@@ -177,18 +177,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    StatCard(
-                      title: 'Recent Scans (7 Days)',
-                      value: '${stats.recentScansCount}',
-                      icon: Icons.document_scanner_outlined,
-                      iconColor: AppColors.warning,
-                      onTap: widget.onOpenCardsTab,
-                    ),
-                  ],
-                ),
               ],
 
               const SizedBox(height: 24),

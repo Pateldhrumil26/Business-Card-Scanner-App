@@ -678,40 +678,83 @@ class _BatchScannerScreenState extends State<BatchScannerScreen> with WidgetsBin
     );
   }
 
+  void _discardLastOrAll() {
+    if (_capturedPhotos.isEmpty) return;
+    setState(() {
+      _capturedPhotos.removeLast();
+    });
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          _capturedPhotos.isEmpty
+              ? 'Scan discarded'
+              : 'Last scan discarded (${_capturedPhotos.length} remaining)',
+        ),
+        duration: const Duration(milliseconds: 1100),
+        backgroundColor: Colors.black87,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   Widget _buildBottomControls() {
     final count = _capturedPhotos.length;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Multi-Gallery Picker Button
-          IconButton(
-            onPressed: _isCapturing ? null : _pickMultiFromGallery,
-            icon: Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.45),
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white30, width: 1.5),
-              ),
-              child: const Icon(
-                Icons.photo_library_outlined,
-                color: Colors.white,
-                size: 24,
-              ),
+          // Left: Discard (when cards captured) or Gallery (when 0 cards)
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: count > 0
+                  ? OutlinedButton(
+                      onPressed: _isCapturing ? null : _discardLastOrAll,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        backgroundColor: Colors.black.withValues(alpha: 0.55),
+                        side: const BorderSide(color: Colors.white38, width: 1.2),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                      ),
+                      child: const Text(
+                        'Discard',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
+                    )
+                  : IconButton(
+                      onPressed: _isCapturing ? null : _pickMultiFromGallery,
+                      icon: Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white30, width: 1.5),
+                        ),
+                        child: const Icon(
+                          Icons.photo_library_outlined,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      ),
+                      tooltip: 'Add from Gallery',
+                    ),
             ),
-            tooltip: 'Add from Gallery',
           ),
 
-          // Main Continuous Shutter Button
+          // Middle: Main Capture / '+' Button
           GestureDetector(
             onTap: _isCapturing ? null : _captureCard,
             child: Container(
-              width: 80,
-              height: 80,
+              width: 78,
+              height: 78,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 4),
@@ -719,26 +762,23 @@ class _BatchScannerScreenState extends State<BatchScannerScreen> with WidgetsBin
               child: Center(
                 child: _isCapturing
                     ? const SizedBox(
-                        width: 32,
-                        height: 32,
+                        width: 30,
+                        height: 30,
                         child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3),
                       )
                     : Container(
-                        width: 64,
-                        height: 64,
+                        width: 62,
+                        height: 62,
                         decoration: const BoxDecoration(
                           shape: BoxShape.circle,
                           color: Colors.white,
                         ),
                         child: count > 0
-                            ? Center(
-                                child: Text(
-                                  '+',
-                                  style: TextStyle(
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.primary,
-                                  ),
+                            ? const Center(
+                                child: Icon(
+                                  Icons.add,
+                                  size: 34,
+                                  color: AppColors.primary,
                                 ),
                               )
                             : null,
@@ -747,43 +787,48 @@ class _BatchScannerScreenState extends State<BatchScannerScreen> with WidgetsBin
             ),
           ),
 
-          // Review / Done Button (with counter badge)
-          GestureDetector(
-            onTap: count > 0 ? _proceedToReview : null,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: count > 0 ? AppColors.accent : Colors.white24,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: count > 0
-                    ? [
-                        BoxShadow(
-                          color: AppColors.accent.withValues(alpha: 0.4),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
+          // Right: Next Button (with counter badge)
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: GestureDetector(
+                onTap: count > 0 ? _proceedToReview : null,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: count > 0 ? AppColors.accent : Colors.white24,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: count > 0
+                        ? [
+                            BoxShadow(
+                              color: AppColors.accent.withValues(alpha: 0.4),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ]
+                        : [],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        count > 0 ? 'Next ($count)' : 'Next',
+                        style: TextStyle(
+                          color: count > 0 ? Colors.white : Colors.white54,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
                         ),
-                      ]
-                    : [],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    count > 0 ? 'Review ($count)' : 'Done',
-                    style: TextStyle(
-                      color: count > 0 ? Colors.white : Colors.white54,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                    ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        color: count > 0 ? Colors.white : Colors.white54,
+                        size: 13,
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.arrow_forward_ios,
-                    color: count > 0 ? Colors.white : Colors.white54,
-                    size: 13,
-                  ),
-                ],
+                ),
               ),
             ),
           ),

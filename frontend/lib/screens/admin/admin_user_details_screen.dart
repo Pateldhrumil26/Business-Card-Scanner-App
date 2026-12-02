@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/config/supabase_config.dart';
 import '../../core/constants/app_colors.dart';
@@ -179,19 +178,137 @@ class _AdminUserDetailsScreenState extends State<AdminUserDetailsScreen> {
     }
   }
 
+  void _openUserCardsFilterSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) {
+        final provider = Provider.of<AdminProvider>(ctx);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Filter Scanned Cards',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                  ),
+                ],
+              ),
+              const Divider(color: AppColors.border),
+              const SizedBox(height: 10),
+              const Text(
+                'Date Range',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: AdminDateRangePreset.values.map((preset) {
+                  final selected = provider.cardDatePreset == preset;
+                  return ChoiceChip(
+                    label: Text(preset.label, style: const TextStyle(fontSize: 12)),
+                    selected: selected,
+                    onSelected: (_) {
+                      if (preset == AdminDateRangePreset.custom) {
+                        _pickCustomDateRange(provider);
+                      } else {
+                        provider.setCardDateFilter(preset);
+                      }
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Scan Status',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: ['all', 'completed', 'processing', 'failed'].map((status) {
+                  final selected = provider.cardStatusFilter == status;
+                  final label = status == 'all'
+                      ? 'All'
+                      : '${status[0].toUpperCase()}${status.substring(1)}';
+                  return FilterChip(
+                    label: Text(label, style: const TextStyle(fontSize: 12)),
+                    selected: selected,
+                    onSelected: (_) => provider.setCardStatusFilter(status),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        _searchController.clear();
+                        provider.resetCardFilters(keepSelectedUser: true);
+                        Navigator.of(ctx).pop();
+                      },
+                      child: const Text('Reset Filters'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: const Text('Done'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final adminProvider = Provider.of<AdminProvider>(context);
     final u = _userSummary;
-    final regDate = u?.createdAt != null
-        ? DateFormat('dd MMM yyyy').format(u!.createdAt!.toLocal())
-        : '—';
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(u?.name.isNotEmpty == true ? 'User: ${u!.name}' : 'User Details'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.tune_rounded),
+            tooltip: 'Filter Cards',
+            onPressed: () => _openUserCardsFilterSheet(context),
+          ),
           if (u != null) ...[
             IconButton(
               icon: const Icon(Icons.edit_outlined),
@@ -220,9 +337,9 @@ class _AdminUserDetailsScreenState extends State<AdminUserDetailsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // User Summary Card
+              // Clean User Summary Card
               if (_isLoadingUser && u == null)
-                const AdminLoadingSkeleton(itemCount: 1, height: 140)
+                const AdminLoadingSkeleton(itemCount: 1, height: 84)
               else if (u != null)
                 Container(
                   width: double.infinity,
@@ -232,70 +349,50 @@ class _AdminUserDetailsScreenState extends State<AdminUserDetailsScreen> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.border),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 24,
-                            backgroundColor: AppColors.primary,
-                            child: Text(
-                              u.name.isNotEmpty ? u.name[0].toUpperCase() : 'U',
+                      CircleAvatar(
+                        radius: 24,
+                        backgroundColor: AppColors.primary,
+                        child: Text(
+                          u.name.isNotEmpty ? u.name[0].toUpperCase() : 'U',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 18,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              u.name.isNotEmpty ? u.name : 'Unnamed User',
                               style: const TextStyle(
-                                color: Colors.white,
+                                fontSize: 17,
                                 fontWeight: FontWeight.w700,
-                                fontSize: 18,
+                                color: AppColors.textPrimary,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  u.name.isNotEmpty ? u.name : 'Unnamed User',
-                                  style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  u.email,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
+                            const SizedBox(height: 2),
+                            Text(
+                              u.email,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              AdminStatusBadge.userStatus(u.isActive),
-                              const SizedBox(height: 4),
-                              AdminStatusBadge.role(u.role),
-                            ],
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Divider(height: 1, color: AppColors.border),
-                      ),
-                      Wrap(
-                        spacing: 16,
-                        runSpacing: 8,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          _userMetric('User ID', u.id),
-                          if (u.mobile.isNotEmpty) _userMetric('Mobile', u.mobile),
-                          _userMetric('Scanned Cards', '${u.totalCards}'),
-                          _userMetric('Total Contacts', '${u.totalContacts}'),
-                          _userMetric('Registered', regDate),
+                          AdminStatusBadge.userStatus(u.isActive),
+                          const SizedBox(height: 4),
+                          AdminStatusBadge.role(u.role),
                         ],
                       ),
                     ],
@@ -315,24 +412,34 @@ class _AdminUserDetailsScreenState extends State<AdminUserDetailsScreen> {
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  TextButton.icon(
-                    onPressed: () => adminProvider.toggleCardSortOrder(),
-                    icon: Icon(
-                      adminProvider.sortDescending
-                          ? Icons.arrow_downward
-                          : Icons.arrow_upward,
-                      size: 16,
-                    ),
-                    label: Text(
-                      adminProvider.sortDescending ? 'Newest' : 'Oldest',
-                      style: const TextStyle(fontSize: 12.5),
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextButton.icon(
+                        onPressed: () => adminProvider.toggleCardSortOrder(),
+                        icon: Icon(
+                          adminProvider.sortDescending
+                              ? Icons.arrow_downward
+                              : Icons.arrow_upward,
+                          size: 16,
+                        ),
+                        label: Text(
+                          adminProvider.sortDescending ? 'Newest' : 'Oldest',
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.tune_rounded, size: 20),
+                        tooltip: 'Filter Cards',
+                        onPressed: () => _openUserCardsFilterSheet(context),
+                      ),
+                    ],
                   ),
                 ],
               ),
               const SizedBox(height: 8),
 
-              // Search Field
+              // Clean Search Field Only
               TextField(
                 controller: _searchController,
                 onSubmitted: (val) => adminProvider.setCardSearch(val),
@@ -353,69 +460,7 @@ class _AdminUserDetailsScreenState extends State<AdminUserDetailsScreen> {
                       : null,
                 ),
               ),
-              const SizedBox(height: 10),
-
-              // Date Range Filter Chips
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    ...AdminDateRangePreset.values.map((preset) {
-                      final selected = adminProvider.cardDatePreset == preset;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          label: Text(preset.label, style: const TextStyle(fontSize: 12)),
-                          selected: selected,
-                          onSelected: (_) {
-                            if (preset == AdminDateRangePreset.custom) {
-                              _pickCustomDateRange(adminProvider);
-                            } else {
-                              adminProvider.setCardDateFilter(preset);
-                            }
-                          },
-                        ),
-                      );
-                    }),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 6),
-
-              // Status Filter + Reset Row
-              Row(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: ['all', 'completed', 'processing', 'failed'].map((status) {
-                          final selected = adminProvider.cardStatusFilter == status;
-                          final label = status == 'all'
-                              ? 'All Status'
-                              : '${status[0].toUpperCase()}${status.substring(1)}';
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: FilterChip(
-                              label: Text(label, style: const TextStyle(fontSize: 12)),
-                              selected: selected,
-                              onSelected: (_) => adminProvider.setCardStatusFilter(status),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      _searchController.clear();
-                      adminProvider.resetCardFilters(keepSelectedUser: true);
-                    },
-                    child: const Text('Reset', style: TextStyle(fontSize: 12)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 14),
 
               // User's Scanned Cards List
               if (adminProvider.isLoadingCards && adminProvider.cards.isEmpty)
@@ -472,28 +517,6 @@ class _AdminUserDetailsScreenState extends State<AdminUserDetailsScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _userMetric(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
-        ),
-      ],
     );
   }
 }

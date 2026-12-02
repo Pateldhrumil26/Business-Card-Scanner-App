@@ -239,6 +239,116 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     }
   }
 
+  void _openUserFilterSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) {
+        final provider = Provider.of<AdminProvider>(ctx);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Filter Users',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                  ),
+                ],
+              ),
+              const Divider(color: AppColors.border),
+              const SizedBox(height: 10),
+              const Text(
+                'Registration Date',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: AdminDateRangePreset.values.map((preset) {
+                  final selected = provider.userDatePreset == preset;
+                  return ChoiceChip(
+                    label: Text(preset.label, style: const TextStyle(fontSize: 12)),
+                    selected: selected,
+                    onSelected: (_) {
+                      if (preset == AdminDateRangePreset.custom) {
+                        _pickCustomDateRange(provider);
+                      } else {
+                        provider.setUserDateFilter(preset);
+                      }
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Account Status',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  _statusChip(provider, 'all', 'All Users'),
+                  _statusChip(provider, 'active', 'Active'),
+                  _statusChip(provider, 'inactive', 'Inactive'),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        _searchController.clear();
+                        provider.resetUserFilters();
+                        Navigator.of(ctx).pop();
+                      },
+                      child: const Text('Reset Filters'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: const Text('Done'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final adminProvider = Provider.of<AdminProvider>(context);
@@ -248,6 +358,11 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       appBar: AppBar(
         title: Text('User Management (${adminProvider.totalUsersCount})'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.tune_rounded),
+            tooltip: 'Filter Users',
+            onPressed: () => _openUserFilterSheet(context),
+          ),
           IconButton(
             icon: const Icon(Icons.person_add_alt_1_outlined),
             tooltip: 'Create User',
@@ -269,86 +384,29 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       ),
       body: Column(
         children: [
-          // Search & Filter Header
+          // Clean Search Bar Only
           Container(
             color: AppColors.surface,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-            child: Column(
-              children: [
-                TextField(
-                  controller: _searchController,
-                  onSubmitted: (val) => adminProvider.setUserSearch(val),
-                  onChanged: (val) {
-                    if (val.isEmpty) adminProvider.setUserSearch('');
-                  },
-                  decoration: InputDecoration(
-                    hintText: 'Search by name, email, or mobile...',
-                    prefixIcon: const Icon(Icons.search, size: 20),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              adminProvider.setUserSearch('');
-                            },
-                          )
-                        : null,
-                  ),
-                ),
-                const SizedBox(height: 10),
-
-                // Registration Date Filter Chips
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: AdminDateRangePreset.values.map((preset) {
-                      final selected = adminProvider.userDatePreset == preset;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          label: Text(preset.label, style: const TextStyle(fontSize: 12)),
-                          selected: selected,
-                          onSelected: (_) {
-                            if (preset == AdminDateRangePreset.custom) {
-                              _pickCustomDateRange(adminProvider);
-                            } else {
-                              adminProvider.setUserDateFilter(preset);
-                            }
-                          },
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                const SizedBox(height: 6),
-
-                // Status Filter & Reset
-                Row(
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _statusChip(adminProvider, 'all', 'All Users'),
-                            const SizedBox(width: 6),
-                            _statusChip(adminProvider, 'active', 'Active'),
-                            const SizedBox(width: 6),
-                            _statusChip(adminProvider, 'inactive', 'Inactive'),
-                          ],
-                        ),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        _searchController.clear();
-                        adminProvider.resetUserFilters();
-                      },
-                      child: const Text('Reset', style: TextStyle(fontSize: 12)),
-                    ),
-                  ],
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: TextField(
+              controller: _searchController,
+              onSubmitted: (val) => adminProvider.setUserSearch(val),
+              onChanged: (val) {
+                if (val.isEmpty) adminProvider.setUserSearch('');
+              },
+              decoration: InputDecoration(
+                hintText: 'Search by name, email, or mobile...',
+                prefixIcon: const Icon(Icons.search, size: 20),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, size: 18),
+                        onPressed: () {
+                          _searchController.clear();
+                          adminProvider.setUserSearch('');
+                        },
+                      )
+                    : null,
+              ),
             ),
           ),
           const Divider(height: 1, color: AppColors.border),

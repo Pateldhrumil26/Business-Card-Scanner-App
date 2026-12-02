@@ -167,62 +167,29 @@ class _AdminScannedCardsScreenState extends State<AdminScannedCardsScreen> {
           Expanded(
             child: Column(
               children: [
-                // Search Bar + Quick Active Filter Summary
+                // Search Bar
                 Container(
                   color: AppColors.surface,
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  child: Column(
-                    children: [
-                      TextField(
-                        controller: _searchController,
-                        onSubmitted: (val) => adminProvider.setCardSearch(val),
-                        onChanged: (val) {
-                          if (val.isEmpty) adminProvider.setCardSearch('');
-                        },
-                        decoration: InputDecoration(
-                          hintText: 'Search person, company, phone, or user...',
-                          prefixIcon: const Icon(Icons.search, size: 20),
-                          suffixIcon: _searchController.text.isNotEmpty
-                              ? IconButton(
-                                  icon: const Icon(Icons.clear, size: 18),
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    adminProvider.setCardSearch('');
-                                  },
-                                )
-                              : null,
-                        ),
-                      ),
-                      if (!isWide) ...[
-                        const SizedBox(height: 10),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              ActionChip(
-                                avatar: const Icon(Icons.tune, size: 15),
-                                label: const Text('Filters', style: TextStyle(fontSize: 12)),
-                                onPressed: () => _openMobileFilterSheet(context),
-                              ),
-                              const SizedBox(width: 6),
-                              ...AdminDateRangePreset.values
-                                  .where((p) => p != AdminDateRangePreset.custom)
-                                  .map((preset) {
-                                final selected = adminProvider.cardDatePreset == preset;
-                                return Padding(
-                                  padding: const EdgeInsets.only(right: 6),
-                                  child: ChoiceChip(
-                                    label: Text(preset.label, style: const TextStyle(fontSize: 12)),
-                                    selected: selected,
-                                    onSelected: (_) => adminProvider.setCardDateFilter(preset),
-                                  ),
-                                );
-                              }),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
+                  child: TextField(
+                    controller: _searchController,
+                    onSubmitted: (val) => adminProvider.setCardSearch(val),
+                    onChanged: (val) {
+                      if (val.isEmpty) adminProvider.setCardSearch('');
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'Search person, company, phone, or user...',
+                      prefixIcon: const Icon(Icons.search, size: 20),
+                      suffixIcon: _searchController.text.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                adminProvider.setCardSearch('');
+                              },
+                            )
+                          : null,
+                    ),
                   ),
                 ),
                 const Divider(height: 1, color: AppColors.border),

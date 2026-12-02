@@ -242,10 +242,10 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
     final item = _items[index];
     final c = item.contact;
 
-    final nameCtrl = TextEditingController(text: c.personName);
-    final desigCtrl = TextEditingController(text: c.designation);
     final compCtrl = TextEditingController(text: c.companyName);
+    final nameCtrl = TextEditingController(text: c.personName);
     final phoneCtrl = TextEditingController(text: c.phone);
+    final altPhoneCtrl = TextEditingController(text: c.alternativePhone);
     final emailCtrl = TextEditingController(text: c.email);
     final addrCtrl = TextEditingController(text: c.address);
     final ScrollController scrollController = ScrollController();
@@ -324,7 +324,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
 
                 const Divider(height: 1, thickness: 0.8),
 
-                // Middle Form Fields with visible Scrollbar
+                // Middle Form Fields matching Review Extracted Details
                 Flexible(
                   child: Scrollbar(
                     controller: scrollController,
@@ -334,35 +334,57 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                       controller: scrollController,
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _buildModalTextField(
+                            controller: compCtrl,
+                            label: 'Company Name *',
+                            icon: Icons.apartment_rounded,
+                          ),
+                          const SizedBox(height: 6),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              onPressed: () {
+                                final temp = nameCtrl.text;
+                                nameCtrl.text = compCtrl.text;
+                                compCtrl.text = temp;
+                              },
+                              icon: const Icon(Icons.swap_vert, size: 16, color: AppColors.accent),
+                              label: const Text(
+                                'Swap Company & Person Name',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.accent,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          _buildModalTextField(
                             controller: nameCtrl,
-                            label: 'Full Name',
+                            label: 'Person Name *',
                             icon: Icons.person_outline_rounded,
                           ),
                           const SizedBox(height: 12),
                           _buildModalTextField(
-                            controller: desigCtrl,
-                            label: 'Job Title / Designation',
-                            icon: Icons.badge_outlined,
-                          ),
-                          const SizedBox(height: 12),
-                          _buildModalTextField(
-                            controller: compCtrl,
-                            label: 'Company Name',
-                            icon: Icons.apartment_rounded,
-                          ),
-                          const SizedBox(height: 12),
-                          _buildModalTextField(
                             controller: phoneCtrl,
-                            label: 'Mobile / Phone Number',
+                            label: 'Mobile Number *',
                             icon: Icons.phone_outlined,
                             keyboardType: TextInputType.phone,
                           ),
                           const SizedBox(height: 12),
                           _buildModalTextField(
+                            controller: altPhoneCtrl,
+                            label: 'Mobile 2 / Alt Phone (Optional)',
+                            icon: Icons.smartphone_outlined,
+                            keyboardType: TextInputType.phone,
+                          ),
+                          const SizedBox(height: 12),
+                          _buildModalTextField(
                             controller: emailCtrl,
-                            label: 'Email Address',
+                            label: 'Email ID',
                             icon: Icons.mail_outline_rounded,
                             keyboardType: TextInputType.emailAddress,
                           ),
@@ -413,10 +435,10 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                           onPressed: () {
                             setState(() {
                               item.contact = c.copyWith(
-                                personName: nameCtrl.text.trim(),
-                                designation: desigCtrl.text.trim(),
                                 companyName: compCtrl.text.trim(),
+                                personName: nameCtrl.text.trim(),
                                 phone: phoneCtrl.text.trim(),
+                                alternativePhone: altPhoneCtrl.text.trim(),
                                 email: emailCtrl.text.trim(),
                                 address: addrCtrl.text.trim(),
                               );
