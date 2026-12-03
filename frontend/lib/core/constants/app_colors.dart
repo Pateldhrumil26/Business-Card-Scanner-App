@@ -7,6 +7,7 @@ class AppColors {
   static const Color primaryDark = Color(0xFF020617);
 
   // Accent & Secondary
+  static const Color brandBlue = Color(0xFF056BEB); // ScanX Main Button Blue rgb(5, 107, 235)
   static const Color accent = Color(0xFF2563EB); // Modern Royal Blue
   static const Color accentLight = Color(0xFF60A5FA);
 

@@ -377,7 +377,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: adminProvider.isMutatingUser ? null : _showCreateUserDialog,
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.brandBlue,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.person_add_alt_1),
         label: const Text('Create User'),

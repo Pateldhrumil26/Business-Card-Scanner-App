@@ -208,7 +208,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
 
     if (mounted) {
       setState(() {
-        _currentProcessingText = 'AI analyzing details with Gemini...';
+        _currentProcessingText = 'Analyzing contact details...';
       });
     }
 
@@ -222,7 +222,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
       if (mounted) {
         setState(() {
           _currentProcessingText =
-              'AI analyzing cards ${start + 1}–$end of ${batchPayload.length}...';
+              'Analyzing cards ${start + 1}–$end of ${batchPayload.length}...';
         });
       }
       try {
@@ -317,7 +317,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
         final localData = LocalCardParser.parse(rawText, lineData);
         final resp = CardExtractionResponse.fromLocalParser(
           localData,
-          warnings: const ['Used offline local parser fallback.'],
+          warnings: const ['Extracted offline — please review.'],
         );
         confidence = resp.primaryConfidence.overall;
         warnings = resp.warnings;
@@ -359,7 +359,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
       confidence: confidence,
       warnings: warnings,
       error: hasNoText
-          ? (ocrError ?? 'No text detected by ML Kit OCR — tap retry or edit')
+          ? (ocrError ?? 'No text detected — tap retry or edit')
           : null,
     );
   }
@@ -639,7 +639,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                         flex: 2,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
+                            backgroundColor: AppColors.brandBlue,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -831,7 +831,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
     if (savedCount > 0) {
       Helpers.showSnackBar(
         context,
-        'Successfully saved $savedCount contacts in batch to CRM!',
+        'Successfully saved $savedCount contacts!',
         isSuccess: true,
       );
 
@@ -1126,22 +1126,18 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                                     color: const Color(0xFFDCFCE7),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
-                                  child: Row(
+                                  child: const Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(
-                                        item.extractionMethod == 'gemini'
-                                            ? Icons.auto_awesome_rounded
-                                            : Icons.check,
+                                        Icons.check,
                                         size: 10,
-                                        color: const Color(0xFF16A34A),
+                                        color: Color(0xFF16A34A),
                                       ),
-                                      const SizedBox(width: 3),
+                                      SizedBox(width: 3),
                                       Text(
-                                        item.extractionMethod == 'gemini'
-                                            ? 'Gemini AI'
-                                            : 'Ready',
-                                        style: const TextStyle(
+                                        'Ready',
+                                        style: TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.bold,
                                           color: Color(0xFF16A34A),
@@ -1181,7 +1177,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                                     ),
                                     child: const Icon(Icons.refresh_rounded, size: 16, color: Color(0xFFB45309)),
                                   ),
-                                  tooltip: 'Retry AI extraction',
+                                  tooltip: 'Retry extraction',
                                   onPressed: item.isProcessing ? null : () => _retrySingleCard(index),
                                 ),
                               if (item.error != null || item.extractionMethod != 'gemini')
@@ -1470,7 +1466,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                         ),
                         const SizedBox(height: 2),
                         const Text(
-                          'Direct sync to Contacts CRM',
+                          'Direct sync to Contacts',
                           style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
                         ),
                       ],
@@ -1478,7 +1474,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                   ),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: AppColors.brandBlue,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),

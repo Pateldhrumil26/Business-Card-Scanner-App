@@ -61,6 +61,7 @@ class _SplashScreenState extends State<SplashScreen> {
               Container(
                 width: 90,
                 height: 90,
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(22),
@@ -72,10 +73,9 @@ class _SplashScreenState extends State<SplashScreen> {
                     ),
                   ],
                 ),
-                child: const Icon(
-                  Icons.document_scanner_rounded,
-                  size: 48,
-                  color: AppColors.primary,
+                child: Image.asset(
+                  'assets/images/app_logo.png',
+                  fit: BoxFit.cover,
                 ),
               ),
               const SizedBox(height: 24),

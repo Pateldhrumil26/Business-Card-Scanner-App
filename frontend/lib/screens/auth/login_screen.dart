@@ -76,50 +76,22 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Logo & Heading
+                  // Brand Logo
                   Center(
-                    child: Container(
-                      width: 68,
-                      height: 68,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Icon(
-                        Icons.document_scanner_rounded,
-                        size: 34,
-                        color: Colors.white,
-                      ),
+                    child: Image.asset(
+                      'assets/images/hero_logo.png',
+                      width: 240,
+                      height: 105,
+                      fit: BoxFit.contain,
                     ),
                   ),
-                  const SizedBox(height: 20),
-
-                  const Text(
-                    'Welcome back',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Sign in to access your business card contacts',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 28),
 
                   // Email or Login ID Field
                   CustomTextField(
                     controller: _emailController,
                     label: 'Email or Login ID',
-                    hint: 'name@company.com or dhrumil',
+                    hint: 'Enter your email or login ID',
                     prefixIcon: Icons.person_outline,
                     keyboardType: TextInputType.emailAddress,
                     isRequired: true,
@@ -176,13 +148,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     text: 'Sign In',
                     isLoading: authProvider.isLoading,
                     onPressed: _handleLogin,
-                  ),
-                  const SizedBox(height: 20),
-
-                  const Text(
-                    'Accounts are created and managed by your administrator.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
                   ),
                 ],
               ),

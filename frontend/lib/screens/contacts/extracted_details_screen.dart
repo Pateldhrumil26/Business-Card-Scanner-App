@@ -244,8 +244,8 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
     if (successPrimary && successSecondary) {
       dashProvider.fetchDashboardData();
       final msg = person2Name.isNotEmpty
-          ? 'Both contacts saved successfully to CRM!'
-          : 'Contact saved successfully to CRM!';
+          ? 'Both contacts saved successfully!'
+          : 'Contact saved successfully!';
       Helpers.showSnackBar(context, msg, isSuccess: true);
       Navigator.of(context).popUntil((route) => route.isFirst);
     } else {
@@ -501,7 +501,7 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
                 // EXACTLY ONE SAVE BUTTON
                 // ==========================================
                 CustomButton(
-                  text: 'Save Contact to CRM',
+                  text: 'Save Contact',
                   icon: Icons.check,
                   isLoading: _isSaving,
                   onPressed: _handleSaveContact,
@@ -578,7 +578,7 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  isGemini ? 'Extracted with Gemini AI' : 'Offline Local Parser Fallback',
+                  isGemini ? 'Details Extracted' : 'Offline Extraction',
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
@@ -625,7 +625,7 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
                       )
                     : const Icon(Icons.refresh, size: 14),
                 label: Text(
-                  _isRetryingAi ? 'Retrying AI...' : 'Retry Gemini AI',
+                  _isRetryingAi ? 'Retrying...' : 'Retry Extraction',
                   style: const TextStyle(fontSize: 11.5),
                 ),
                 style: OutlinedButton.styleFrom(

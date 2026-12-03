@@ -297,7 +297,7 @@ class _CropScreenState extends State<CropScreen> {
                                 child: ElevatedButton.icon(
                                   onPressed: _isProcessing ? null : _cropAndProceed,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primary,
+                                    backgroundColor: AppColors.brandBlue,
                                     foregroundColor: Colors.white,
                                     padding: const EdgeInsets.symmetric(vertical: 13),
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

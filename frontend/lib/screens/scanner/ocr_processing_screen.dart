@@ -176,15 +176,6 @@ class _OcrProcessingScreenState extends State<OcrProcessingScreen>
                     color: AppColors.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Powered by Google ML Kit OCR + Gemini AI',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
                 const SizedBox(height: 18),
                 _buildStageChecklist(scanProvider.stage),
               ] else if (scanProvider.errorMessage != null) ...[
@@ -239,7 +230,7 @@ class _OcrProcessingScreenState extends State<OcrProcessingScreen>
     const stages = [
       (ScanStage.scanningCard, 'Scanning card'),
       (ScanStage.extractingText, 'Extracting text'),
-      (ScanStage.aiAnalyzing, 'AI analyzing details'),
+      (ScanStage.aiAnalyzing, 'Analyzing contact details'),
       (ScanStage.validating, 'Validating information'),
       (ScanStage.ready, 'Ready for review'),
     ];

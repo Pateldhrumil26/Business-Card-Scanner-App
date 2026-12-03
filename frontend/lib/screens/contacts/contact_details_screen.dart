@@ -75,7 +75,7 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Contact'),
-        content: Text('Are you sure you want to delete ${_contact.personName} from your CRM?'),
+        content: Text('Are you sure you want to delete ${_contact.personName}?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),

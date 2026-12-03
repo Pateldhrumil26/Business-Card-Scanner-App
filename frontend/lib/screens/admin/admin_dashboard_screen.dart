@@ -94,7 +94,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           ),
                           SizedBox(height: 3),
                           Text(
-                            'Monitor user accounts, scanned business cards, and CRM activity.',
+                            'Monitor user accounts, scanned business cards, and contact activity.',
                             style: TextStyle(
                               color: Colors.white70,
                               fontSize: 12.5,

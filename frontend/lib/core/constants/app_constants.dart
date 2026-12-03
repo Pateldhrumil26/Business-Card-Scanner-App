@@ -1,6 +1,6 @@
 class AppConstants {
-  static const String appName = 'CardScanner Pro';
-  static const String appTagline = 'Smart Business Card Scanner & Contact CRM';
+  static const String appName = 'ScanX';
+  static const String appTagline = 'Smart Business Card Scanner & Contacts';
 
   // Storage Keys
   static const String tokenKey = 'cardscanner_jwt_token';

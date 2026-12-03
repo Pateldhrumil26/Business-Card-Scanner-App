@@ -74,9 +74,9 @@ class ScanProvider with ChangeNotifier {
     final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
 
     try {
-      // Step 1: Client-Side Google ML Kit OCR (Front Side)
+      // Step 1: Client-Side OCR (Front Side)
       _stage = ScanStage.extractingText;
-      _processingStatusText = 'Extracting text with Google ML Kit...';
+      _processingStatusText = 'Extracting card text...';
       notifyListeners();
 
       final RecognizedText recognizedText = await _recognizeWithRetry(
@@ -177,7 +177,7 @@ class ScanProvider with ChangeNotifier {
       return true;
     } catch (e) {
       _stage = ScanStage.error;
-      _errorMessage = 'AI retry failed: $e';
+      _errorMessage = 'Retry failed: $e';
       _isProcessing = false;
       notifyListeners();
       return false;
@@ -186,7 +186,7 @@ class ScanProvider with ChangeNotifier {
 
   Future<void> _runAiOrFallbackExtraction() async {
     _stage = ScanStage.aiAnalyzing;
-    _processingStatusText = 'AI analyzing details with Gemini...';
+    _processingStatusText = 'Analyzing contact details...';
     notifyListeners();
 
     CardExtractionResponse response;
@@ -222,20 +222,20 @@ class ScanProvider with ChangeNotifier {
         } else {
           response = CardExtractionResponse.fromLocalParser(
             LocalCardParser.parse(_rawExtractedText, _lastLineData),
-            warnings: const ['Unexpected AI response format — used local parser.'],
+            warnings: const ['Using offline extraction for this card.'],
           );
         }
       } else {
         response = CardExtractionResponse.fromLocalParser(
           LocalCardParser.parse(_rawExtractedText, _lastLineData),
-          warnings: const ['AI service unavailable — used offline local parser.'],
+          warnings: const ['Using offline extraction — please review fields.'],
         );
       }
     } catch (fnErr) {
       debugPrint('[Edge Function Fallback to Local Parser]: $fnErr');
       response = CardExtractionResponse.fromLocalParser(
         LocalCardParser.parse(_rawExtractedText, _lastLineData),
-        warnings: const ['Internet or AI service unavailable — used offline local parser.'],
+        warnings: const ['Offline mode — please review extracted fields.'],
       );
     }
 
