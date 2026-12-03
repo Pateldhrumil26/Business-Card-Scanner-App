@@ -180,13 +180,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       builder: (_) => OcrProcessingScreen(cardImageFile: images.first),
                                     ),
                                   );
-                                  return;
                                 }
-                              } catch (_) {}
-                              if (context.mounted) {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(builder: (_) => const ScannerScreen()),
-                                );
+                              } catch (_) {
+                                if (context.mounted) {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(builder: (_) => const ScannerScreen()),
+                                  );
+                                }
                               }
                             },
                             style: ElevatedButton.styleFrom(

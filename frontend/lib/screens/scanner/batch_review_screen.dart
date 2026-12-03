@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:image/image.dart' as img;
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import '../../core/config/supabase_config.dart';
 import '../../core/constants/app_colors.dart';
@@ -14,6 +17,7 @@ import '../main_navigation_screen.dart';
 
 class BatchCardItem {
   final File photo;
+  final String rawText;
   ContactModel contact;
   bool isApproved;
   bool isProcessing;
@@ -21,6 +25,7 @@ class BatchCardItem {
 
   BatchCardItem({
     required this.photo,
+    this.rawText = '',
     required this.contact,
     this.isApproved = true,
     this.isProcessing = false,
@@ -30,8 +35,13 @@ class BatchCardItem {
 
 class BatchReviewScreen extends StatefulWidget {
   final List<File> photos;
+  final Map<String, Map<String, dynamic>>? initialOcrByPath;
 
-  const BatchReviewScreen({super.key, required this.photos});
+  const BatchReviewScreen({
+    super.key,
+    required this.photos,
+    this.initialOcrByPath,
+  });
 
   @override
   State<BatchReviewScreen> createState() => _BatchReviewScreenState();
@@ -57,6 +67,35 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
     super.dispose();
   }
 
+  /// Bakes EXIF orientation into a fresh JPEG and retries ML Kit OCR if the initial pass failed.
+  Future<RecognizedText?> _retryOcrWithNormalizedImage(
+    File photo,
+    TextRecognizer textRecognizer,
+  ) async {
+    File? tempFile;
+    try {
+      final bytes = await photo.readAsBytes();
+      final decoded = img.decodeImage(bytes);
+      if (decoded == null) return null;
+      final oriented = img.bakeOrientation(decoded);
+      final tempDir = await getTemporaryDirectory();
+      tempFile = File(
+        '${tempDir.path}/ocr_retry_${DateTime.now().millisecondsSinceEpoch}.jpg',
+      );
+      await tempFile.writeAsBytes(img.encodeJpg(oriented, quality: 95), flush: true);
+      return await textRecognizer.processImage(InputImage.fromFile(tempFile));
+    } catch (e) {
+      debugPrint('[Batch OCR Retry Error]: $e');
+      return null;
+    } finally {
+      try {
+        if (tempFile != null && await tempFile.exists()) {
+          await tempFile.delete();
+        }
+      } catch (_) {}
+    }
+  }
+
   Future<void> _startBatchExtraction() async {
     final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
     _textRecognizer = textRecognizer;
@@ -73,40 +112,70 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
           _currentProcessingText = 'Reading text on card ${i + 1} of ${widget.photos.length}...';
         });
 
-        try {
-          final inputImage = InputImage.fromFile(photo);
-          final RecognizedText recognizedText = await textRecognizer.processImage(inputImage);
-          final rawText = recognizedText.text;
+        String rawText = '';
+        List<Map<String, dynamic>> lineData = [];
 
-          final List<Map<String, dynamic>> lineData = [];
-          for (final block in recognizedText.blocks) {
-            for (final line in block.lines) {
-              final box = line.boundingBox;
-              lineData.add({
-                'text': line.text.trim(),
-                'height': box.height,
-                'width': box.width,
-                'top': box.top,
-                'left': box.left,
-              });
-            }
+        final preOcr = widget.initialOcrByPath?[photo.path];
+        if (preOcr != null && (preOcr['rawText'] ?? '').toString().trim().isNotEmpty) {
+          rawText = preOcr['rawText'].toString();
+          if (preOcr['lineData'] is List) {
+            lineData = List<Map<String, dynamic>>.from(
+              (preOcr['lineData'] as List).map((e) => Map<String, dynamic>.from(e)),
+            );
           }
+        } else {
+          try {
+            RecognizedText recognizedText = await textRecognizer.processImage(
+              InputImage.fromFile(photo),
+            );
 
-          batchPayload.add({
-            'index': i,
-            'rawText': rawText,
-            'lineData': lineData,
-          });
-          validPhotos.add(photo);
-        } catch (ocrErr) {
-          debugPrint('[Batch OCR Local Error]: $ocrErr');
-          batchPayload.add({
-            'index': i,
-            'rawText': '',
-            'lineData': [],
-          });
-          validPhotos.add(photo);
+            // Retry once with EXIF-baked normalized JPEG if ML Kit returned empty text
+            if (recognizedText.text.trim().isEmpty) {
+              recognizedText = await _retryOcrWithNormalizedImage(photo, textRecognizer) ?? recognizedText;
+            }
+
+            rawText = recognizedText.text;
+            for (final block in recognizedText.blocks) {
+              for (final line in block.lines) {
+                final box = line.boundingBox;
+                lineData.add({
+                  'text': line.text.trim(),
+                  'height': box.height,
+                  'width': box.width,
+                  'top': box.top,
+                  'left': box.left,
+                });
+              }
+            }
+          } catch (ocrErr) {
+            debugPrint('[Batch OCR Local Error]: $ocrErr');
+            try {
+              final retryText = await _retryOcrWithNormalizedImage(photo, textRecognizer);
+              if (retryText != null) {
+                rawText = retryText.text;
+                for (final block in retryText.blocks) {
+                  for (final line in block.lines) {
+                    final box = line.boundingBox;
+                    lineData.add({
+                      'text': line.text.trim(),
+                      'height': box.height,
+                      'width': box.width,
+                      'top': box.top,
+                      'left': box.left,
+                    });
+                  }
+                }
+              }
+            } catch (_) {}
+          }
         }
+
+        batchPayload.add({
+          'index': i,
+          'rawText': rawText,
+          'lineData': lineData,
+        });
+        validPhotos.add(photo);
       }
     } finally {
       await textRecognizer.close();
@@ -128,8 +197,12 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
           'extract-card',
           body: {'cards': batchPayload},
         );
-        if (fnRes.status == 200 && fnRes.data != null && fnRes.data['data'] != null) {
-          results = List.from(fnRes.data['data']);
+        dynamic payload = fnRes.data;
+        if (payload is String) {
+          payload = jsonDecode(payload);
+        }
+        if (fnRes.status == 200 && payload is Map && payload['data'] is List) {
+          results = List.from(payload['data']);
         }
       } catch (fnErr) {
         debugPrint('[Batch Edge Function Fallback to Local Parser]: $fnErr');
@@ -150,13 +223,33 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
 
       for (int i = 0; i < validPhotos.length; i++) {
         final photo = validPhotos[i];
+        final rawText = (batchPayload[i]['rawText'] ?? '').toString();
+        final lineData = batchPayload[i]['lineData'] is List
+            ? List<Map<String, dynamic>>.from(batchPayload[i]['lineData'])
+            : null;
         final resItem = results.firstWhere(
-          (r) => r['index'] == i,
+          (r) => '${r['index']}' == '$i',
           orElse: () => null,
         );
 
-        if (resItem != null && resItem['extracted'] != null) {
-          final data = Map<String, dynamic>.from(resItem['extracted']);
+        Map<String, dynamic>? data;
+        if (resItem != null && resItem['extracted'] is Map) {
+          data = Map<String, dynamic>.from(resItem['extracted']);
+          final hasAnyCoreField = [
+            data['personName'],
+            data['companyName'],
+            data['phone'],
+            data['email'],
+          ].any((v) => v != null && v.toString().trim().isNotEmpty);
+
+          if (!hasAnyCoreField && rawText.trim().isNotEmpty) {
+            data = LocalCardParser.parse(rawText, lineData);
+          }
+        } else if (rawText.trim().isNotEmpty) {
+          data = LocalCardParser.parse(rawText, lineData);
+        }
+
+        if (data != null) {
           final contact = ContactModel(
             id: '',
             businessCardId: '',
@@ -181,27 +274,33 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
             notes: 'Batch Scanned Card',
           );
 
-            _items.add(BatchCardItem(
-              photo: photo,
-              contact: contact,
-              isApproved: true,
-            ));
-          } else {
-            _items.add(BatchCardItem(
-              photo: photo,
-              contact: ContactModel(
-                id: '',
-                businessCardId: '',
-                cardImageUrl: '',
-                personName: 'Card #${i + 1}',
-                companyName: '',
-                phone: '',
-                email: '',
-              ),
-              isApproved: true,
-            ));
-          }
+          _items.add(BatchCardItem(
+            photo: photo,
+            rawText: rawText,
+            contact: contact,
+            isApproved: true,
+            error: rawText.trim().isEmpty
+                ? 'No text detected by ML Kit OCR — tap edit or retake'
+                : null,
+          ));
+        } else {
+          _items.add(BatchCardItem(
+            photo: photo,
+            rawText: rawText,
+            contact: ContactModel(
+              id: '',
+              businessCardId: '',
+              cardImageUrl: '',
+              personName: 'Card #${i + 1}',
+              companyName: '',
+              phone: '',
+              email: '',
+            ),
+            isApproved: true,
+            error: 'No text detected by ML Kit OCR — tap edit or retake',
+          ));
         }
+      }
       } catch (apiErr) {
       debugPrint('[Batch Extract API Error]: $apiErr');
       for (int i = 0; i < validPhotos.length; i++) {
@@ -587,6 +686,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
       try {
         final uploaded = await SupabaseStorageService.uploadBusinessCard(
           frontFile: item.photo,
+          extractedText: item.rawText,
         );
         if (uploaded != null) {
           uploadedCardId = uploaded.cardId;

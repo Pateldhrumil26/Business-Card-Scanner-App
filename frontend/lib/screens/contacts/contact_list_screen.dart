@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/document_scanner_helper.dart';
 import '../../models/contact_model.dart';
 import '../../providers/contact_provider.dart';
 import '../../widgets/contact_card.dart';
 import '../../widgets/empty_state.dart';
+import '../scanner/ocr_processing_screen.dart';
 import '../scanner/scanner_screen.dart';
 import 'contact_details_screen.dart';
 
@@ -153,10 +155,26 @@ class _ContactListScreenState extends State<ContactListScreen> {
                               ? 'No results matching "${contactProvider.searchQuery}". Try different keywords.'
                               : 'You haven\'t saved any business card contacts yet.',
                           buttonText: 'Scan Business Card',
-                          onButtonPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const ScannerScreen()),
-                            );
+                          onButtonPressed: () async {
+                            try {
+                              final images = await DocumentScannerHelper.scanCards(
+                                isBatch: false,
+                                pageLimit: 1,
+                              );
+                              if (images.isNotEmpty && context.mounted) {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => OcrProcessingScreen(cardImageFile: images.first),
+                                  ),
+                                );
+                              }
+                            } catch (_) {
+                              if (context.mounted) {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(builder: (_) => const ScannerScreen()),
+                                );
+                              }
+                            }
                           },
                         )
                       : ListView.builder(

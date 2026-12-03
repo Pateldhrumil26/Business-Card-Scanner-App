@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:image/image.dart' as img;
+import 'package:path_provider/path_provider.dart';
 import '../core/config/supabase_config.dart';
-import '../core/services/supabase_storage_service.dart';
 import '../core/utils/local_card_parser.dart';
 import '../models/contact_model.dart';
 
@@ -52,8 +54,10 @@ class ScanProvider with ChangeNotifier {
       _processingStatusText = 'Scanning front side with Google ML Kit...';
       notifyListeners();
 
-      final inputImage = InputImage.fromFile(imageFile);
-      final RecognizedText recognizedText = await textRecognizer.processImage(inputImage);
+      final RecognizedText recognizedText = await _recognizeWithRetry(
+        imageFile,
+        textRecognizer,
+      );
 
       String frontText = recognizedText.text;
 
@@ -77,8 +81,10 @@ class ScanProvider with ChangeNotifier {
         _processingStatusText = 'Scanning back side with Google ML Kit...';
         notifyListeners();
 
-        final backInputImage = InputImage.fromFile(backImageFile);
-        final RecognizedText backRecognizedText = await textRecognizer.processImage(backInputImage);
+        final RecognizedText backRecognizedText = await _recognizeWithRetry(
+          backImageFile,
+          textRecognizer,
+        );
         backText = backRecognizedText.text;
 
         for (final block in backRecognizedText.blocks) {
@@ -105,27 +111,10 @@ class ScanProvider with ChangeNotifier {
         );
       }
 
-      // Step 2: Upload Card Image(s) to Supabase Storage
-      _processingStatusText = 'Uploading card image(s) to Supabase Storage...';
-      notifyListeners();
-
-      try {
-        final uploaded = await SupabaseStorageService.uploadBusinessCard(
-          frontFile: imageFile,
-          backFile: backImageFile,
-          extractedText: _rawExtractedText,
-        );
-
-        if (uploaded != null) {
-          _uploadedCardId = uploaded.cardId;
-          _cardImageUrl = uploaded.imageUrl;
-          _backCardImageUrl = uploaded.backImageUrl;
-        }
-      } catch (uploadErr) {
-        debugPrint('[Supabase Storage Upload Soft Failure]: $uploadErr');
-        _cardImageUrl = imageFile.path;
-        _backCardImageUrl = backImageFile?.path;
-      }
+      // Keep local preview paths until the user confirms "Save Contact to CRM"
+      _uploadedCardId = null;
+      _cardImageUrl = imageFile.path;
+      _backCardImageUrl = backImageFile?.path;
 
       // Step 3: Extract structured details via Supabase Edge Function (with local fallback)
       _processingStatusText = 'Structuring details (names, companies, numbers, services)...';
@@ -142,8 +131,12 @@ class ScanProvider with ChangeNotifier {
           },
         );
 
-        if (fnRes.status == 200 && fnRes.data != null && fnRes.data['data'] != null) {
-          data = Map<String, dynamic>.from(fnRes.data['data']);
+        dynamic payload = fnRes.data;
+        if (payload is String) {
+          payload = jsonDecode(payload);
+        }
+        if (fnRes.status == 200 && payload is Map && payload['data'] is Map) {
+          data = Map<String, dynamic>.from(payload['data']);
         } else {
           data = LocalCardParser.parse(_rawExtractedText, lineData);
         }
@@ -198,6 +191,44 @@ class ScanProvider with ChangeNotifier {
     _isProcessing = false;
     notifyListeners();
     return false;
+  }
+
+  /// Runs ML Kit OCR and retries once on an EXIF-normalized JPEG if initial text is empty.
+  Future<RecognizedText> _recognizeWithRetry(
+    File imageFile,
+    TextRecognizer textRecognizer,
+  ) async {
+    try {
+      final initial = await textRecognizer.processImage(InputImage.fromFile(imageFile));
+      if (initial.text.trim().isNotEmpty) return initial;
+    } catch (e) {
+      debugPrint('[ScanProvider OCR Initial Error]: $e');
+    }
+
+    File? tempFile;
+    try {
+      final bytes = await imageFile.readAsBytes();
+      final decoded = img.decodeImage(bytes);
+      if (decoded != null) {
+        final oriented = img.bakeOrientation(decoded);
+        final tempDir = await getTemporaryDirectory();
+        tempFile = File(
+          '${tempDir.path}/scan_ocr_retry_${DateTime.now().millisecondsSinceEpoch}.jpg',
+        );
+        await tempFile.writeAsBytes(img.encodeJpg(oriented, quality: 95), flush: true);
+        return await textRecognizer.processImage(InputImage.fromFile(tempFile));
+      }
+    } catch (e) {
+      debugPrint('[ScanProvider OCR Retry Error]: $e');
+    } finally {
+      try {
+        if (tempFile != null && await tempFile.exists()) {
+          await tempFile.delete();
+        }
+      } catch (_) {}
+    }
+
+    return await textRecognizer.processImage(InputImage.fromFile(imageFile));
   }
 
   void updateExtractedContact(ContactModel updated) {

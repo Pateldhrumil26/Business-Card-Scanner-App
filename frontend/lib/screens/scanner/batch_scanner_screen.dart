@@ -27,6 +27,7 @@ class _BatchScannerScreenState extends State<BatchScannerScreen> with WidgetsBin
   bool _isCapturing = false;
   int _selectedCameraIndex = 0;
   final List<File> _capturedPhotos = [];
+  final Map<String, Map<String, dynamic>> _preExtractedOcr = {};
   final ImagePicker _picker = ImagePicker();
 
   @override
@@ -258,8 +259,15 @@ class _BatchScannerScreenState extends State<BatchScannerScreen> with WidgetsBin
       final XFile photo = await _cameraController!.takePicture();
       final File imageFile = File(photo.path);
 
-      // Automatically isolate card and remove background table/desk
-      final File finalCardFile = await CardCropHelper.autoCropToCard(imageFile);
+      // Automatically isolate card, remove background, and keep OCR text
+      final cropResult = await CardCropHelper.autoCropWithOcr(imageFile);
+      final File finalCardFile = cropResult.file;
+      if (cropResult.rawText.trim().isNotEmpty) {
+        _preExtractedOcr[finalCardFile.path] = {
+          'rawText': cropResult.rawText,
+          'lineData': cropResult.lineData,
+        };
+      }
 
       if (!mounted) return;
 
@@ -294,9 +302,15 @@ class _BatchScannerScreenState extends State<BatchScannerScreen> with WidgetsBin
         Helpers.showSnackBar(context, 'Cropping and isolating ${images.length} cards...', isSuccess: true);
 
         final List<File> croppedFiles = [];
-        for (final img in images) {
-          final cropped = await CardCropHelper.autoCropToCard(File(img.path));
-          croppedFiles.add(cropped);
+        for (final picked in images) {
+          final cropResult = await CardCropHelper.autoCropWithOcr(File(picked.path));
+          croppedFiles.add(cropResult.file);
+          if (cropResult.rawText.trim().isNotEmpty) {
+            _preExtractedOcr[cropResult.file.path] = {
+              'rawText': cropResult.rawText,
+              'lineData': cropResult.lineData,
+            };
+          }
         }
 
         if (mounted) {
@@ -324,7 +338,10 @@ class _BatchScannerScreenState extends State<BatchScannerScreen> with WidgetsBin
 
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => BatchReviewScreen(photos: List.from(_capturedPhotos)),
+        builder: (_) => BatchReviewScreen(
+          photos: List.from(_capturedPhotos),
+          initialOcrByPath: Map.from(_preExtractedOcr),
+        ),
       ),
     );
   }

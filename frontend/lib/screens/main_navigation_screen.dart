@@ -31,10 +31,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       // Single Card Scanner via Google Native Document Scanner
       _startNativeDocumentScan(isBatch: false);
     } else if (index == 2) {
-      // Batch / Multi-Card Scanner using custom BatchScannerScreen (Discard | + | Next)
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const BatchScannerScreen()),
-      );
+      // Batch / Multi-Card Scanner via Google Native Document Scanner
+      _startNativeDocumentScan(isBatch: true);
     } else {
       setState(() {
         _currentIndex = index;

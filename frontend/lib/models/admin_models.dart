@@ -1,3 +1,4 @@
+import '../core/utils/local_card_parser.dart';
 import 'contact_model.dart';
 
 enum AdminDateRangePreset {
@@ -185,12 +186,50 @@ class AdminScannedCardItem {
     this.contact,
   });
 
-  String get displayPersonName =>
-      contact?.personName.isNotEmpty == true ? contact!.personName : 'Unlinked Scan';
+  Map<String, dynamic> get _parsedOcr {
+    if (extractedText.trim().isEmpty) return const {};
+    return LocalCardParser.parse(extractedText);
+  }
 
-  String get displayCompany => contact?.companyName ?? '';
+  String get displayPersonName {
+    if (contact != null && contact!.personName.trim().isNotEmpty) {
+      return contact!.personName.trim();
+    }
+    final parsed = _parsedOcr;
+    final person = (parsed['personName'] ?? '').toString().trim();
+    if (person.isNotEmpty) return person;
+    final company = (parsed['companyName'] ?? '').toString().trim();
+    if (company.isNotEmpty) return company;
+    return 'Scanned Card';
+  }
+
+  String get displayCompany {
+    if (contact != null && contact!.companyName.trim().isNotEmpty) {
+      return contact!.companyName.trim();
+    }
+    return (_parsedOcr['companyName'] ?? '').toString().trim();
+  }
+
   String get displayDesignation => contact?.designation ?? '';
-  String get displayPhone => contact?.phone ?? '';
-  String get displayEmail => contact?.email ?? '';
-  String get displayCity => contact?.city ?? '';
+
+  String get displayPhone {
+    if (contact != null && contact!.phone.trim().isNotEmpty) {
+      return contact!.phone.trim();
+    }
+    return (_parsedOcr['phone'] ?? '').toString().trim();
+  }
+
+  String get displayEmail {
+    if (contact != null && contact!.email.trim().isNotEmpty) {
+      return contact!.email.trim();
+    }
+    return (_parsedOcr['email'] ?? '').toString().trim();
+  }
+
+  String get displayCity {
+    if (contact != null && contact!.city.trim().isNotEmpty) {
+      return contact!.city.trim();
+    }
+    return (_parsedOcr['city'] ?? '').toString().trim();
+  }
 }

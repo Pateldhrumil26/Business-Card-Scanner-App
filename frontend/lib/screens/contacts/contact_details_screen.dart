@@ -2,6 +2,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/config/supabase_config.dart';
@@ -10,6 +11,7 @@ import '../../core/services/supabase_storage_service.dart';
 import '../../core/utils/helpers.dart';
 import '../../core/utils/card_crop_helper.dart';
 import '../../models/contact_model.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/contact_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import 'edit_contact_screen.dart';
@@ -26,11 +28,14 @@ class ContactDetailsScreen extends StatefulWidget {
 class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
   late ContactModel _contact;
   bool _isLoadingFresh = false;
+  String _rawOcrText = '';
+  DateTime? _scanDate;
 
   @override
   void initState() {
     super.initState();
     _contact = widget.contact;
+    _scanDate = widget.contact.createdAt;
     _fetchFreshContactDetails();
   }
 
@@ -40,13 +45,22 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
     try {
       final row = await SupabaseConfig.client
           .from('contacts')
-          .select('*, business_cards(id, original_image, back_image)')
+          .select('*, business_cards(id, original_image, back_image, extracted_text, created_at)')
           .eq('id', _contact.id)
           .maybeSingle();
 
       if (row != null && mounted) {
+        final cardMap = row['business_cards'];
+        String ocr = '';
+        DateTime? scannedAt;
+        if (cardMap is Map) {
+          ocr = (cardMap['extracted_text'] ?? '').toString();
+          scannedAt = DateTime.tryParse((cardMap['created_at'] ?? '').toString());
+        }
         setState(() {
           _contact = ContactModel.fromJson(Map<String, dynamic>.from(row));
+          _rawOcrText = ocr;
+          _scanDate = scannedAt ?? _contact.createdAt;
         });
       }
     } catch (e) {
@@ -400,168 +414,274 @@ Web: ${_contact.website}
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            // 1. Profile Card Header (Business Card Photo replaces the circle avatar)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Card Images (matching Admin Scanned Card Details)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Card Images',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFD1FAE5),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Text(
+                            'Completed',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF065F46),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    _buildTopProfileCardPhoto(context),
+                    if (_contact.backImageUrl != null &&
+                        _contact.backImageUrl!.trim().isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      GestureDetector(
+                        onTap: () => _showFullImageDialog(
+                          _contact.backImageUrl!,
+                          title: '${_contact.personName} - Back Side',
+                        ),
+                        child: Stack(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: AspectRatio(
+                                aspectRatio: 1.58,
+                                child: _buildImageWidget(_contact.backImageUrl!, fit: BoxFit.cover),
+                              ),
+                            ),
+                            Positioned(
+                              bottom: 8,
+                              right: 8,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.7),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.zoom_in, color: Colors.white, size: 14),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Back • Tap to zoom',
+                                      style: TextStyle(color: Colors.white, fontSize: 11),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (_contact.phone.isNotEmpty)
+                          _buildActionButton(
+                            icon: Icons.phone,
+                            label: 'Call',
+                            color: AppColors.success,
+                            onTap: () => Helpers.launchCall(context, _contact.phone),
+                          ),
+                        if (_contact.email.isNotEmpty)
+                          _buildActionButton(
+                            icon: Icons.email,
+                            label: 'Email',
+                            color: AppColors.accent,
+                            onTap: () => Helpers.launchEmail(context, _contact.email),
+                          ),
+                        if (_contact.website.isNotEmpty)
+                          _buildActionButton(
+                            icon: Icons.language,
+                            label: 'Website',
+                            color: AppColors.info,
+                            onTap: () => Helpers.launchWeb(context, _contact.website),
+                          ),
+                        _buildActionButton(
+                          icon: Icons.share,
+                          label: 'Share',
+                          color: AppColors.primary,
+                          onTap: () => _handleShareVcf(context),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              child: Column(
-                children: [
-                  // Top Profile Photo: Business Card Photo (click opens proper fullscreen zoom photo)
-                  _buildTopProfileCardPhoto(context),
-                  const SizedBox(height: 16),
-                  Text(
-                    _contact.personName,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  if (_contact.designation.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      _contact.designation,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.accent,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                  if (_contact.companyName.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      _contact.companyName,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 18),
+              const SizedBox(height: 16),
 
-                  // Quick Action Buttons Row
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+              // 2. Scan & Owner Information (matching Admin Scanned Card Details)
+              Builder(
+                builder: (ctx) {
+                  final currentUser = Provider.of<AuthProvider>(ctx, listen: false).user;
+                  final scanDateStr = _scanDate != null
+                      ? DateFormat('dd MMM yyyy, hh:mm:ss a').format(_scanDate!.toLocal())
+                      : 'N/A';
+                  return Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Scan & Owner Information',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        if (currentUser != null && currentUser.name.trim().isNotEmpty)
+                          _adminStyleInfoRow('Scanned By', currentUser.name.trim()),
+                        if (currentUser != null && currentUser.email.trim().isNotEmpty)
+                          _adminStyleInfoRow('User Email', currentUser.email.trim()),
+                        _adminStyleInfoRow('Scan Date & Time', scanDateStr),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // 3. Extracted Contact Details (matching Admin Scanned Card Details)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Extracted Contact Details',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _adminStyleInfoRow('Person Name', _contact.personName),
+                    _adminStyleInfoRow('Company Name', _contact.companyName),
+                    _adminStyleInfoRow('Designation', _contact.designation),
+                    _adminStyleInfoRow(
+                      'Phone',
+                      _contact.phone,
+                      onTap: _contact.phone.isNotEmpty
+                          ? () => Helpers.launchCall(context, _contact.phone)
+                          : null,
+                    ),
+                    _adminStyleInfoRow(
+                      'Alt Phone',
+                      _contact.alternativePhone,
+                      onTap: _contact.alternativePhone.isNotEmpty
+                          ? () => Helpers.launchCall(context, _contact.alternativePhone)
+                          : null,
+                    ),
+                    _adminStyleInfoRow(
+                      'Email',
+                      _contact.email,
+                      onTap: _contact.email.isNotEmpty
+                          ? () => Helpers.launchEmail(context, _contact.email)
+                          : null,
+                    ),
+                    _adminStyleInfoRow(
+                      'Website',
+                      _contact.website,
+                      onTap: _contact.website.isNotEmpty
+                          ? () => Helpers.launchWeb(context, _contact.website)
+                          : null,
+                    ),
+                    _adminStyleInfoRow('Address', _contact.address),
+                    _adminStyleInfoRow('City', _contact.city),
+                    _adminStyleInfoRow('State', _contact.state),
+                    _adminStyleInfoRow('Country', _contact.country),
+                    _adminStyleInfoRow('GST Number', _contact.gstNumber),
+                    _adminStyleInfoRow('Services', _contact.servicesOffered),
+                    _adminStyleInfoRow('Notes', _contact.notes),
+                  ],
+                ),
+              ),
+
+              if (_rawOcrText.trim().isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (_contact.phone.isNotEmpty)
-                        _buildActionButton(
-                          icon: Icons.phone,
-                          label: 'Call',
-                          color: AppColors.success,
-                          onTap: () => Helpers.launchCall(context, _contact.phone),
+                      const Text(
+                        'Raw OCR Text',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
                         ),
-                      if (_contact.email.isNotEmpty)
-                        _buildActionButton(
-                          icon: Icons.email,
-                          label: 'Email',
-                          color: AppColors.accent,
-                          onTap: () => Helpers.launchEmail(context, _contact.email),
+                      ),
+                      const SizedBox(height: 8),
+                      SelectableText(
+                        _rawOcrText.trim(),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.textSecondary,
+                          height: 1.45,
                         ),
-                      if (_contact.website.isNotEmpty)
-                        _buildActionButton(
-                          icon: Icons.language,
-                          label: 'Website',
-                          color: AppColors.info,
-                          onTap: () => Helpers.launchWeb(context, _contact.website),
-                        ),
-                      _buildActionButton(
-                        icon: Icons.share,
-                        label: 'Share',
-                        color: AppColors.primary,
-                        onTap: () => _handleShareVcf(context),
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // 2. Detailed Information Section
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                children: [
-                  if (_contact.phone.isNotEmpty)
-                    _buildInfoTile(
-                      icon: Icons.phone_outlined,
-                      title: 'Phone Number',
-                      value: _contact.phone,
-                      onTap: () => Helpers.launchCall(context, _contact.phone),
-                    ),
-                  if (_contact.alternativePhone.isNotEmpty)
-                    _buildInfoTile(
-                      icon: Icons.call_outlined,
-                      title: 'Alternative Phone',
-                      value: _contact.alternativePhone,
-                      onTap: () => Helpers.launchCall(context, _contact.alternativePhone),
-                    ),
-                  if (_contact.email.isNotEmpty)
-                    _buildInfoTile(
-                      icon: Icons.email_outlined,
-                      title: 'Email Address',
-                      value: _contact.email,
-                      onTap: () => Helpers.launchEmail(context, _contact.email),
-                    ),
-                  if (_contact.website.isNotEmpty)
-                    _buildInfoTile(
-                      icon: Icons.language_outlined,
-                      title: 'Website',
-                      value: _contact.website,
-                      onTap: () => Helpers.launchWeb(context, _contact.website),
-                    ),
-                  if (_contact.address.isNotEmpty || _contact.city.isNotEmpty)
-                    _buildInfoTile(
-                      icon: Icons.location_on_outlined,
-                      title: 'Address',
-                      value: [
-                        if (_contact.address.isNotEmpty) _contact.address,
-                        if (_contact.city.isNotEmpty) _contact.city,
-                        if (_contact.state.isNotEmpty) _contact.state,
-                        if (_contact.country.isNotEmpty) _contact.country,
-                      ].join(', '),
-                    ),
-                  if (_contact.gstNumber.isNotEmpty)
-                    _buildInfoTile(
-                      icon: Icons.receipt_long_outlined,
-                      title: 'GST Number',
-                      value: _contact.gstNumber,
-                    ),
-                  if (_contact.servicesOffered.isNotEmpty)
-                    _buildInfoTile(
-                      icon: Icons.inventory_2_outlined,
-                      title: 'Products & Services',
-                      value: _contact.servicesOffered,
-                    ),
-                  if (_contact.notes.isNotEmpty)
-                    _buildInfoTile(
-                      icon: Icons.note_outlined,
-                      title: 'Notes',
-                      value: _contact.notes,
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-          ],
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -726,30 +846,41 @@ Web: ${_contact.website}
     );
   }
 
-  Widget _buildInfoTile({
-    required IconData icon,
-    required String title,
-    required String value,
-    VoidCallback? onTap,
-  }) {
-    return ListTile(
-      leading: Icon(icon, color: AppColors.textSecondary, size: 22),
-      title: Text(
-        title,
-        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+  Widget _adminStyleInfoRow(String label, String value, {VoidCallback? onTap}) {
+    if (value.trim().isEmpty) return const SizedBox.shrink();
+    final content = Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: onTap != null ? AppColors.accent : AppColors.textPrimary,
+              ),
+            ),
+          ),
+        ],
       ),
-      subtitle: Text(
-        value,
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
-        ),
-      ),
-      trailing: onTap != null
-          ? const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textMuted)
-          : null,
+    );
+    if (onTap == null) return content;
+    return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: content,
     );
   }
 }

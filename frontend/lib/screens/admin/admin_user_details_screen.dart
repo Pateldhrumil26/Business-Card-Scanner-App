@@ -35,7 +35,7 @@ class _AdminUserDetailsScreenState extends State<AdminUserDetailsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadUserDetails();
       final adminProvider = Provider.of<AdminProvider>(context, listen: false);
-      adminProvider.resetCardFilters(keepSelectedUser: true);
+      adminProvider.resetCardFilters(keepSelectedUser: true, fetch: false);
       adminProvider.fetchScannedCards(refresh: true, overrideUserId: widget.userId);
     });
   }

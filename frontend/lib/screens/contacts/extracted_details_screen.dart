@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/services/supabase_storage_service.dart';
 import '../../core/utils/helpers.dart';
 import '../../models/contact_model.dart';
 import '../../providers/contact_provider.dart';
@@ -108,12 +109,36 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
     final website = widget.initialContact.website;
     final notes = widget.initialContact.notes;
 
+    // Upload card image(s) to Supabase Storage only when the user confirms Save
+    String? businessCardId = widget.initialContact.businessCardId;
+    String? cardImageUrl = widget.initialContact.cardImageUrl;
+    String? backImageUrl = widget.initialContact.backImageUrl;
+
+    if ((businessCardId == null || businessCardId.isEmpty) &&
+        widget.cardImageFile != null &&
+        await widget.cardImageFile!.exists()) {
+      try {
+        final uploaded = await SupabaseStorageService.uploadBusinessCard(
+          frontFile: widget.cardImageFile!,
+          backFile: widget.backImageFile,
+          extractedText: widget.rawText,
+        );
+        if (uploaded != null) {
+          businessCardId = uploaded.cardId;
+          cardImageUrl = uploaded.imageUrl;
+          backImageUrl = uploaded.backImageUrl;
+        }
+      } catch (uploadErr) {
+        debugPrint('[Save Contact Upload Soft Failure]: $uploadErr');
+      }
+    }
+
     // Primary Contact (preserves parsed city/state/services in the background)
     final primaryContact = ContactModel(
       id: widget.initialContact.id,
-      businessCardId: widget.initialContact.businessCardId,
-      cardImageUrl: widget.initialContact.cardImageUrl,
-      backImageUrl: widget.initialContact.backImageUrl,
+      businessCardId: businessCardId,
+      cardImageUrl: cardImageUrl,
+      backImageUrl: backImageUrl,
       companyName: company,
       personName: _nameController.text.trim(),
       designation: widget.initialContact.designation,
@@ -138,9 +163,9 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
     if (person2Name.isNotEmpty) {
       final secondaryContact = ContactModel(
         id: '',
-        businessCardId: widget.initialContact.businessCardId,
-        cardImageUrl: widget.initialContact.cardImageUrl,
-        backImageUrl: widget.initialContact.backImageUrl,
+        businessCardId: businessCardId,
+        cardImageUrl: cardImageUrl,
+        backImageUrl: backImageUrl,
         companyName: company,
         personName: person2Name,
         designation: widget.initialContact.designation,

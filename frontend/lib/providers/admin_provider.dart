@@ -58,6 +58,7 @@ class AdminProvider with ChangeNotifier {
   String? _cardsError;
   int _totalCardsCount = 0;
   int _cardPage = 1;
+  int _cardsRequestId = 0;
   static const int _cardPageSize = 20;
 
   String _cardSearch = '';
@@ -500,11 +501,16 @@ class AdminProvider with ChangeNotifier {
 
     if (refresh) {
       _cardPage = 1;
+      if (overrideUserId != null) {
+        _cards = [];
+        _totalCardsCount = 0;
+      }
     } else if (loadMore) {
       if (!hasMoreCards || _isLoadingCards) return;
       _cardPage += 1;
     }
 
+    final int requestId = ++_cardsRequestId;
     _isLoadingCards = true;
     _cardsError = null;
     notifyListeners();
@@ -576,6 +582,8 @@ class AdminProvider with ChangeNotifier {
           .range(from, to)
           .count(CountOption.exact);
 
+      if (requestId != _cardsRequestId) return;
+
       final List cardRows = response.data;
       _totalCardsCount = response.count;
 
@@ -583,8 +591,6 @@ class AdminProvider with ChangeNotifier {
         if (refresh || _cardPage == 1) {
           _cards = [];
         }
-        _isLoadingCards = false;
-        notifyListeners();
         return;
       }
 
@@ -602,6 +608,8 @@ class AdminProvider with ChangeNotifier {
             .select('id, name, email')
             .inFilter('id', userIds),
       ]);
+
+      if (requestId != _cardsRequestId) return;
 
       final Map<String, ContactModel> contactByCardId = {};
       for (final row in (joinResults[0] as List)) {
@@ -647,11 +655,14 @@ class AdminProvider with ChangeNotifier {
         _cards.addAll(fetchedItems);
       }
     } catch (e) {
+      if (requestId != _cardsRequestId) return;
       debugPrint('[Admin Fetch Cards Error]: $e');
       _cardsError = 'Failed to load scanned business cards.';
     } finally {
-      _isLoadingCards = false;
-      notifyListeners();
+      if (requestId == _cardsRequestId) {
+        _isLoadingCards = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -685,13 +696,15 @@ class AdminProvider with ChangeNotifier {
     fetchScannedCards(refresh: true);
   }
 
-  void resetCardFilters({bool keepSelectedUser = false}) {
+  void resetCardFilters({bool keepSelectedUser = false, bool fetch = true}) {
     _cardSearch = '';
     if (!keepSelectedUser) _selectedUserId = null;
     _cardStatusFilter = 'all';
     _cardDatePreset = AdminDateRangePreset.all;
     _cardCustomDateRange = null;
     _sortDescending = true;
-    fetchScannedCards(refresh: true);
+    if (fetch) {
+      fetchScannedCards(refresh: true);
+    }
   }
 }

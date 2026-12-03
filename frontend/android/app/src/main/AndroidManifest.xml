@@ -48,6 +48,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Pre-download Google ML Kit OCR model via Play Services -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="ocr" />
         <!-- Fallback to OpenGL ES on Mali GPUs to prevent gralloc buffer format freezes -->
         <meta-data
             android:name="io.flutter.embedding.android.EnableImpeller"

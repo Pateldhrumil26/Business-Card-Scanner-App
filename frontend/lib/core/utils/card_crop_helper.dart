@@ -6,6 +6,18 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
+class CardCropOcrResult {
+  final File file;
+  final String rawText;
+  final List<Map<String, dynamic>> lineData;
+
+  const CardCropOcrResult({
+    required this.file,
+    this.rawText = '',
+    this.lineData = const [],
+  });
+}
+
 /// Intelligent Business Card Detection & Background Removal Utility.
 ///
 /// Detects the card boundaries on any table/desk surface, crops away
@@ -18,19 +30,27 @@ class CardCropHelper {
   /// crops away all surrounding desk/table/background,
   /// and returns a clean File containing ONLY the card.
   static Future<File> autoCropToCard(File originalFile) async {
+    final res = await autoCropWithOcr(originalFile);
+    return res.file;
+  }
+
+  /// Crops to the detected card and preserves the ML Kit OCR text & line boxes.
+  static Future<CardCropOcrResult> autoCropWithOcr(File originalFile) async {
     try {
-      if (!await originalFile.exists()) return originalFile;
+      if (!await originalFile.exists()) {
+        return CardCropOcrResult(file: originalFile);
+      }
 
       final bytes = await originalFile.readAsBytes();
       img.Image? decoded = img.decodeImage(bytes);
-      if (decoded == null) return originalFile;
+      if (decoded == null) return CardCropOcrResult(file: originalFile);
 
       // 1. Bake EXIF orientation so pixel coordinates match what is visually seen
       decoded = img.bakeOrientation(decoded);
       final imgW = decoded.width;
       final imgH = decoded.height;
 
-      if (imgW < 50 || imgH < 50) return originalFile;
+      if (imgW < 50 || imgH < 50) return CardCropOcrResult(file: originalFile);
 
       // 2. Save a normalized temporary image to run ML Kit OCR
       final tempDir = await getTemporaryDirectory();
@@ -41,16 +61,32 @@ class CardCropHelper {
 
       // 3. Run Google ML Kit to detect all text blocks and their bounding envelopes
       final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
-      final inputImage = InputImage.fromFile(tempOrientedFile);
-      final RecognizedText recognizedText = await textRecognizer.processImage(inputImage);
-      await textRecognizer.close();
-
-      // Clean up temporary oriented file
+      final RecognizedText recognizedText;
       try {
-        if (await tempOrientedFile.exists()) {
-          await tempOrientedFile.delete();
+        final inputImage = InputImage.fromFile(tempOrientedFile);
+        recognizedText = await textRecognizer.processImage(inputImage);
+      } finally {
+        await textRecognizer.close();
+        try {
+          if (await tempOrientedFile.exists()) {
+            await tempOrientedFile.delete();
+          }
+        } catch (_) {}
+      }
+
+      final List<Map<String, dynamic>> lineData = [];
+      for (final block in recognizedText.blocks) {
+        for (final line in block.lines) {
+          final box = line.boundingBox;
+          lineData.add({
+            'text': line.text.trim(),
+            'height': box.height,
+            'width': box.width,
+            'top': box.top,
+            'left': box.left,
+          });
         }
-      } catch (_) {}
+      }
 
       // 4. Calculate crop rectangle
       Rect cropRect;
@@ -102,11 +138,13 @@ class CardCropHelper {
         double finalTop = detectedTop != null ? detectedTop.toDouble() - (textH * 0.03) : minY - defaultPadY;
         double finalBottom = detectedBottom != null ? detectedBottom.toDouble() + (textH * 0.03) : maxY + defaultPadY;
 
-        // Ensure text is never clipped
-        finalLeft = min(finalLeft, minX - 8.0);
-        finalRight = max(finalRight, maxX + 8.0);
-        finalTop = min(finalTop, minY - 8.0);
-        finalBottom = max(finalBottom, maxY + 8.0);
+        // Ensure text near card borders is never clipped on high-res photos
+        final safePadX = max(28.0, textW * 0.04);
+        final safePadY = max(24.0, textH * 0.05);
+        finalLeft = min(finalLeft, minX - safePadX);
+        finalRight = max(finalRight, maxX + safePadX);
+        finalTop = min(finalTop, minY - safePadY);
+        finalBottom = max(finalBottom, maxY + safePadY);
 
         // Standard aspect ratio adjustment for business cards
         double cardW = finalRight - finalLeft;
@@ -173,10 +211,14 @@ class CardCropHelper {
       final croppedFile = File(croppedPath);
       await croppedFile.writeAsBytes(img.encodeJpg(cropped, quality: 95), flush: true);
 
-      return croppedFile;
+      return CardCropOcrResult(
+        file: croppedFile,
+        rawText: recognizedText.text,
+        lineData: lineData,
+      );
     } catch (e) {
       debugPrint('[CardCropHelper Error]: $e');
-      return originalFile;
+      return CardCropOcrResult(file: originalFile);
     }
   }
 
