@@ -38,7 +38,12 @@ class DocumentScannerHelper {
         return [];
       }
 
-      return images.map((path) => File(path)).toList();
+      return images.map((path) {
+        final cleanPath = path.startsWith('file://')
+            ? Uri.parse(path).toFilePath()
+            : path;
+        return File(cleanPath);
+      }).toList();
     } catch (e) {
       debugPrint('[DocumentScannerHelper Error]: $e');
       rethrow;

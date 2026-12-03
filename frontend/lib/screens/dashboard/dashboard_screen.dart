@@ -8,9 +8,9 @@ import '../../providers/contact_provider.dart';
 import '../../widgets/contact_card.dart';
 import '../../widgets/stat_card.dart';
 import '../../core/utils/document_scanner_helper.dart';
+import '../../core/utils/helpers.dart';
 import '../contacts/contact_details_screen.dart';
 import '../contacts/contact_list_screen.dart';
-import '../scanner/scanner_screen.dart';
 import '../scanner/ocr_processing_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -181,11 +181,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     ),
                                   );
                                 }
-                              } catch (_) {
+                              } catch (e) {
                                 if (context.mounted) {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(builder: (_) => const ScannerScreen()),
-                                  );
+                                  Helpers.showSnackBar(context, 'Document scanner error: $e', isError: true);
                                 }
                               }
                             },

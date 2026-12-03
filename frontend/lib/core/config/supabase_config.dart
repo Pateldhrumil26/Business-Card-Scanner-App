@@ -5,8 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Values are loaded from `frontend/.env` (SUPABASE_URL & SUPABASE_ANON_KEY),
 /// with safe fallback to --dart-define or default project credentials.
 class SupabaseConfig {
-  static const String _defaultUrl = 'https://hhhrrjlrqwyeepsacroc.supabase.co';
-  static const String _defaultAnonKey = 'sb_publishable_pwz1XCShtfLwJ0Q1k0th0w_P0IPEH9A';
+  static const String _defaultUrl = 'https://kcjmghqmsupzjbgbckog.supabase.co';
+  static const String _defaultAnonKey = 'sb_publishable_hFi-gB6n5v0DFZ2rIRau3g_4luY44JF';
 
   static String get supabaseUrl {
     if (dotenv.isInitialized) {

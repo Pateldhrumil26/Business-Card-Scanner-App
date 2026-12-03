@@ -5,8 +5,10 @@ import '../../core/constants/app_colors.dart';
 import '../../core/services/supabase_storage_service.dart';
 import '../../core/utils/helpers.dart';
 import '../../models/contact_model.dart';
+import '../../models/extraction_result_model.dart';
 import '../../providers/contact_provider.dart';
 import '../../providers/dashboard_provider.dart';
+import '../../providers/scan_provider.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
 
@@ -16,6 +18,10 @@ class ExtractedDetailsScreen extends StatefulWidget {
   final ContactModel initialContact;
   final String rawText;
   final List<String> missingFields;
+  final String extractionMethod;
+  final String? extractionModel;
+  final ExtractionConfidence? confidence;
+  final List<String> warnings;
 
   const ExtractedDetailsScreen({
     super.key,
@@ -24,6 +30,10 @@ class ExtractedDetailsScreen extends StatefulWidget {
     required this.initialContact,
     this.rawText = '',
     this.missingFields = const [],
+    this.extractionMethod = 'local_parser',
+    this.extractionModel,
+    this.confidence,
+    this.warnings = const [],
   });
 
   @override
@@ -43,11 +53,22 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
   late TextEditingController _addressController;
 
   bool _isSaving = false;
+  bool _isRetryingAi = false;
   bool _showFrontPreview = true;
+  late String _extractionMethod;
+  String? _extractionModel;
+  ExtractionConfidence? _confidence;
+  late List<String> _warnings;
+  late List<String> _missingFields;
 
   @override
   void initState() {
     super.initState();
+    _extractionMethod = widget.extractionMethod;
+    _extractionModel = widget.extractionModel;
+    _confidence = widget.confidence;
+    _warnings = List<String>.from(widget.warnings);
+    _missingFields = List<String>.from(widget.missingFields);
     final c = widget.initialContact;
 
     // Check if multiple persons were detected
@@ -87,7 +108,32 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
   }
 
   bool _isFieldUncertain(String fieldName) {
-    return widget.missingFields.contains(fieldName);
+    return _missingFields.contains(fieldName);
+  }
+
+  Future<void> _handleRetryAi() async {
+    if (_isRetryingAi || widget.rawText.trim().isEmpty) return;
+    setState(() => _isRetryingAi = true);
+    final scanProvider = Provider.of<ScanProvider>(context, listen: false);
+    final ok = await scanProvider.retryAiExtraction();
+    if (!mounted) return;
+    setState(() {
+      _isRetryingAi = false;
+      if (ok && scanProvider.extractedContact != null) {
+        final updated = scanProvider.extractedContact!;
+        _extractionMethod = scanProvider.extractionMethod;
+        _extractionModel = scanProvider.extractionModel;
+        _confidence = scanProvider.confidence;
+        _warnings = List<String>.from(scanProvider.warnings);
+        _missingFields = List<String>.from(scanProvider.missingFields);
+        _companyController.text = updated.companyName;
+        _nameController.text = updated.personName;
+        _phoneController.text = updated.phone;
+        _person2PhoneController.text = updated.alternativePhone;
+        _emailController.text = updated.email;
+        _addressController.text = updated.address;
+      }
+    });
   }
 
   Future<void> _handleSaveContact() async {
@@ -122,6 +168,9 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
           frontFile: widget.cardImageFile!,
           backFile: widget.backImageFile,
           extractedText: widget.rawText,
+          extractionMethod: _extractionMethod,
+          extractionModel: _extractionModel,
+          extractionConfidence: _confidence?.overall,
         );
         if (uploaded != null) {
           businessCardId = uploaded.cardId;
@@ -320,28 +369,8 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
                   ),
                 ),
 
-                // Simple Info Note
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.blue.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.blue.shade100),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.check_circle_outline, size: 18, color: Colors.blue.shade700),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Text(
-                          'Review extracted fields below and tap Save Contact to CRM.',
-                          style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                // AI Extraction Status, Confidence & Warnings Banner
+                _buildExtractionStatusBanner(),
 
                 // ==========================================
                 // 1. COMPANY NAME (Top Field)
@@ -519,6 +548,94 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
     }
     return const Center(
       child: Icon(Icons.credit_card, size: 40, color: Colors.grey),
+    );
+  }
+
+  Widget _buildExtractionStatusBanner() {
+    final isGemini = _extractionMethod == 'gemini';
+    final confPct = ((_confidence?.overall ?? 0.0) * 100).round();
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: isGemini ? Colors.blue.shade50 : const Color(0xFFFEF3C7),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: isGemini ? Colors.blue.shade100 : const Color(0xFFFDE68A),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isGemini ? Icons.auto_awesome_rounded : Icons.offline_bolt_outlined,
+                size: 17,
+                color: isGemini ? Colors.blue.shade700 : const Color(0xFFB45309),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isGemini ? 'Extracted with Gemini AI' : 'Offline Local Parser Fallback',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: isGemini ? Colors.blue.shade900 : const Color(0xFF92400E),
+                  ),
+                ),
+              ),
+              if (confPct > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '$confPct% conf',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (_warnings.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              _warnings.join(' • '),
+              style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+            ),
+          ],
+          if (!isGemini && widget.rawText.trim().isNotEmpty) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 30,
+              child: OutlinedButton.icon(
+                onPressed: _isRetryingAi ? null : _handleRetryAi,
+                icon: _isRetryingAi
+                    ? const SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh, size: 14),
+                label: Text(
+                  _isRetryingAi ? 'Retrying AI...' : 'Retry Gemini AI',
+                  style: const TextStyle(fontSize: 11.5),
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

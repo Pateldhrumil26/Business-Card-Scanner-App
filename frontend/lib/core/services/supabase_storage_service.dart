@@ -23,6 +23,9 @@ class SupabaseStorageService {
     required File frontFile,
     File? backFile,
     String extractedText = '',
+    String? extractionMethod,
+    String? extractionModel,
+    double? extractionConfidence,
   }) async {
     final user = _client.auth.currentUser;
     if (user == null) {
@@ -66,20 +69,40 @@ class SupabaseStorageService {
           .getPublicUrl(backStoragePath);
     }
 
-    // Insert row into `business_cards`
-    final inserted = await _client
-        .from('business_cards')
-        .insert({
-          'user_id': user.id,
-          'original_image': frontUrl,
-          'back_image': backUrl,
-          'storage_path': frontStoragePath,
-          'back_storage_path': backStoragePath,
-          'extracted_text': extractedText,
-          'processing_status': 'completed',
-        })
-        .select('id, original_image, back_image')
-        .single();
+    // Insert row into `business_cards` (falls back if optional 004 metadata columns are not yet migrated)
+    final basePayload = <String, dynamic>{
+      'user_id': user.id,
+      'original_image': frontUrl,
+      'back_image': backUrl,
+      'storage_path': frontStoragePath,
+      'back_storage_path': backStoragePath,
+      'extracted_text': extractedText,
+      'processing_status': 'completed',
+    };
+    final fullPayload = <String, dynamic>{
+      ...basePayload,
+      if (extractionMethod != null && extractionMethod.isNotEmpty)
+        'extraction_method': extractionMethod,
+      if (extractionModel != null && extractionModel.isNotEmpty)
+        'extraction_model': extractionModel,
+      if (extractionConfidence != null)
+        'extraction_confidence': extractionConfidence,
+    };
+
+    Map<String, dynamic> inserted;
+    try {
+      inserted = await _client
+          .from('business_cards')
+          .insert(fullPayload)
+          .select('id, original_image, back_image')
+          .single();
+    } on PostgrestException {
+      inserted = await _client
+          .from('business_cards')
+          .insert(basePayload)
+          .select('id, original_image, back_image')
+          .single();
+    }
 
     return UploadedCardResult(
       cardId: inserted['id'].toString(),

@@ -11,24 +11,35 @@ import '../../core/services/supabase_storage_service.dart';
 import '../../core/utils/helpers.dart';
 import '../../core/utils/local_card_parser.dart';
 import '../../models/contact_model.dart';
+import '../../models/extraction_result_model.dart';
 import '../../providers/contact_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../main_navigation_screen.dart';
 
 class BatchCardItem {
   final File photo;
-  final String rawText;
+  String rawText;
+  List<Map<String, dynamic>> lineData;
   ContactModel contact;
   bool isApproved;
   bool isProcessing;
+  String extractionMethod;
+  String? extractionModel;
+  double? confidence;
+  List<String> warnings;
   String? error;
 
   BatchCardItem({
     required this.photo,
     this.rawText = '',
+    this.lineData = const [],
     required this.contact,
     this.isApproved = true,
     this.isProcessing = false,
+    this.extractionMethod = 'local_parser',
+    this.extractionModel,
+    this.confidence,
+    this.warnings = const [],
     this.error,
   });
 }
@@ -58,7 +69,11 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
   @override
   void initState() {
     super.initState();
-    _startBatchExtraction();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _startBatchExtraction();
+      }
+    });
   }
 
   @override
@@ -101,6 +116,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
     _textRecognizer = textRecognizer;
     final List<Map<String, dynamic>> batchPayload = [];
     final List<File> validPhotos = [];
+    final List<String?> ocrErrors = [];
 
     try {
       for (int i = 0; i < widget.photos.length; i++) {
@@ -114,6 +130,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
 
         String rawText = '';
         List<Map<String, dynamic>> lineData = [];
+        String? ocrError;
 
         final preOcr = widget.initialOcrByPath?[photo.path];
         if (preOcr != null && (preOcr['rawText'] ?? '').toString().trim().isNotEmpty) {
@@ -149,9 +166,11 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
             }
           } catch (ocrErr) {
             debugPrint('[Batch OCR Local Error]: $ocrErr');
+            ocrError = 'OCR error: $ocrErr';
             try {
               final retryText = await _retryOcrWithNormalizedImage(photo, textRecognizer);
-              if (retryText != null) {
+              if (retryText != null && retryText.text.trim().isNotEmpty) {
+                ocrError = null;
                 rawText = retryText.text;
                 for (final block in retryText.blocks) {
                   for (final line in block.lines) {
@@ -166,7 +185,9 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                   }
                 }
               }
-            } catch (_) {}
+            } catch (retryErr) {
+              ocrError = 'OCR error: $retryErr';
+            }
           }
         }
 
@@ -176,6 +197,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
           'lineData': lineData,
         });
         validPhotos.add(photo);
+        ocrErrors.add(ocrError);
       }
     } finally {
       await textRecognizer.close();
@@ -186,139 +208,59 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
 
     if (mounted) {
       setState(() {
-        _currentProcessingText = 'Structuring contacts via Supabase Edge Function...';
+        _currentProcessingText = 'AI analyzing details with Gemini...';
       });
     }
 
-    try {
-      List results = [];
+    // Process in manageable chunks of 5 cards so partial failures never abort the batch
+    const int chunkSize = 5;
+    final List<dynamic> results = [];
+    for (int start = 0; start < batchPayload.length; start += chunkSize) {
+      if (!mounted) break;
+      final end = (start + chunkSize).clamp(0, batchPayload.length);
+      final chunk = batchPayload.sublist(start, end);
+      if (mounted) {
+        setState(() {
+          _currentProcessingText =
+              'AI analyzing cards ${start + 1}–$end of ${batchPayload.length}...';
+        });
+      }
       try {
-        final fnRes = await SupabaseConfig.client.functions.invoke(
-          'extract-card',
-          body: {'cards': batchPayload},
-        );
+        final fnRes = await SupabaseConfig.client.functions
+            .invoke('extract-card', body: {'cards': chunk})
+            .timeout(const Duration(seconds: 25));
         dynamic payload = fnRes.data;
         if (payload is String) {
           payload = jsonDecode(payload);
         }
         if (fnRes.status == 200 && payload is Map && payload['data'] is List) {
-          results = List.from(payload['data']);
+          results.addAll(payload['data'] as List);
         }
       } catch (fnErr) {
-        debugPrint('[Batch Edge Function Fallback to Local Parser]: $fnErr');
+        debugPrint('[Batch Chunk $start-$end Fallback to Local Parser]: $fnErr');
       }
+    }
 
-      if (results.isEmpty) {
-        results = batchPayload.map((item) {
-          final rawText = (item['rawText'] ?? '').toString();
-          final lineData = item['lineData'] is List
-              ? List<Map<String, dynamic>>.from(item['lineData'])
-              : null;
-          return {
-            'index': item['index'],
-            'extracted': LocalCardParser.parse(rawText, lineData),
-          };
-        }).toList();
-      }
+    for (int i = 0; i < validPhotos.length; i++) {
+      final photo = validPhotos[i];
+      final rawText = (batchPayload[i]['rawText'] ?? '').toString();
+      final lineData = batchPayload[i]['lineData'] is List
+          ? List<Map<String, dynamic>>.from(batchPayload[i]['lineData'])
+          : <Map<String, dynamic>>[];
+      final resItem = results.firstWhere(
+        (r) => r is Map && '${r['index']}' == '$i',
+        orElse: () => null,
+      );
 
-      for (int i = 0; i < validPhotos.length; i++) {
-        final photo = validPhotos[i];
-        final rawText = (batchPayload[i]['rawText'] ?? '').toString();
-        final lineData = batchPayload[i]['lineData'] is List
-            ? List<Map<String, dynamic>>.from(batchPayload[i]['lineData'])
-            : null;
-        final resItem = results.firstWhere(
-          (r) => '${r['index']}' == '$i',
-          orElse: () => null,
-        );
-
-        Map<String, dynamic>? data;
-        if (resItem != null && resItem['extracted'] is Map) {
-          data = Map<String, dynamic>.from(resItem['extracted']);
-          final hasAnyCoreField = [
-            data['personName'],
-            data['companyName'],
-            data['phone'],
-            data['email'],
-          ].any((v) => v != null && v.toString().trim().isNotEmpty);
-
-          if (!hasAnyCoreField && rawText.trim().isNotEmpty) {
-            data = LocalCardParser.parse(rawText, lineData);
-          }
-        } else if (rawText.trim().isNotEmpty) {
-          data = LocalCardParser.parse(rawText, lineData);
-        }
-
-        if (data != null) {
-          final contact = ContactModel(
-            id: '',
-            businessCardId: '',
-            cardImageUrl: '',
-            personName: data['personName'] != null && data['personName'].toString().trim().isNotEmpty
-                ? data['personName'].toString().trim()
-                : (data['companyName'] != null && data['companyName'].toString().trim().isNotEmpty
-                    ? data['companyName'].toString().trim()
-                    : 'Card #${i + 1}'),
-            companyName: data['companyName'] ?? '',
-            designation: data['designation'] ?? '',
-            phone: data['phone'] ?? '',
-            alternativePhone: data['alternativePhone'] ?? '',
-            email: data['email'] ?? '',
-            website: data['website'] ?? '',
-            address: data['address'] ?? '',
-            city: data['city'] ?? '',
-            state: data['state'] ?? '',
-            country: data['country'] ?? 'India',
-            servicesOffered: data['servicesOffered'] ?? '',
-            gstNumber: data['gstNumber'] ?? '',
-            notes: 'Batch Scanned Card',
-          );
-
-          _items.add(BatchCardItem(
-            photo: photo,
-            rawText: rawText,
-            contact: contact,
-            isApproved: true,
-            error: rawText.trim().isEmpty
-                ? 'No text detected by ML Kit OCR — tap edit or retake'
-                : null,
-          ));
-        } else {
-          _items.add(BatchCardItem(
-            photo: photo,
-            rawText: rawText,
-            contact: ContactModel(
-              id: '',
-              businessCardId: '',
-              cardImageUrl: '',
-              personName: 'Card #${i + 1}',
-              companyName: '',
-              phone: '',
-              email: '',
-            ),
-            isApproved: true,
-            error: 'No text detected by ML Kit OCR — tap edit or retake',
-          ));
-        }
-      }
-      } catch (apiErr) {
-      debugPrint('[Batch Extract API Error]: $apiErr');
-      for (int i = 0; i < validPhotos.length; i++) {
-        _items.add(BatchCardItem(
-          photo: validPhotos[i],
-          contact: ContactModel(
-            id: '',
-            businessCardId: '',
-            cardImageUrl: '',
-            personName: 'Card #${i + 1}',
-            companyName: '',
-            phone: '',
-            email: '',
-          ),
-          isApproved: true,
-          error: 'Could not connect to backend parser.',
-        ));
-      }
+      final item = _buildBatchCardItem(
+        index: i,
+        photo: photo,
+        rawText: rawText,
+        lineData: lineData,
+        resItem: resItem is Map ? Map<String, dynamic>.from(resItem) : null,
+        ocrError: ocrErrors[i],
+      );
+      _items.add(item);
     }
 
     if (mounted) {
@@ -326,6 +268,178 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
         _isExtracting = false;
       });
     }
+  }
+
+  BatchCardItem _buildBatchCardItem({
+    required int index,
+    required File photo,
+    required String rawText,
+    required List<Map<String, dynamic>> lineData,
+    Map<String, dynamic>? resItem,
+    String? ocrError,
+  }) {
+    String extractionMethod = 'local_parser';
+    String? extractionModel;
+    double? confidence;
+    List<String> warnings = const [];
+    ContactModel? contact;
+
+    try {
+      if (resItem != null &&
+          resItem['contacts'] is List &&
+          (resItem['contacts'] as List).isNotEmpty) {
+        final resp = CardExtractionResponse.fromEdgeJson(resItem);
+        extractionMethod = resp.extractionMethod;
+        extractionModel = resp.model;
+        confidence = resp.primaryConfidence.overall;
+        warnings = resp.warnings;
+        contact = resp.toContactModel(notes: 'Batch Scanned Card');
+      } else if (resItem != null && resItem['extracted'] is Map) {
+        final data = Map<String, dynamic>.from(resItem['extracted']);
+        extractionMethod = (resItem['extractionMethod'] ?? 'local_parser').toString();
+        extractionModel = resItem['model']?.toString();
+        final hasAnyCore = [
+          data['personName'],
+          data['companyName'],
+          data['phone'],
+          data['email'],
+        ].any((v) => v != null && v.toString().trim().isNotEmpty);
+
+        final effectiveData =
+            (!hasAnyCore && rawText.trim().isNotEmpty)
+                ? LocalCardParser.parse(rawText, lineData)
+                : data;
+
+        final resp = CardExtractionResponse.fromLocalParser(effectiveData);
+        confidence = resp.primaryConfidence.overall;
+        contact = resp.toContactModel(notes: 'Batch Scanned Card');
+      } else if (rawText.trim().isNotEmpty) {
+        final localData = LocalCardParser.parse(rawText, lineData);
+        final resp = CardExtractionResponse.fromLocalParser(
+          localData,
+          warnings: const ['Used offline local parser fallback.'],
+        );
+        confidence = resp.primaryConfidence.overall;
+        warnings = resp.warnings;
+        contact = resp.toContactModel(notes: 'Batch Scanned Card');
+      }
+    } catch (e) {
+      debugPrint('[Batch Card #$index Mapping Error]: $e');
+      if (rawText.trim().isNotEmpty) {
+        final localData = LocalCardParser.parse(rawText, lineData);
+        contact = CardExtractionResponse.fromLocalParser(localData)
+            .toContactModel(notes: 'Batch Scanned Card');
+      }
+    }
+
+    if (contact == null ||
+        (contact.personName.trim().isEmpty && contact.companyName.trim().isEmpty)) {
+      final fallbackName = contact?.companyName.trim().isNotEmpty == true
+          ? contact!.companyName.trim()
+          : 'Card #${index + 1}';
+      contact = (contact ??
+              ContactModel(
+                id: '',
+                businessCardId: '',
+                cardImageUrl: '',
+                personName: fallbackName,
+              ))
+          .copyWith(personName: fallbackName);
+    }
+
+    final hasNoText = rawText.trim().isEmpty;
+    return BatchCardItem(
+      photo: photo,
+      rawText: rawText,
+      lineData: lineData,
+      contact: contact,
+      isApproved: true,
+      extractionMethod: extractionMethod,
+      extractionModel: extractionModel,
+      confidence: confidence,
+      warnings: warnings,
+      error: hasNoText
+          ? (ocrError ?? 'No text detected by ML Kit OCR — tap retry or edit')
+          : null,
+    );
+  }
+
+  Future<void> _retrySingleCard(int index) async {
+    if (index < 0 || index >= _items.length) return;
+    final current = _items[index];
+    if (current.isProcessing) return;
+
+    setState(() {
+      current.isProcessing = true;
+      current.error = null;
+    });
+
+    String rawText = current.rawText;
+    List<Map<String, dynamic>> lineData = current.lineData;
+    String? ocrError;
+
+    if (rawText.trim().isEmpty) {
+      final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
+      try {
+        var recognized = await textRecognizer.processImage(
+          InputImage.fromFile(current.photo),
+        );
+        if (recognized.text.trim().isEmpty) {
+          recognized =
+              await _retryOcrWithNormalizedImage(current.photo, textRecognizer) ??
+                  recognized;
+        }
+        rawText = recognized.text;
+        lineData = [];
+        for (final block in recognized.blocks) {
+          for (final line in block.lines) {
+            final box = line.boundingBox;
+            lineData.add({
+              'text': line.text.trim(),
+              'height': box.height,
+              'width': box.width,
+              'top': box.top,
+              'left': box.left,
+            });
+          }
+        }
+      } catch (e) {
+        ocrError = 'OCR error: $e';
+      } finally {
+        await textRecognizer.close();
+      }
+    }
+
+    Map<String, dynamic>? resItem;
+    if (rawText.trim().isNotEmpty) {
+      try {
+        final fnRes = await SupabaseConfig.client.functions
+            .invoke('extract-card', body: {
+              'rawText': rawText,
+              'lineData': lineData,
+            })
+            .timeout(const Duration(seconds: 22));
+        dynamic payload = fnRes.data;
+        if (payload is String) payload = jsonDecode(payload);
+        if (fnRes.status == 200 && payload is Map) {
+          resItem = Map<String, dynamic>.from(payload);
+        }
+      } catch (e) {
+        debugPrint('[Retry Card #$index Edge Error]: $e');
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _items[index] = _buildBatchCardItem(
+        index: index,
+        photo: current.photo,
+        rawText: rawText,
+        lineData: lineData,
+        resItem: resItem,
+        ocrError: ocrError,
+      );
+    });
   }
 
   void _removeItem(int index) {
@@ -687,6 +801,9 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
         final uploaded = await SupabaseStorageService.uploadBusinessCard(
           frontFile: item.photo,
           extractedText: item.rawText,
+          extractionMethod: item.extractionMethod,
+          extractionModel: item.extractionModel,
+          extractionConfidence: item.confidence,
         );
         if (uploaded != null) {
           uploadedCardId = uploaded.cardId;
@@ -963,21 +1080,68 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                               const SizedBox(width: 8),
 
                               // Status Chip
-                              if (item.isApproved)
+                              if (item.isProcessing)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue.shade50,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text(
+                                    'Processing...',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.accent,
+                                    ),
+                                  ),
+                                )
+                              else if (item.error != null && item.error!.isNotEmpty)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFEF3C7),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.warning_amber_rounded, size: 11, color: Color(0xFFB45309)),
+                                      SizedBox(width: 3),
+                                      Text(
+                                        'Needs Review',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFFB45309),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else if (item.isApproved)
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFDCFCE7),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.check, size: 10, color: Color(0xFF16A34A)),
-                                      SizedBox(width: 3),
+                                      Icon(
+                                        item.extractionMethod == 'gemini'
+                                            ? Icons.auto_awesome_rounded
+                                            : Icons.check,
+                                        size: 10,
+                                        color: const Color(0xFF16A34A),
+                                      ),
+                                      const SizedBox(width: 3),
                                       Text(
-                                        'Ready',
-                                        style: TextStyle(
+                                        item.extractionMethod == 'gemini'
+                                            ? 'Gemini AI'
+                                            : 'Ready',
+                                        style: const TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.bold,
                                           color: Color(0xFF16A34A),
@@ -1004,6 +1168,24 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                                 ),
 
                               const Spacer(),
+
+                              if (item.error != null || item.extractionMethod != 'gemini')
+                                IconButton(
+                                  constraints: const BoxConstraints(),
+                                  padding: const EdgeInsets.all(4),
+                                  icon: Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: Colors.amber.withValues(alpha: 0.14),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.refresh_rounded, size: 16, color: Color(0xFFB45309)),
+                                  ),
+                                  tooltip: 'Retry AI extraction',
+                                  onPressed: item.isProcessing ? null : () => _retrySingleCard(index),
+                                ),
+                              if (item.error != null || item.extractionMethod != 'gemini')
+                                const SizedBox(width: 4),
 
                               // Edit Button (soft circular badge)
                               IconButton(
@@ -1126,6 +1308,19 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
+                                  if (item.error != null && item.error!.isNotEmpty) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      item.error!,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: Color(0xFFB45309),
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
 
                                   // Designation
                                   if (c.designation.isNotEmpty) ...[

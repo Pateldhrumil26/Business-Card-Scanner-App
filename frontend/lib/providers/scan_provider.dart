@@ -7,18 +7,32 @@ import 'package:path_provider/path_provider.dart';
 import '../core/config/supabase_config.dart';
 import '../core/utils/local_card_parser.dart';
 import '../models/contact_model.dart';
+import '../models/extraction_result_model.dart';
+
+enum ScanStage {
+  idle,
+  scanningCard,
+  extractingText,
+  aiAnalyzing,
+  validating,
+  ready,
+  error,
+}
 
 class ScanProvider with ChangeNotifier {
   File? _scannedImageFile;
   File? _scannedBackImageFile;
   String _rawExtractedText = '';
+  List<Map<String, dynamic>> _lastLineData = [];
   ContactModel? _extractedContact;
+  CardExtractionResponse? _extractionResponse;
   List<String> _missingFields = [];
   String? _uploadedCardId;
   String? _cardImageUrl;
   String? _backCardImageUrl;
 
   bool _isProcessing = false;
+  ScanStage _stage = ScanStage.idle;
   String _processingStatusText = '';
   String? _errorMessage;
 
@@ -26,12 +40,20 @@ class ScanProvider with ChangeNotifier {
   File? get scannedBackImageFile => _scannedBackImageFile;
   String get rawExtractedText => _rawExtractedText;
   ContactModel? get extractedContact => _extractedContact;
+  CardExtractionResponse? get extractionResponse => _extractionResponse;
+  String get extractionMethod => _extractionResponse?.extractionMethod ?? 'local_parser';
+  String? get extractionModel => _extractionResponse?.model;
+  ExtractionConfidence get confidence =>
+      _extractionResponse?.primaryConfidence ?? const ExtractionConfidence();
+  List<String> get warnings => _extractionResponse?.warnings ?? const [];
+  bool get quotaExceeded => _extractionResponse?.quotaExceeded ?? false;
   List<String> get missingFields => _missingFields;
   String? get uploadedCardId => _uploadedCardId;
   String? get cardImageUrl => _cardImageUrl;
   String? get backCardImageUrl => _backCardImageUrl;
 
   bool get isProcessing => _isProcessing;
+  ScanStage get stage => _stage;
   String get processingStatusText => _processingStatusText;
   String? get errorMessage => _errorMessage;
 
@@ -44,14 +66,17 @@ class ScanProvider with ChangeNotifier {
     _scannedBackImageFile = backImageFile;
     _isProcessing = true;
     _errorMessage = null;
-    _processingStatusText = 'Initializing Google ML Kit OCR...';
+    _extractionResponse = null;
+    _stage = ScanStage.scanningCard;
+    _processingStatusText = 'Scanning card...';
     notifyListeners();
 
     final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
 
     try {
       // Step 1: Client-Side Google ML Kit OCR (Front Side)
-      _processingStatusText = 'Scanning front side with Google ML Kit...';
+      _stage = ScanStage.extractingText;
+      _processingStatusText = 'Extracting text with Google ML Kit...';
       notifyListeners();
 
       final RecognizedText recognizedText = await _recognizeWithRetry(
@@ -115,74 +140,17 @@ class ScanProvider with ChangeNotifier {
       _uploadedCardId = null;
       _cardImageUrl = imageFile.path;
       _backCardImageUrl = backImageFile?.path;
+      _lastLineData = lineData;
 
-      // Step 3: Extract structured details via Supabase Edge Function (with local fallback)
-      _processingStatusText = 'Structuring details (names, companies, numbers, services)...';
-      notifyListeners();
+      await _runAiOrFallbackExtraction();
 
-      Map<String, dynamic> data;
-      try {
-        final fnRes = await SupabaseConfig.client.functions.invoke(
-          'extract-card',
-          body: {
-            'rawText': _rawExtractedText,
-            'cardId': _uploadedCardId,
-            'lineData': lineData,
-          },
-        );
-
-        dynamic payload = fnRes.data;
-        if (payload is String) {
-          payload = jsonDecode(payload);
-        }
-        if (fnRes.status == 200 && payload is Map && payload['data'] is Map) {
-          data = Map<String, dynamic>.from(payload['data']);
-        } else {
-          data = LocalCardParser.parse(_rawExtractedText, lineData);
-        }
-      } catch (fnErr) {
-        debugPrint('[Edge Function Fallback to Local Parser]: $fnErr');
-        data = LocalCardParser.parse(_rawExtractedText, lineData);
-      }
-
-      _missingFields = List<String>.from(data['missingFields'] ?? []);
-
-      final List<DetectedPerson> detectedPersons = [];
-      if (data['detectedPersons'] != null && data['detectedPersons'] is List) {
-        for (final p in data['detectedPersons']) {
-          if (p is Map) {
-            detectedPersons.add(DetectedPerson.fromJson(Map<String, dynamic>.from(p)));
-          }
-        }
-      }
-
-      _extractedContact = ContactModel(
-        id: '',
-        businessCardId: _uploadedCardId,
-        cardImageUrl: _cardImageUrl,
-        backImageUrl: _backCardImageUrl,
-        personName: data['personName'] ?? '',
-        companyName: data['companyName'] ?? '',
-        designation: data['designation'] ?? '',
-        phone: data['phone'] ?? '',
-        alternativePhone: data['alternativePhone'] ?? '',
-        email: data['email'] ?? '',
-        website: data['website'] ?? '',
-        address: data['address'] ?? '',
-        city: data['city'] ?? '',
-        state: data['state'] ?? '',
-        country: data['country'] ?? 'India',
-        gstNumber: data['gstNumber'] ?? '',
-        category: data['category'] ?? 'Business',
-        servicesOffered: data['servicesOffered'] ?? '',
-        hasMultiplePersons: data['hasMultiplePersons'] == true || detectedPersons.length >= 2,
-        detectedPersons: detectedPersons,
-      );
-
+      _stage = ScanStage.ready;
+      _processingStatusText = 'Ready for review';
       _isProcessing = false;
       notifyListeners();
       return true;
     } catch (e) {
+      _stage = ScanStage.error;
       _errorMessage = 'OCR Processing error: $e';
     } finally {
       await textRecognizer.close();
@@ -191,6 +159,97 @@ class ScanProvider with ChangeNotifier {
     _isProcessing = false;
     notifyListeners();
     return false;
+  }
+
+  /// Retries AI extraction using the already-captured raw OCR text.
+  Future<bool> retryAiExtraction() async {
+    if (_rawExtractedText.trim().isEmpty) return false;
+    _isProcessing = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      await _runAiOrFallbackExtraction();
+      _stage = ScanStage.ready;
+      _processingStatusText = 'Ready for review';
+      _isProcessing = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _stage = ScanStage.error;
+      _errorMessage = 'AI retry failed: $e';
+      _isProcessing = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> _runAiOrFallbackExtraction() async {
+    _stage = ScanStage.aiAnalyzing;
+    _processingStatusText = 'AI analyzing details with Gemini...';
+    notifyListeners();
+
+    CardExtractionResponse response;
+    try {
+      final fnRes = await SupabaseConfig.client.functions
+          .invoke(
+            'extract-card',
+            body: {
+              'rawText': _rawExtractedText,
+              'cardId': _uploadedCardId,
+              'lineData': _lastLineData,
+            },
+          )
+          .timeout(const Duration(seconds: 22));
+
+      dynamic payload = fnRes.data;
+      if (payload is String) {
+        payload = jsonDecode(payload);
+      }
+
+      if (fnRes.status == 200 && payload is Map) {
+        final mapPayload = Map<String, dynamic>.from(payload);
+        if (mapPayload['contacts'] is List && (mapPayload['contacts'] as List).isNotEmpty) {
+          response = CardExtractionResponse.fromEdgeJson(mapPayload);
+        } else if (mapPayload['data'] is Map) {
+          response = CardExtractionResponse.fromLocalParser(
+            Map<String, dynamic>.from(mapPayload['data']),
+            warnings: mapPayload['warnings'] is List
+                ? List<String>.from(mapPayload['warnings'].map((e) => e.toString()))
+                : const [],
+            quotaExceeded: mapPayload['quotaExceeded'] == true,
+          );
+        } else {
+          response = CardExtractionResponse.fromLocalParser(
+            LocalCardParser.parse(_rawExtractedText, _lastLineData),
+            warnings: const ['Unexpected AI response format — used local parser.'],
+          );
+        }
+      } else {
+        response = CardExtractionResponse.fromLocalParser(
+          LocalCardParser.parse(_rawExtractedText, _lastLineData),
+          warnings: const ['AI service unavailable — used offline local parser.'],
+        );
+      }
+    } catch (fnErr) {
+      debugPrint('[Edge Function Fallback to Local Parser]: $fnErr');
+      response = CardExtractionResponse.fromLocalParser(
+        LocalCardParser.parse(_rawExtractedText, _lastLineData),
+        warnings: const ['Internet or AI service unavailable — used offline local parser.'],
+      );
+    }
+
+    _stage = ScanStage.validating;
+    _processingStatusText = 'Validating extracted information...';
+    notifyListeners();
+
+    _extractionResponse = response;
+    _missingFields = response.computeMissingFields();
+    _extractedContact = response.toContactModel(
+      businessCardId: _uploadedCardId,
+      cardImageUrl: _cardImageUrl,
+      backImageUrl: _backCardImageUrl,
+    );
   }
 
   /// Runs ML Kit OCR and retries once on an EXIF-normalized JPEG if initial text is empty.
@@ -240,12 +299,16 @@ class ScanProvider with ChangeNotifier {
     _scannedImageFile = null;
     _scannedBackImageFile = null;
     _rawExtractedText = '';
+    _lastLineData = [];
     _extractedContact = null;
+    _extractionResponse = null;
     _missingFields = [];
     _uploadedCardId = null;
     _cardImageUrl = null;
     _backCardImageUrl = null;
     _isProcessing = false;
+    _stage = ScanStage.idle;
+    _processingStatusText = '';
     _errorMessage = null;
     notifyListeners();
   }

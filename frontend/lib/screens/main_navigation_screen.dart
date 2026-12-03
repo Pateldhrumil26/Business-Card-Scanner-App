@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
 import '../core/utils/document_scanner_helper.dart';
+import '../core/utils/helpers.dart';
 import 'contacts/contact_list_screen.dart';
 import 'dashboard/dashboard_screen.dart';
 import 'profile/profile_screen.dart';
-import 'scanner/scanner_screen.dart';
-import 'scanner/batch_scanner_screen.dart';
 import 'scanner/batch_review_screen.dart';
 import 'scanner/ocr_processing_screen.dart';
 
@@ -19,6 +18,7 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   late int _currentIndex;
+  bool _isLaunchingScanner = false;
 
   @override
   void initState() {
@@ -41,6 +41,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   Future<void> _startNativeDocumentScan({required bool isBatch}) async {
+    if (_isLaunchingScanner) return;
+    _isLaunchingScanner = true;
     try {
       final images = await DocumentScannerHelper.scanCards(
         isBatch: isBatch,
@@ -63,15 +65,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         }
       }
     } catch (e) {
-      debugPrint('[Native Document Scanner Fallback]: $e');
+      debugPrint('[Native Document Scanner Error]: $e');
       if (mounted) {
-        // Fallback to in-app camera screen
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => isBatch ? const BatchScannerScreen() : const ScannerScreen(),
-          ),
-        );
+        Helpers.showSnackBar(context, 'Document scanner error: $e', isError: true);
       }
+    } finally {
+      _isLaunchingScanner = false;
     }
   }
 

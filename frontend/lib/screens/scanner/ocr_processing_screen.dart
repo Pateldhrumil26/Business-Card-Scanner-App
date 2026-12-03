@@ -66,7 +66,12 @@ class _OcrProcessingScreenState extends State<OcrProcessingScreen>
             cardImageFile: widget.cardImageFile,
             backImageFile: widget.backImageFile,
             initialContact: scanProvider.extractedContact!,
+            rawText: scanProvider.rawExtractedText,
             missingFields: scanProvider.missingFields,
+            extractionMethod: scanProvider.extractionMethod,
+            extractionModel: scanProvider.extractionModel,
+            confidence: scanProvider.confidence,
+            warnings: scanProvider.warnings,
           ),
         ),
       );
@@ -171,15 +176,17 @@ class _OcrProcessingScreenState extends State<OcrProcessingScreen>
                     color: AppColors.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 const Text(
-                  'Powered by Google ML Kit & Intelligent Contact Parsing',
+                  'Powered by Google ML Kit OCR + Gemini AI',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,
                   ),
                 ),
+                const SizedBox(height: 18),
+                _buildStageChecklist(scanProvider.stage),
               ] else if (scanProvider.errorMessage != null) ...[
                 // Error State
                 Container(
@@ -224,6 +231,60 @@ class _OcrProcessingScreenState extends State<OcrProcessingScreen>
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildStageChecklist(ScanStage currentStage) {
+    const stages = [
+      (ScanStage.scanningCard, 'Scanning card'),
+      (ScanStage.extractingText, 'Extracting text'),
+      (ScanStage.aiAnalyzing, 'AI analyzing details'),
+      (ScanStage.validating, 'Validating information'),
+      (ScanStage.ready, 'Ready for review'),
+    ];
+    final currentIndex = stages.indexWhere((s) => s.$1 == currentStage);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: List.generate(stages.length, (i) {
+          final isDone = currentIndex > i || currentStage == ScanStage.ready;
+          final isActive = currentIndex == i && currentStage != ScanStage.ready;
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3.5),
+            child: Row(
+              children: [
+                Icon(
+                  isDone
+                      ? Icons.check_circle
+                      : (isActive ? Icons.timelapse : Icons.radio_button_unchecked),
+                  size: 16,
+                  color: isDone
+                      ? AppColors.success
+                      : (isActive ? AppColors.accent : AppColors.textMuted),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  stages[i].$2,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: isActive || isDone ? FontWeight.w600 : FontWeight.w400,
+                    color: isActive || isDone
+                        ? AppColors.textPrimary
+                        : AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
       ),
     );
   }
