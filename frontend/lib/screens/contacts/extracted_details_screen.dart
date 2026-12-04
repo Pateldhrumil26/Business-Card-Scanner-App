@@ -50,6 +50,7 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
   late TextEditingController _phoneController;
   late TextEditingController _person2PhoneController;
   late TextEditingController _emailController;
+  late TextEditingController _websiteController;
   late TextEditingController _addressController;
 
   bool _isSaving = false;
@@ -92,6 +93,7 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
     _phoneController = TextEditingController(text: person1Phone);
     _person2PhoneController = TextEditingController(text: person2Phone);
     _emailController = TextEditingController(text: c.email);
+    _websiteController = TextEditingController(text: c.website);
     _addressController = TextEditingController(text: c.address);
   }
 
@@ -103,6 +105,7 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
     _phoneController.dispose();
     _person2PhoneController.dispose();
     _emailController.dispose();
+    _websiteController.dispose();
     _addressController.dispose();
     super.dispose();
   }
@@ -131,6 +134,7 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
         _phoneController.text = updated.phone;
         _person2PhoneController.text = updated.alternativePhone;
         _emailController.text = updated.email;
+        _websiteController.text = updated.website;
         _addressController.text = updated.address;
       }
     });
@@ -152,7 +156,7 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
     final company = _companyController.text.trim();
     final address = _addressController.text.trim();
     final email = _emailController.text.trim().toLowerCase();
-    final website = widget.initialContact.website;
+    final website = _websiteController.text.trim();
     final notes = widget.initialContact.notes;
 
     // Upload card image(s) to Supabase Storage only when the user confirms Save
@@ -269,20 +273,6 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
         elevation: 0,
         backgroundColor: Colors.white,
         foregroundColor: AppColors.textPrimary,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.swap_vert, color: AppColors.accent),
-            tooltip: 'Swap Company & Person Name',
-            onPressed: () {
-              setState(() {
-                final temp = _nameController.text;
-                _nameController.text = _companyController.text;
-                _companyController.text = temp;
-              });
-              Helpers.showSnackBar(context, 'Swapped Company Name & Person Name', isSuccess: true);
-            },
-          ),
-        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -388,33 +378,7 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
                     return null;
                   },
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton.icon(
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                        icon: const Icon(Icons.swap_vert, size: 15, color: AppColors.accent),
-                        label: const Text(
-                          'Swap Company & Person Name',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.accent),
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            final temp = _nameController.text;
-                            _nameController.text = _companyController.text;
-                            _companyController.text = temp;
-                          });
-                          Helpers.showSnackBar(context, 'Swapped Company Name & Person Name', isSuccess: true);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
+                const SizedBox(height: 12),
 
                 // ==========================================
                 // 2. PERSON NAME
@@ -485,7 +449,19 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
                 const SizedBox(height: 12),
 
                 // ==========================================
-                // 5. BUSINESS ADDRESS
+                // 5. WEBSITE
+                // ==========================================
+                CustomTextField(
+                  controller: _websiteController,
+                  label: 'Website',
+                  hint: 'https://www.company.com',
+                  prefixIcon: Icons.language_outlined,
+                  keyboardType: TextInputType.url,
+                ),
+                const SizedBox(height: 12),
+
+                // ==========================================
+                // 6. BUSINESS ADDRESS
                 // ==========================================
                 CustomTextField(
                   controller: _addressController,

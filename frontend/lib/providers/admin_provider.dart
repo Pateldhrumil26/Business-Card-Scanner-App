@@ -707,4 +707,19 @@ class AdminProvider with ChangeNotifier {
       fetchScannedCards(refresh: true);
     }
   }
+
+  /// Fetch all contacts for Excel export (optionally scoped to a specific user).
+  Future<List<ContactModel>> fetchAllContactsForExport({String? userId}) async {
+    final targetUserId = userId ?? _selectedUserId;
+    var query = _supabase
+        .from('contacts')
+        .select('*, business_cards(id, original_image, back_image)');
+    if (targetUserId != null && targetUserId.isNotEmpty) {
+      query = query.eq('user_id', targetUserId);
+    }
+    final rows = await query.order('created_at', ascending: !_sortDescending);
+    return (rows as List)
+        .map((e) => ContactModel.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
 }

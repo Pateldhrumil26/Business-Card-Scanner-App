@@ -297,4 +297,18 @@ class ContactProvider with ChangeNotifier {
     }
     return null;
   }
+
+  /// Fetch all contacts owned by the current user for CSV/Excel export
+  Future<List<ContactModel>> fetchAllContactsForExport() async {
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null) return _contacts;
+    final rows = await _supabase
+        .from('contacts')
+        .select('*, business_cards(id, original_image, back_image)')
+        .eq('user_id', userId)
+        .order('created_at', ascending: false);
+    return (rows as List)
+        .map((e) => ContactModel.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
 }

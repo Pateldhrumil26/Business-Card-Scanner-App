@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/config/supabase_config.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/csv_export_helper.dart';
 import '../../core/utils/helpers.dart';
 import '../../models/admin_models.dart';
 import '../../providers/admin_provider.dart';
@@ -26,6 +27,7 @@ class AdminUserDetailsScreen extends StatefulWidget {
 class _AdminUserDetailsScreenState extends State<AdminUserDetailsScreen> {
   AdminUserSummary? _userSummary;
   bool _isLoadingUser = true;
+  bool _isExporting = false;
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -158,6 +160,31 @@ class _AdminUserDetailsScreenState extends State<AdminUserDetailsScreen> {
       _loadUserDetails();
     } else {
       Helpers.showSnackBar(context, err, isError: true);
+    }
+  }
+
+  Future<void> _exportUserExcel() async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+    try {
+      final adminProvider = Provider.of<AdminProvider>(context, listen: false);
+      final userContacts =
+          await adminProvider.fetchAllContactsForExport(userId: widget.userId);
+      if (!mounted) return;
+      if (userContacts.isEmpty) {
+        Helpers.showSnackBar(context, 'No contacts to export', isError: true);
+        return;
+      }
+      final msg = await CsvExportHelper.exportContactsToCsv(userContacts);
+      if (mounted) {
+        Helpers.showSnackBar(context, msg, isSuccess: true);
+      }
+    } catch (e) {
+      if (mounted) {
+        Helpers.showSnackBar(context, 'Export failed: $e', isError: true);
+      }
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
     }
   }
 
@@ -304,6 +331,17 @@ class _AdminUserDetailsScreenState extends State<AdminUserDetailsScreen> {
       appBar: AppBar(
         title: Text(u?.name.isNotEmpty == true ? 'User: ${u!.name}' : 'User Details'),
         actions: [
+          IconButton(
+            icon: _isExporting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.download_rounded),
+            tooltip: 'Export Excel',
+            onPressed: _isExporting ? null : _exportUserExcel,
+          ),
           IconButton(
             icon: const Icon(Icons.tune_rounded),
             tooltip: 'Filter Cards',

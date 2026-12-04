@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/csv_export_helper.dart';
 import '../../core/utils/document_scanner_helper.dart';
 import '../../core/utils/helpers.dart';
 import '../../models/contact_model.dart';
@@ -19,6 +20,7 @@ class ContactListScreen extends StatefulWidget {
 
 class _ContactListScreenState extends State<ContactListScreen> {
   final _searchController = TextEditingController();
+  bool _isExporting = false;
 
   @override
   void initState() {
@@ -40,6 +42,30 @@ class _ContactListScreenState extends State<ContactListScreen> {
     Provider.of<ContactProvider>(context, listen: false).searchContacts(val);
   }
 
+  Future<void> _exportCsv() async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+    try {
+      final provider = Provider.of<ContactProvider>(context, listen: false);
+      final allContacts = await provider.fetchAllContactsForExport();
+      if (!mounted) return;
+      if (allContacts.isEmpty) {
+        Helpers.showSnackBar(context, 'No contacts to export', isError: true);
+        return;
+      }
+      final msg = await CsvExportHelper.exportContactsToCsv(allContacts);
+      if (mounted) {
+        Helpers.showSnackBar(context, msg, isSuccess: true);
+      }
+    } catch (e) {
+      if (mounted) {
+        Helpers.showSnackBar(context, 'Export failed: $e', isError: true);
+      }
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final contactProvider = Provider.of<ContactProvider>(context);
@@ -49,6 +75,18 @@ class _ContactListScreenState extends State<ContactListScreen> {
       appBar: AppBar(
         title: const Text('Contacts Directory'),
         actions: [
+          // Export CSV / Excel
+          IconButton(
+            icon: _isExporting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.download_rounded, color: AppColors.textPrimary),
+            tooltip: 'Export CSV / Excel',
+            onPressed: _isExporting ? null : _exportCsv,
+          ),
           // Sort Menu
           PopupMenuButton<String>(
             icon: const Icon(Icons.sort_rounded, color: AppColors.textPrimary),
@@ -91,52 +129,6 @@ class _ContactListScreenState extends State<ContactListScreen> {
               ),
             ),
           ),
-
-          // Company Filter Chips (horizontal scroll)
-          if (contactProvider.companies.isNotEmpty)
-            Container(
-              height: 48,
-              color: AppColors.surface,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                children: [
-                  ChoiceChip(
-                    label: const Text('All'),
-                    selected: contactProvider.selectedCompany == null,
-                    onSelected: (selected) {
-                      if (selected) contactProvider.filterByCompany(null);
-                    },
-                    selectedColor: AppColors.primary,
-                    labelStyle: TextStyle(
-                      color: contactProvider.selectedCompany == null ? Colors.white : AppColors.textPrimary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ...contactProvider.companies.map((company) {
-                    final isSelected = contactProvider.selectedCompany == company;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(company),
-                        selected: isSelected,
-                        onSelected: (selected) {
-                          contactProvider.filterByCompany(selected ? company : null);
-                        },
-                        selectedColor: AppColors.primary,
-                        labelStyle: TextStyle(
-                          color: isSelected ? Colors.white : AppColors.textPrimary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    );
-                  }),
-                ],
-              ),
-            ),
 
           const Divider(height: 1, color: AppColors.border),
 

@@ -142,13 +142,7 @@ class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
         ),
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
-          onTap: (idx) {
-            if (idx == 4) {
-              _confirmLogout();
-            } else {
-              setState(() => _currentIndex = idx);
-            }
-          },
+          onTap: (idx) => setState(() => _currentIndex = idx),
           type: BottomNavigationBarType.fixed,
           selectedItemColor: AppColors.primary,
           unselectedItemColor: AppColors.textSecondary,
@@ -174,10 +168,6 @@ class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
               icon: Icon(Icons.person_outline),
               activeIcon: Icon(Icons.person),
               label: 'Profile',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.logout, color: AppColors.error),
-              label: 'Logout',
             ),
           ],
         ),

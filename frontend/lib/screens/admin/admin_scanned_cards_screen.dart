@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/csv_export_helper.dart';
+import '../../core/utils/helpers.dart';
 import '../../models/admin_models.dart';
 import '../../providers/admin_provider.dart';
 import '../../widgets/empty_state.dart';
@@ -16,6 +18,7 @@ class AdminScannedCardsScreen extends StatefulWidget {
 
 class _AdminScannedCardsScreenState extends State<AdminScannedCardsScreen> {
   final TextEditingController _searchController = TextEditingController();
+  bool _isExporting = false;
 
   @override
   void initState() {
@@ -31,6 +34,30 @@ class _AdminScannedCardsScreenState extends State<AdminScannedCardsScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _exportExcel() async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+    try {
+      final adminProvider = Provider.of<AdminProvider>(context, listen: false);
+      final allContacts = await adminProvider.fetchAllContactsForExport();
+      if (!mounted) return;
+      if (allContacts.isEmpty) {
+        Helpers.showSnackBar(context, 'No contacts to export', isError: true);
+        return;
+      }
+      final msg = await CsvExportHelper.exportContactsToCsv(allContacts);
+      if (mounted) {
+        Helpers.showSnackBar(context, msg, isSuccess: true);
+      }
+    } catch (e) {
+      if (mounted) {
+        Helpers.showSnackBar(context, 'Export failed: $e', isError: true);
+      }
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
   }
 
   Future<void> _pickCustomDateRange(AdminProvider adminProvider) async {
@@ -110,13 +137,15 @@ class _AdminScannedCardsScreenState extends State<AdminScannedCardsScreen> {
         title: Text('Scanned Cards (${adminProvider.totalCardsCount})'),
         actions: [
           IconButton(
-            icon: Icon(
-              adminProvider.sortDescending ? Icons.arrow_downward : Icons.arrow_upward,
-            ),
-            tooltip: adminProvider.sortDescending
-                ? 'Sorted: Newest First'
-                : 'Sorted: Oldest First',
-            onPressed: () => adminProvider.toggleCardSortOrder(),
+            icon: _isExporting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.download_rounded),
+            tooltip: 'Export Excel',
+            onPressed: _isExporting ? null : _exportExcel,
           ),
           if (!isWide)
             IconButton(
