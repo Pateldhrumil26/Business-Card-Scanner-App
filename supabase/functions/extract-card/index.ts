@@ -54,6 +54,20 @@ serve(async (req: Request) => {
     }
 
     const body = await req.json();
+    const userGeminiApiKey = typeof body.geminiApiKey === 'string' ? body.geminiApiKey.trim() : '';
+
+    if (!userGeminiApiKey) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          message: 'Gemini API key is not configured. Please ask your Admin to add a Gemini API key.',
+        }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        },
+      );
+    }
 
     // Batch extraction mode: { cards: [{ index, rawText, lineData }] }
     if (Array.isArray(body.cards)) {
@@ -69,7 +83,7 @@ serve(async (req: Request) => {
               ? card.rawText.slice(0, MAX_RAW_TEXT_CHARS)
               : '';
             const lineData = Array.isArray(card?.lineData) ? card.lineData : undefined;
-            const extraction = await extractWithGeminiOrFallback(rawText, lineData);
+            const extraction = await extractWithGeminiOrFallback(rawText, lineData, userGeminiApiKey);
             const legacy = mapGeminiContactsToLegacy(extraction.contacts, rawText);
 
             results[pos] = {
@@ -99,7 +113,7 @@ serve(async (req: Request) => {
       ? body.rawText.slice(0, MAX_RAW_TEXT_CHARS)
       : '';
     const lineData = Array.isArray(body.lineData) ? body.lineData : undefined;
-    const extraction = await extractWithGeminiOrFallback(rawText, lineData);
+    const extraction = await extractWithGeminiOrFallback(rawText, lineData, userGeminiApiKey);
     const legacy = mapGeminiContactsToLegacy(extraction.contacts, rawText);
 
     return new Response(

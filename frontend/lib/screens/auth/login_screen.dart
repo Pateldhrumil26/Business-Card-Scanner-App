@@ -7,6 +7,7 @@ import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
 import '../admin/admin_navigation_screen.dart';
 import '../main_navigation_screen.dart';
+import 'set_new_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -43,9 +44,14 @@ class _LoginScreenState extends State<LoginScreen> {
       Helpers.showSnackBar(context, 'Login successful!', isSuccess: true);
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => authProvider.isAdmin
-              ? const AdminNavigationScreen()
-              : const MainNavigationScreen(),
+          builder: (_) {
+            if (authProvider.mustChangePassword) {
+              return const SetNewPasswordScreen();
+            }
+            return authProvider.isAdmin
+                ? const AdminNavigationScreen()
+                : const MainNavigationScreen();
+          },
         ),
       );
     } else {
@@ -54,6 +60,87 @@ class _LoginScreenState extends State<LoginScreen> {
         authProvider.errorMessage ?? 'Invalid email or password.',
         isError: true,
       );
+    }
+  }
+
+  Future<void> _showForgotPasswordDialog() async {
+    final emailCtrl = TextEditingController(text: _emailController.text.trim());
+    final dialogFormKey = GlobalKey<FormState>();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        title: const Text('Forgot Password'),
+        content: SizedBox(
+          width: 400,
+          child: Form(
+            key: dialogFormKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Enter your registered Email or Login ID. We will automatically send a new temporary password to your email.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Email or Login ID *',
+                    prefixIcon: Icon(Icons.email_outlined, size: 18),
+                  ),
+                  validator: (val) {
+                    final v = val?.trim() ?? '';
+                    if (v.isEmpty) return 'Please enter your email or login ID';
+                    if (v.contains('@') && !RegExp(r'^\S+@\S+\.\S+$').hasMatch(v)) {
+                      return 'Please enter a valid email';
+                    }
+                    return null;
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (dialogFormKey.currentState!.validate()) {
+                Navigator.of(ctx).pop(true);
+              }
+            },
+            child: const Text('Send New Password'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final err = await authProvider.forgotPassword(identifier: emailCtrl.text);
+      if (!mounted) return;
+      if (err == null) {
+        _emailController.text = emailCtrl.text.trim();
+        _passwordController.clear();
+        Helpers.showSnackBar(
+          context,
+          'New temporary password sent to your email! Please sign in.',
+          isSuccess: true,
+        );
+      } else {
+        Helpers.showSnackBar(context, err, isError: true);
+      }
     }
   }
 
@@ -141,7 +228,26 @@ class _LoginScreenState extends State<LoginScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 24),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: authProvider.isLoading ? null : _showForgotPasswordDialog,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text(
+                        'Forgot Password?',
+                        style: TextStyle(
+                          color: AppColors.brandBlue,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
 
                   // Sign In Button
                   CustomButton(

@@ -12,12 +12,14 @@ class AuthProvider with ChangeNotifier {
   UserModel? _user;
   bool _isLoading = false;
   bool _isInitialized = false;
+  bool _mustChangePassword = false;
   String? _errorMessage;
 
   UserModel? get user => _user;
   String? get token => _supabase.auth.currentSession?.accessToken;
   bool get isLoading => _isLoading;
   bool get isInitialized => _isInitialized;
+  bool get mustChangePassword => _mustChangePassword;
   bool get isAuthenticated =>
       _supabase.auth.currentSession != null && _user != null && _user!.isActive;
   bool get isAdmin => _user?.isAdmin == true && _user?.isActive == true;
@@ -33,6 +35,7 @@ class AuthProvider with ChangeNotifier {
       final authUser = _supabase.auth.currentUser;
 
       if (session != null && authUser != null) {
+        _mustChangePassword = authUser.userMetadata?['must_change_password'] == true;
         final prefs = await SharedPreferences.getInstance();
         final storedUser = prefs.getString(AppConstants.userKey);
         if (storedUser != null) {
@@ -54,6 +57,7 @@ class AuthProvider with ChangeNotifier {
               return false;
             }
             _user = loadedUser;
+        _mustChangePassword = authUser.userMetadata?['must_change_password'] == true;
           } else {
             final meta = authUser.userMetadata ?? {};
             _user = UserModel(
@@ -206,6 +210,7 @@ class AuthProvider with ChangeNotifier {
         }
 
         _user = loadedUser;
+        _mustChangePassword = authUser.userMetadata?['must_change_password'] == true;
 
         // Update last_active_at timestamp (best-effort)
         try {
@@ -294,7 +299,7 @@ class AuthProvider with ChangeNotifier {
 
   /// Change Password via Supabase Auth
   Future<bool> changePassword({
-    required String currentPassword,
+    String currentPassword = '',
     required String newPassword,
   }) async {
     _isLoading = true;
@@ -303,15 +308,21 @@ class AuthProvider with ChangeNotifier {
 
     try {
       final email = _supabase.auth.currentUser?.email ?? _user?.email ?? '';
-      if (email.isNotEmpty) {
+      if (currentPassword.isNotEmpty && email.isNotEmpty) {
         await _supabase.auth.signInWithPassword(
           email: email,
           password: currentPassword,
         );
       }
 
-      await _supabase.auth.updateUser(UserAttributes(password: newPassword));
+      await _supabase.auth.updateUser(
+        UserAttributes(
+          password: newPassword,
+          data: {'must_change_password': false},
+        ),
+      );
 
+      _mustChangePassword = false;
       _isLoading = false;
       notifyListeners();
       return true;
@@ -326,12 +337,50 @@ class AuthProvider with ChangeNotifier {
     return false;
   }
 
+  /// Forgot Password: automatically generates a new 6-char temporary password and emails it
+  Future<String?> forgotPassword({required String identifier}) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final res = await _supabase.functions.invoke(
+        'admin-users',
+        body: {
+          'action': 'forgot_password',
+          'identifier': identifier.trim(),
+        },
+      );
+
+      final data = res.data;
+      if (res.status >= 200 && res.status < 300 && data is Map && data['success'] == true) {
+        return null;
+      }
+      if (data is Map && data['message'] != null) {
+        return data['message'].toString();
+      }
+      return 'Failed to send temporary password.';
+    } on FunctionException catch (fnErr) {
+      final details = fnErr.details;
+      if (details is Map && details['message'] != null) {
+        return details['message'].toString();
+      }
+      return fnErr.reasonPhrase ?? 'Failed to send temporary password.';
+    } catch (e) {
+      return 'Error: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   /// Logout
   Future<void> logout() async {
     try {
       await _supabase.auth.signOut();
     } catch (_) {}
     _user = null;
+    _mustChangePassword = false;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(AppConstants.tokenKey);
     await prefs.remove(AppConstants.userKey);

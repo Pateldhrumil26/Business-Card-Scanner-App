@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -33,21 +34,31 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     super.dispose();
   }
 
+  String _generateTempPassword([int length = 6]) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+    final rand = Random.secure();
+    return List.generate(length, (_) => chars[rand.nextInt(chars.length)]).join();
+  }
+
   Future<void> _showCreateUserDialog() async {
     final nameCtrl = TextEditingController();
     final emailCtrl = TextEditingController();
     final mobileCtrl = TextEditingController();
-    final passwordCtrl = TextEditingController();
+    final geminiKeyCtrl = TextEditingController();
+    final passwordCtrl = TextEditingController(text: _generateTempPassword(6));
     final formKey = GlobalKey<FormState>();
-    bool obscure = true;
+    bool obscure = false;
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
           title: const Text('Create New User'),
-          content: SingleChildScrollView(
-            child: Form(
+          content: SizedBox(
+            width: 400,
+            child: SingleChildScrollView(
+              child: Form(
               key: formKey,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -86,14 +97,35 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
+                    controller: geminiKeyCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Gemini API Key',
+                      hintText: 'AIza...',
+                      prefixIcon: Icon(Icons.vpn_key_outlined, size: 18),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
                     controller: passwordCtrl,
                     obscureText: obscure,
                     decoration: InputDecoration(
-                      labelText: 'Temporary Password *',
+                      labelText: 'Temporary Password (6 chars) *',
                       prefixIcon: const Icon(Icons.lock_outline, size: 18),
-                      suffixIcon: IconButton(
-                        icon: Icon(obscure ? Icons.visibility_off : Icons.visibility, size: 18),
-                        onPressed: () => setDialogState(() => obscure = !obscure),
+                      suffixIcon: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.refresh, size: 18),
+                            tooltip: 'Generate 6-char password',
+                            onPressed: () {
+                              passwordCtrl.text = _generateTempPassword(6);
+                            },
+                          ),
+                          IconButton(
+                            icon: Icon(obscure ? Icons.visibility_off : Icons.visibility, size: 18),
+                            onPressed: () => setDialogState(() => obscure = !obscure),
+                          ),
+                        ],
                       ),
                     ),
                     validator: (v) =>
@@ -102,6 +134,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 ],
               ),
             ),
+          ),
           ),
           actions: [
             TextButton(
@@ -128,12 +161,117 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         email: emailCtrl.text,
         mobile: mobileCtrl.text,
         password: passwordCtrl.text,
+        geminiApiKey: geminiKeyCtrl.text,
+      );
+      if (!mounted) return;
+      if (err == null) {
+        final msg = adminProvider.lastCreateEmailSent
+            ? 'User created & login credentials emailed to ${emailCtrl.text.trim()}.'
+            : 'User created, but email failed (${adminProvider.lastCreateEmailError ?? "SMTP not active"}). Share password manually.';
+        Helpers.showSnackBar(
+          context,
+          msg,
+          isSuccess: adminProvider.lastCreateEmailSent,
+        );
+      } else {
+        Helpers.showSnackBar(context, err, isError: true);
+      }
+    }
+  }
+
+  Future<void> _showResendCredentialsDialog(AdminUserSummary user) async {
+    final passwordCtrl = TextEditingController(text: _generateTempPassword(6));
+    final formKey = GlobalKey<FormState>();
+    bool obscure = false;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          title: const Text('Resend Login Email'),
+          content: SizedBox(
+            width: 400,
+            child: SingleChildScrollView(
+              child: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Send a new temporary password to ${user.email}:',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: passwordCtrl,
+                      obscureText: obscure,
+                      decoration: InputDecoration(
+                        labelText: 'New Temporary Password (6 chars) *',
+                        prefixIcon: const Icon(Icons.lock_outline, size: 18),
+                        suffixIcon: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.refresh, size: 18),
+                              tooltip: 'Generate 6-char password',
+                              onPressed: () {
+                                passwordCtrl.text = _generateTempPassword(6);
+                              },
+                            ),
+                            IconButton(
+                              icon: Icon(
+                                obscure ? Icons.visibility_off : Icons.visibility,
+                                size: 18,
+                              ),
+                              onPressed: () =>
+                                  setDialogState(() => obscure = !obscure),
+                            ),
+                          ],
+                        ),
+                      ),
+                      validator: (v) => (v == null || v.length < 6)
+                          ? 'Minimum 6 characters required'
+                          : null,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  Navigator.of(ctx).pop(true);
+                }
+              },
+              child: const Text('Send Email'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final adminProvider = Provider.of<AdminProvider>(context, listen: false);
+      final err = await adminProvider.resendUserCredentials(
+        userId: user.id,
+        password: passwordCtrl.text,
       );
       if (!mounted) return;
       if (err == null) {
         Helpers.showSnackBar(
           context,
-          'User created! Share their email & temporary password.',
+          'Login ID & new temporary password sent to ${user.email}.',
           isSuccess: true,
         );
       } else {
@@ -145,29 +283,43 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   Future<void> _showEditUserDialog(AdminUserSummary user) async {
     final nameCtrl = TextEditingController(text: user.name);
     final mobileCtrl = TextEditingController(text: user.mobile);
+    final geminiKeyCtrl = TextEditingController(text: user.geminiApiKey);
     final formKey = GlobalKey<FormState>();
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         title: const Text('Edit User Profile'),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Full Name *'),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Name is required' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: mobileCtrl,
-                decoration: const InputDecoration(labelText: 'Mobile Number'),
-                keyboardType: TextInputType.phone,
-              ),
-            ],
+        content: SizedBox(
+          width: 400,
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(labelText: 'Full Name *'),
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: mobileCtrl,
+                  decoration: const InputDecoration(labelText: 'Mobile Number'),
+                  keyboardType: TextInputType.phone,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: geminiKeyCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Gemini API Key',
+                    hintText: 'AIza...',
+                    prefixIcon: Icon(Icons.vpn_key_outlined, size: 18),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         actions: [
@@ -193,6 +345,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         userId: user.id,
         name: nameCtrl.text,
         mobile: mobileCtrl.text,
+        geminiApiKey: geminiKeyCtrl.text,
       );
       if (!mounted) return;
       if (err == null) {
@@ -586,6 +739,8 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                       );
                     } else if (action == 'edit') {
                       _showEditUserDialog(user);
+                    } else if (action == 'resend') {
+                      _showResendCredentialsDialog(user);
                     } else if (action == 'toggle') {
                       _toggleStatus(user);
                     }
@@ -598,6 +753,10 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                     const PopupMenuItem(
                       value: 'edit',
                       child: Text('Edit Profile'),
+                    ),
+                    const PopupMenuItem(
+                      value: 'resend',
+                      child: Text('Resend Login Email'),
                     ),
                     PopupMenuItem(
                       value: 'toggle',

@@ -132,22 +132,6 @@ class ProfileScreen extends StatelessWidget {
                       );
                     },
                   ),
-                  const Divider(height: 1, indent: 54, color: AppColors.border),
-                  ListTile(
-                    leading: const Icon(Icons.cloud_done_outlined, color: AppColors.textSecondary),
-                    title: const Text('Cloud Backend'),
-                    subtitle: Text(
-                      SupabaseConfig.isConfigured
-                          ? 'Supabase Serverless (Connected)'
-                          : 'Supabase Serverless (Configure URL & Key)',
-                    ),
-                  ),
-                  const Divider(height: 1, indent: 54, color: AppColors.border),
-                  ListTile(
-                    leading: const Icon(Icons.info_outline, color: AppColors.textSecondary),
-                    title: const Text('App Information'),
-                    subtitle: const Text('CardScanner Pro v1.0.0 (Production)'),
-                  ),
                 ],
               ),
             ),

@@ -1,0 +1,35 @@
+import React from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { LoginPage } from '../modules/auth/pages/LoginPage';
+import { ScannedCardsPage } from '../modules/cards/pages/ScannedCardsPage';
+import { DashboardPage } from '../modules/dashboard/pages/DashboardPage';
+import { ProfilePage } from '../modules/profile/pages/ProfilePage';
+import { UserDetailsPage } from '../modules/users/pages/UserDetailsPage';
+import { UsersPage } from '../modules/users/pages/UsersPage';
+import { AdminLayout } from '../shared/components/AdminLayout';
+import { ProtectedRoute, PublicOnlyRoute } from './ProtectedRoute';
+
+export const AppRouter: React.FC = () => {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<PublicOnlyRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+        </Route>
+
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AdminLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/users" element={<UsersPage />} />
+            <Route path="/users/:userId" element={<UserDetailsPage />} />
+            <Route path="/cards" element={<ScannedCardsPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+          </Route>
+        </Route>
+
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+};

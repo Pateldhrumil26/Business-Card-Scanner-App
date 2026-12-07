@@ -6,6 +6,7 @@ import '../core/constants/app_constants.dart';
 import '../providers/auth_provider.dart';
 import 'admin/admin_navigation_screen.dart';
 import 'auth/login_screen.dart';
+import 'auth/set_new_password_screen.dart';
 import 'main_navigation_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -36,9 +37,14 @@ class _SplashScreenState extends State<SplashScreen> {
     if (isAuthenticated) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => authProvider.isAdmin
-              ? const AdminNavigationScreen()
-              : const MainNavigationScreen(),
+          builder: (_) {
+            if (authProvider.mustChangePassword) {
+              return const SetNewPasswordScreen();
+            }
+            return authProvider.isAdmin
+                ? const AdminNavigationScreen()
+                : const MainNavigationScreen();
+          },
         ),
       );
     } else {

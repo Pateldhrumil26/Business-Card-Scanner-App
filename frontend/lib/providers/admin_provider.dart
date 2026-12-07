@@ -25,6 +25,8 @@ class AdminProvider with ChangeNotifier {
   List<AdminUserSummary> _allUsersDropdown = [];
   bool _isLoadingUsers = false;
   bool _isMutatingUser = false;
+  bool _lastCreateEmailSent = false;
+  String? _lastCreateEmailError;
   String? _usersError;
   int _totalUsersCount = 0;
   int _userPage = 1;
@@ -39,6 +41,8 @@ class AdminProvider with ChangeNotifier {
   List<AdminUserSummary> get allUsersDropdown => _allUsersDropdown;
   bool get isLoadingUsers => _isLoadingUsers;
   bool get isMutatingUser => _isMutatingUser;
+  bool get lastCreateEmailSent => _lastCreateEmailSent;
+  String? get lastCreateEmailError => _lastCreateEmailError;
   String? get usersError => _usersError;
   int get totalUsersCount => _totalUsersCount;
   int get userPage => _userPage;
@@ -261,8 +265,11 @@ class AdminProvider with ChangeNotifier {
     required String email,
     required String mobile,
     required String password,
+    String geminiApiKey = '',
   }) async {
     _isMutatingUser = true;
+    _lastCreateEmailSent = false;
+    _lastCreateEmailError = null;
     notifyListeners();
 
     final cleanName = name.trim();
@@ -272,19 +279,26 @@ class AdminProvider with ChangeNotifier {
     try {
       // Primary: Try `admin-users` Edge Function
       try {
+        final session = _supabase.auth.currentSession;
         final res = await _supabase.functions.invoke(
           'admin-users',
+          headers: session != null
+              ? {'Authorization': 'Bearer ${session.accessToken}'}
+              : null,
           body: {
             'action': 'create_user',
             'name': cleanName,
             'email': cleanEmail,
             'mobile': cleanMobile,
             'password': password,
+            'geminiApiKey': geminiApiKey.trim(),
           },
         );
 
         final data = res.data;
         if (res.status >= 200 && res.status < 300 && data is Map && data['success'] == true) {
+          _lastCreateEmailSent = data['emailSent'] == true;
+          _lastCreateEmailError = data['emailError']?.toString();
           await Future.wait([
             fetchUsers(refresh: true),
             fetchAllUsersDropdown(),
@@ -292,7 +306,22 @@ class AdminProvider with ChangeNotifier {
           ]);
           return null;
         }
+        if (data is Map && data['message'] != null) {
+          return data['message'].toString();
+        }
+      } on FunctionException catch (fnErr) {
+        if (fnErr.status != 404) {
+          final details = fnErr.details;
+          final msg = (details is Map && details['message'] != null)
+              ? details['message'].toString()
+              : (fnErr.reasonPhrase ?? 'Edge Function error (${fnErr.status})');
+          return msg;
+        }
+        _lastCreateEmailSent = false;
+        _lastCreateEmailError = 'Edge Function not deployed';
       } catch (edgeErr) {
+        _lastCreateEmailSent = false;
+        _lastCreateEmailError = 'Edge Function unavailable';
         debugPrint('[admin-users Edge Function unavailable, using direct fallback]: $edgeErr');
       }
 
@@ -364,9 +393,12 @@ class AdminProvider with ChangeNotifier {
     required String userId,
     required String name,
     required String mobile,
+    String? geminiApiKey,
     bool? isActive,
   }) async {
     _isMutatingUser = true;
+    _lastCreateEmailSent = false;
+    _lastCreateEmailError = null;
     notifyListeners();
 
     final cleanName = name.trim();
@@ -381,6 +413,7 @@ class AdminProvider with ChangeNotifier {
             'userId': userId,
             'name': cleanName,
             'mobile': cleanMobile,
+            if (geminiApiKey != null) 'geminiApiKey': geminiApiKey.trim(),
             if (isActive != null) 'isActive': isActive,
           },
         );
@@ -392,6 +425,7 @@ class AdminProvider with ChangeNotifier {
             _users[idx] = _users[idx].copyWith(
               name: cleanName,
               mobile: cleanMobile,
+              geminiApiKey: geminiApiKey?.trim(),
               isActive: isActive,
             );
           }
@@ -406,6 +440,7 @@ class AdminProvider with ChangeNotifier {
       final updatePayload = <String, dynamic>{
         'name': cleanName,
         'mobile': cleanMobile,
+        if (geminiApiKey != null) 'gemini_api_key': geminiApiKey.trim(),
         if (isActive != null) 'is_active': isActive,
       };
       await _supabase.from('profiles').update(updatePayload).eq('id', userId);
@@ -415,6 +450,7 @@ class AdminProvider with ChangeNotifier {
         _users[idx] = _users[idx].copyWith(
           name: cleanName,
           mobile: cleanMobile,
+          geminiApiKey: geminiApiKey?.trim(),
           isActive: isActive,
         );
       }
@@ -436,6 +472,8 @@ class AdminProvider with ChangeNotifier {
     required bool isActive,
   }) async {
     _isMutatingUser = true;
+    _lastCreateEmailSent = false;
+    _lastCreateEmailError = null;
     notifyListeners();
 
     try {
@@ -705,6 +743,57 @@ class AdminProvider with ChangeNotifier {
     _sortDescending = true;
     if (fetch) {
       fetchScannedCards(refresh: true);
+    }
+  }
+
+  /// Resend login credentials (sets a new temporary password & emails the user)
+  Future<String?> resendUserCredentials({
+    required String userId,
+    required String password,
+  }) async {
+    _isMutatingUser = true;
+    _lastCreateEmailSent = false;
+    _lastCreateEmailError = null;
+    notifyListeners();
+
+    try {
+      final session = _supabase.auth.currentSession;
+      final res = await _supabase.functions.invoke(
+        'admin-users',
+        headers: session != null
+            ? {'Authorization': 'Bearer ${session.accessToken}'}
+            : null,
+        body: {
+          'action': 'resend_credentials',
+          'userId': userId,
+          'password': password,
+        },
+      );
+
+      final data = res.data;
+      if (res.status >= 200 && res.status < 300 && data is Map && data['success'] == true) {
+        _lastCreateEmailSent = data['emailSent'] == true;
+        _lastCreateEmailError = data['emailError']?.toString();
+        if (!_lastCreateEmailSent) {
+          return _lastCreateEmailError ?? 'Failed to send email.';
+        }
+        return null;
+      }
+      if (data is Map && data['message'] != null) {
+        return data['message'].toString();
+      }
+      return 'Failed to resend login credentials.';
+    } on FunctionException catch (fnErr) {
+      final details = fnErr.details;
+      if (details is Map && details['message'] != null) {
+        return details['message'].toString();
+      }
+      return fnErr.reasonPhrase ?? 'Edge Function error (${fnErr.status})';
+    } catch (e) {
+      return 'Error resending email: $e';
+    } finally {
+      _isMutatingUser = false;
+      notifyListeners();
     }
   }
 

@@ -334,6 +334,7 @@ async function sleep(ms: number): Promise<void> {
 export async function extractWithGeminiOrFallback(
   rawText: string,
   lineData?: ILineData[],
+  apiKeyOverride?: string,
 ): Promise<IGeminiExtractionResult> {
   const trimmed = rawText.trim();
   if (!trimmed) {
@@ -346,7 +347,7 @@ export async function extractWithGeminiOrFallback(
     };
   }
 
-  const apiKey = Deno.env.get('GEMINI_API_KEY')?.trim();
+  const apiKey = (apiKeyOverride ?? '').trim() || Deno.env.get('GEMINI_API_KEY')?.trim();
   if (!apiKey) {
     const localParsed = CardParserService.parseBusinessCardText(rawText, lineData);
     return {

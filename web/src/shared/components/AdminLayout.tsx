@@ -1,0 +1,55 @@
+import React from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
+import { CreditCard, LayoutDashboard, User, Users } from 'lucide-react';
+
+const navItems = [
+  { to: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} /> },
+  { to: '/users', label: 'Users', icon: <Users size={18} /> },
+  { to: '/cards', label: 'Cards', icon: <CreditCard size={18} /> },
+  { to: '/profile', label: 'Profile', icon: <User size={18} /> },
+];
+
+export const AdminLayout: React.FC = () => {
+  return (
+    <div className="layout-shell">
+      <aside className="sidebar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 8px 20px' }}>
+          <img src="/app_logo.png" alt="ScanX" style={{ width: 34, height: 34, borderRadius: 8 }} />
+          <div>
+            <div style={{ fontWeight: 800, fontSize: 16, lineHeight: 1.1 }}>ScanX</div>
+            <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>Admin Panel</div>
+          </div>
+        </div>
+
+        <nav className="sidebar-nav" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              style={({ isActive }) => ({
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                padding: '10px 12px',
+                borderRadius: 10,
+                textDecoration: 'none',
+                background: isActive ? 'rgba(5, 107, 235, 0.1)' : 'transparent',
+                color: isActive ? 'var(--brand-blue)' : 'var(--text-secondary)',
+                fontWeight: isActive ? 700 : 600,
+                fontSize: 14,
+                whiteSpace: 'nowrap',
+              })}
+            >
+              {item.icon}
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+
+      <main className="main-content">
+        <Outlet />
+      </main>
+    </div>
+  );
+};

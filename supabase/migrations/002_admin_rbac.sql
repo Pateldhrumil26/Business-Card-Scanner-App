@@ -3,10 +3,12 @@
 -- Run this SQL in your Supabase Dashboard -> SQL Editor AFTER 001_initial_schema.sql
 -- ============================================================================
 
--- 0. ENSURE AUTHENTICATED ROLE HAS SCHEMA & TABLE PERMISSIONS (RLS STILL APPLIES)
-GRANT USAGE ON SCHEMA public TO anon, authenticated;
+-- 0. ENSURE AUTHENTICATED & SERVICE_ROLE HAVE SCHEMA & TABLE PERMISSIONS (RLS STILL APPLIES TO AUTHENTICATED)
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
-GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated, service_role;
 
 -- 1. ADD ROLE, ACCOUNT STATUS & ACTIVITY COLUMNS TO PROFILES
 ALTER TABLE public.profiles

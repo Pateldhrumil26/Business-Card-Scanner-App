@@ -184,7 +184,35 @@ class ScanProvider with ChangeNotifier {
     }
   }
 
+  Future<String> _resolveUserGeminiApiKey() async {
+    final user = SupabaseConfig.client.auth.currentUser;
+    String key = (user?.userMetadata?['gemini_api_key'] ?? '').toString().trim();
+
+    if (user != null) {
+      try {
+        final profile = await SupabaseConfig.client
+            .from('profiles')
+            .select('gemini_api_key')
+            .eq('id', user.id)
+            .maybeSingle();
+        final dbKey = (profile?['gemini_api_key'] ?? '').toString().trim();
+        if (dbKey.isNotEmpty) {
+          key = dbKey;
+        }
+      } catch (_) {}
+    }
+
+    if (key.isEmpty) {
+      throw Exception(
+        'Gemini API key is not configured. Please ask your Admin to add a Gemini API key.',
+      );
+    }
+    return key;
+  }
+
   Future<void> _runAiOrFallbackExtraction() async {
+    final userGeminiApiKey = await _resolveUserGeminiApiKey();
+
     _stage = ScanStage.aiAnalyzing;
     _processingStatusText = 'Analyzing contact details...';
     notifyListeners();
@@ -198,6 +226,7 @@ class ScanProvider with ChangeNotifier {
               'rawText': _rawExtractedText,
               'cardId': _uploadedCardId,
               'lineData': _lastLineData,
+              'geminiApiKey': userGeminiApiKey,
             },
           )
           .timeout(const Duration(seconds: 22));

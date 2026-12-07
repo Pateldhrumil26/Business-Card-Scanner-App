@@ -104,6 +104,7 @@ class AdminUserSummary {
   final String mobile;
   final String role;
   final bool isActive;
+  final String geminiApiKey;
   final int totalCards;
   final int totalContacts;
   final DateTime? createdAt;
@@ -116,6 +117,7 @@ class AdminUserSummary {
     required this.mobile,
     this.role = 'user',
     this.isActive = true,
+    this.geminiApiKey = '',
     this.totalCards = 0,
     this.totalContacts = 0,
     this.createdAt,
@@ -134,6 +136,7 @@ class AdminUserSummary {
       mobile: (json['mobile'] ?? '').toString(),
       role: (json['role'] ?? 'user').toString(),
       isActive: json['isActive'] ?? json['is_active'] ?? true,
+      geminiApiKey: (json['geminiApiKey'] ?? json['gemini_api_key'] ?? '').toString(),
       totalCards: (json['totalCards'] ?? 0) as int,
       totalContacts: (json['totalContacts'] ?? 0) as int,
       createdAt: created != null ? DateTime.tryParse(created.toString()) : null,
@@ -145,6 +148,7 @@ class AdminUserSummary {
     String? name,
     String? mobile,
     bool? isActive,
+    String? geminiApiKey,
   }) {
     return AdminUserSummary(
       id: id,
@@ -153,6 +157,7 @@ class AdminUserSummary {
       mobile: mobile ?? this.mobile,
       role: role,
       isActive: isActive ?? this.isActive,
+      geminiApiKey: geminiApiKey ?? this.geminiApiKey,
       totalCards: totalCards,
       totalContacts: totalContacts,
       createdAt: createdAt,
