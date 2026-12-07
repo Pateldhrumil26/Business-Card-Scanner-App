@@ -11,7 +11,8 @@ class CustomTextField extends StatelessWidget {
   final TextInputType keyboardType;
   final String? Function(String?)? validator;
   final void Function(String)? onChanged;
-  final int maxLines;
+  final int? maxLines;
+  final int? minLines;
   final bool isRequired;
   final bool isMissingOrUncertain;
 
@@ -27,6 +28,7 @@ class CustomTextField extends StatelessWidget {
     this.validator,
     this.onChanged,
     this.maxLines = 1,
+    this.minLines,
     this.isRequired = false,
     this.isMissingOrUncertain = false,
   });
@@ -78,6 +80,7 @@ class CustomTextField extends StatelessWidget {
           keyboardType: keyboardType,
           validator: validator,
           onChanged: onChanged,
+          minLines: minLines,
           maxLines: maxLines,
           style: const TextStyle(
             fontSize: 14,

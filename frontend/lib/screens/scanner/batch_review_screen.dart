@@ -14,6 +14,7 @@ import '../../models/contact_model.dart';
 import '../../models/extraction_result_model.dart';
 import '../../providers/contact_provider.dart';
 import '../../providers/dashboard_provider.dart';
+import '../../widgets/custom_text_field.dart';
 import '../main_navigation_screen.dart';
 
 class BatchCardItem {
@@ -111,7 +112,49 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
     }
   }
 
+  Future<String> _resolveUserGeminiApiKey() async {
+    final user = SupabaseConfig.client.auth.currentUser;
+    String key = (user?.userMetadata?['gemini_api_key'] ?? '').toString().trim();
+
+    if (user != null) {
+      try {
+        final profile = await SupabaseConfig.client
+            .from('profiles')
+            .select('gemini_api_key')
+            .eq('id', user.id)
+            .maybeSingle();
+        final dbKey = (profile?['gemini_api_key'] ?? '').toString().trim();
+        if (dbKey.isNotEmpty) {
+          key = dbKey;
+        }
+      } catch (_) {}
+    }
+
+    if (key.isEmpty) {
+      throw Exception(
+        'Gemini API key is not configured. Please ask your Admin to add a Gemini API key.',
+      );
+    }
+    return key;
+  }
+
   Future<void> _startBatchExtraction() async {
+    String userGeminiApiKey;
+    try {
+      userGeminiApiKey = await _resolveUserGeminiApiKey();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isExtracting = false);
+        Helpers.showSnackBar(
+          context,
+          e.toString().replaceFirst('Exception: ', ''),
+          isError: true,
+        );
+        Navigator.of(context).pop();
+      }
+      return;
+    }
+
     final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
     _textRecognizer = textRecognizer;
     final List<Map<String, dynamic>> batchPayload = [];
@@ -227,7 +270,13 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
       }
       try {
         final fnRes = await SupabaseConfig.client.functions
-            .invoke('extract-card', body: {'cards': chunk})
+            .invoke(
+              'extract-card',
+              body: {
+                'cards': chunk,
+                'geminiApiKey': userGeminiApiKey,
+              },
+            )
             .timeout(const Duration(seconds: 25));
         dynamic payload = fnRes.data;
         if (payload is String) {
@@ -460,6 +509,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
     final phoneCtrl = TextEditingController(text: c.phone);
     final altPhoneCtrl = TextEditingController(text: c.alternativePhone);
     final emailCtrl = TextEditingController(text: c.email);
+    final websiteCtrl = TextEditingController(text: c.website);
     final addrCtrl = TextEditingController(text: c.address);
     final ScrollController scrollController = ScrollController();
 
@@ -549,64 +599,63 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _buildModalTextField(
+                          CustomTextField(
                             controller: compCtrl,
-                            label: 'Company Name *',
-                            icon: Icons.apartment_rounded,
+                            label: 'Company Name',
+                            hint: 'Company / Business Name',
+                            prefixIcon: Icons.apartment_rounded,
+                            isRequired: true,
                           ),
-                          const SizedBox(height: 6),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              onPressed: () {
-                                final temp = nameCtrl.text;
-                                nameCtrl.text = compCtrl.text;
-                                compCtrl.text = temp;
-                              },
-                              icon: const Icon(Icons.swap_vert, size: 16, color: AppColors.accent),
-                              label: const Text(
-                                'Swap Company & Person Name',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.accent,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          _buildModalTextField(
+                          const SizedBox(height: 16),
+                          CustomTextField(
                             controller: nameCtrl,
-                            label: 'Person Name *',
-                            icon: Icons.person_outline_rounded,
+                            label: 'Person Name',
+                            hint: 'Full Name',
+                            prefixIcon: Icons.person_outline_rounded,
+                            isRequired: true,
                           ),
-                          const SizedBox(height: 12),
-                          _buildModalTextField(
+                          const SizedBox(height: 16),
+                          CustomTextField(
                             controller: phoneCtrl,
-                            label: 'Mobile Number *',
-                            icon: Icons.phone_outlined,
+                            label: 'Mobile Number',
+                            hint: '+91 98250 12345',
+                            prefixIcon: Icons.phone_outlined,
                             keyboardType: TextInputType.phone,
+                            isRequired: true,
                           ),
-                          const SizedBox(height: 12),
-                          _buildModalTextField(
+                          const SizedBox(height: 16),
+                          CustomTextField(
                             controller: altPhoneCtrl,
                             label: 'Mobile 2 / Alt Phone (Optional)',
-                            icon: Icons.smartphone_outlined,
+                            hint: '+91 98250 12345',
+                            prefixIcon: Icons.smartphone_outlined,
                             keyboardType: TextInputType.phone,
                           ),
-                          const SizedBox(height: 12),
-                          _buildModalTextField(
+                          const SizedBox(height: 16),
+                          CustomTextField(
                             controller: emailCtrl,
                             label: 'Email ID',
-                            icon: Icons.mail_outline_rounded,
+                            hint: 'name@company.com',
+                            prefixIcon: Icons.mail_outline_rounded,
                             keyboardType: TextInputType.emailAddress,
                           ),
-                          const SizedBox(height: 12),
-                          _buildModalTextField(
+                          const SizedBox(height: 16),
+                          CustomTextField(
+                            controller: websiteCtrl,
+                            label: 'Website',
+                            hint: 'https://www.company.com',
+                            prefixIcon: Icons.language_outlined,
+                            keyboardType: TextInputType.url,
+                          ),
+                          const SizedBox(height: 16),
+                          CustomTextField(
                             controller: addrCtrl,
                             label: 'Business Address',
-                            icon: Icons.location_on_outlined,
-                            maxLines: 2,
+                            hint: 'Office No, Building, Area, City, State, PIN',
+                            prefixIcon: Icons.location_on_outlined,
+                            keyboardType: TextInputType.multiline,
+                            minLines: 2,
+                            maxLines: null,
                           ),
                           const SizedBox(height: 8),
                         ],
@@ -653,6 +702,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                                 phone: phoneCtrl.text.trim(),
                                 alternativePhone: altPhoneCtrl.text.trim(),
                                 email: emailCtrl.text.trim(),
+                                website: websiteCtrl.text.trim(),
                                 address: addrCtrl.text.trim(),
                               );
                             });
@@ -667,41 +717,6 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildModalTextField({
-    required TextEditingController controller,
-    required String label,
-    required IconData icon,
-    TextInputType keyboardType = TextInputType.text,
-    int maxLines = 1,
-  }) {
-    return TextField(
-      controller: controller,
-      keyboardType: keyboardType,
-      maxLines: maxLines,
-      style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-        prefixIcon: Icon(icon, size: 20, color: AppColors.accent),
-        filled: true,
-        fillColor: AppColors.background,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
         ),
       ),
     );

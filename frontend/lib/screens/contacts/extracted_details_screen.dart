@@ -468,7 +468,9 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
                   label: 'Business Address',
                   hint: 'Office No, Building, Area, City, State, PIN',
                   prefixIcon: Icons.location_on_outlined,
-                  maxLines: 2,
+                  keyboardType: TextInputType.multiline,
+                  minLines: 2,
+                  maxLines: null,
                 ),
 
                 const SizedBox(height: 24),
