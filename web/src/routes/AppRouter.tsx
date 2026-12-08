@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { LoginPage } from '../modules/auth/pages/LoginPage';
+import { PublicSharePage } from '../modules/share/PublicSharePage';
 import { ScannedCardsPage } from '../modules/cards/pages/ScannedCardsPage';
 import { DashboardPage } from '../modules/dashboard/pages/DashboardPage';
 import { ProfilePage } from '../modules/profile/pages/ProfilePage';
@@ -18,6 +19,7 @@ export const AppRouter: React.FC = () => {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/share/:token" element={<PublicSharePage />} />
         <Route element={<PublicOnlyRoute />}>
           <Route path="/login" element={<LoginPage />} />
         </Route>

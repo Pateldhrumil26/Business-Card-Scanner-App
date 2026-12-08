@@ -11,6 +11,10 @@ import '../../core/utils/document_scanner_helper.dart';
 import '../../core/utils/helpers.dart';
 import '../contacts/contact_details_screen.dart';
 import '../contacts/contact_list_screen.dart';
+import '../../features/qr_scanner/screens/qr_generator_screen.dart';
+import '../../features/qr_scanner/screens/qr_history_screen.dart';
+import '../../features/qr_scanner/screens/qr_scanner_screen.dart';
+import '../../features/qr_scanner/screens/qr_share_management_screen.dart';
 import '../scanner/ocr_processing_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -21,6 +25,8 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  int _activeMode = 0; // 0 = Business Cards, 1 = QR & Barcodes
+
   @override
   void initState() {
     super.initState();
@@ -101,6 +107,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Mode Switcher: Business Cards vs QR & Barcodes
+              SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment(
+                    value: 0,
+                    icon: Icon(Icons.credit_card_outlined, size: 18),
+                    label: Text('Business Cards'),
+                  ),
+                  ButtonSegment(
+                    value: 1,
+                    icon: Icon(Icons.qr_code_2_rounded, size: 18),
+                    label: Text('QR & Barcodes'),
+                  ),
+                ],
+                selected: {_activeMode},
+                onSelectionChanged: (s) => setState(() => _activeMode = s.first),
+              ),
+              const SizedBox(height: 16),
+
+              if (_activeMode == 1) ...[
+                _buildQrHubSection(context),
+              ] else ...[
               // Quick Scan Hero Card
               Container(
                 width: double.infinity,
@@ -291,9 +319,132 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ],
               const SizedBox(height: 24),
+              ],
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildQrHubSection(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _qrActionCard(
+          context: context,
+          icon: Icons.qr_code_scanner_rounded,
+          color: AppColors.brandBlue,
+          title: 'Scan QR / Barcode',
+          subtitle:
+              'Live camera & gallery scanning for QR, vCard, Wi-Fi, UPI, URLs, and 1D/2D barcodes.',
+          buttonText: 'Open Scanner',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const QrScannerScreen()),
+          ),
+        ),
+        const SizedBox(height: 14),
+        _qrActionCard(
+          context: context,
+          icon: Icons.qr_code_2_rounded,
+          color: AppColors.success,
+          title: 'Create QR Code',
+          subtitle:
+              'Generate custom QR codes for Contacts, Websites, Wi-Fi, Events, UPI, or secure Shareable Links.',
+          buttonText: 'Create QR',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const QrGeneratorScreen()),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.history_rounded, color: AppColors.brandBlue),
+                title: const Text('Scan History', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text('View, search, and manage scanned codes'),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textMuted),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const QrHistoryScreen()),
+                ),
+              ),
+              const Divider(height: 1, indent: 56, color: AppColors.border),
+              ListTile(
+                leading: const Icon(Icons.link_rounded, color: AppColors.warning),
+                title: const Text('Manage Shareable Links', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text('Track public & one-time links, expiry, or revoke'),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textMuted),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const QrShareManagementScreen()),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  Widget _qrActionCard({
+    required BuildContext context,
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required String buttonText,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 26),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            subtitle,
+            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(onPressed: onTap, child: Text(buttonText)),
+          ),
+        ],
       ),
     );
   }
