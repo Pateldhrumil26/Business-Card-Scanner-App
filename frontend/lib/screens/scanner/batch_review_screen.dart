@@ -804,11 +804,50 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
     final contactProvider = Provider.of<ContactProvider>(context, listen: false);
     final dashProvider = Provider.of<DashboardProvider>(context, listen: false);
 
-    // 1. Upload card photos to Supabase Storage
+    // 0. Filter out duplicates (matching mobile number or email in DB or earlier in batch)
+    final existing = await contactProvider.fetchExistingPhonesAndEmails();
+    final seenPhones = Set<String>.from(existing.phones);
+    final seenEmails = Set<String>.from(existing.emails);
+    final List<BatchCardItem> uniqueItems = [];
+    int skippedDuplicates = 0;
+
+    for (final item in approvedItems) {
+      final p1 = ContactProvider.normalizePhone(item.contact.phone);
+      final p2 = ContactProvider.normalizePhone(item.contact.alternativePhone);
+      final em = ContactProvider.normalizeEmail(item.contact.email);
+
+      final isDupPhone = (p1.isNotEmpty && seenPhones.contains(p1)) ||
+          (p2.isNotEmpty && seenPhones.contains(p2));
+      final isDupEmail = em.isNotEmpty && seenEmails.contains(em);
+
+      if (isDupPhone || isDupEmail) {
+        skippedDuplicates++;
+        continue;
+      }
+
+      if (p1.isNotEmpty) seenPhones.add(p1);
+      if (p2.isNotEmpty) seenPhones.add(p2);
+      if (em.isNotEmpty) seenEmails.add(em);
+      uniqueItems.add(item);
+    }
+
+    if (uniqueItems.isEmpty) {
+      if (mounted) {
+        setState(() => _isSavingAll = false);
+        Helpers.showSnackBar(
+          context,
+          'All selected cards already exist in your contacts. Duplicate entries were not stored.',
+          isError: true,
+        );
+      }
+      return;
+    }
+
+    // 1. Upload card photos to Supabase Storage (only for unique non-duplicate cards)
     final List<ContactModel> contactsToSave = [];
 
-    for (int i = 0; i < approvedItems.length; i++) {
-      final item = approvedItems[i];
+    for (int i = 0; i < uniqueItems.length; i++) {
+      final item = uniqueItems[i];
       String cardImageUrl = '';
       String uploadedCardId = '';
 
@@ -844,9 +883,12 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
     dashProvider.fetchDashboardData();
 
     if (savedCount > 0) {
+      final msg = skippedDuplicates > 0
+          ? 'Saved $savedCount new contact(s). Skipped $skippedDuplicates duplicate(s).'
+          : 'Successfully saved $savedCount contacts!';
       Helpers.showSnackBar(
         context,
-        'Successfully saved $savedCount contacts!',
+        msg,
         isSuccess: true,
       );
 

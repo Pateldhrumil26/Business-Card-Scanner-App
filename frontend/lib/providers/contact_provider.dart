@@ -138,6 +138,86 @@ class ContactProvider with ChangeNotifier {
     fetchContacts(refresh: true);
   }
 
+  static String normalizePhone(String raw) {
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return '';
+    return digits.length > 10 ? digits.substring(digits.length - 10) : digits;
+  }
+
+  static String normalizeEmail(String raw) => raw.trim().toLowerCase();
+
+  /// Check if a contact with matching mobile number or email already exists in DB.
+  Future<ContactModel?> findDuplicateContact({
+    required String phone,
+    String alternativePhone = '',
+    required String email,
+  }) async {
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null) return null;
+
+    final targetPhones = <String>{
+      normalizePhone(phone),
+      normalizePhone(alternativePhone),
+    }..removeWhere((p) => p.isEmpty);
+    final targetEmail = normalizeEmail(email);
+
+    if (targetPhones.isEmpty && targetEmail.isEmpty) return null;
+
+    try {
+      final rows = await _supabase
+          .from('contacts')
+          .select('*, business_cards(id, original_image, back_image)')
+          .eq('user_id', userId);
+
+      for (final raw in (rows as List)) {
+        final c = ContactModel.fromJson(Map<String, dynamic>.from(raw));
+        final existingPhones = <String>{
+          normalizePhone(c.phone),
+          normalizePhone(c.alternativePhone),
+        }..removeWhere((p) => p.isEmpty);
+        final existingEmail = normalizeEmail(c.email);
+
+        final phoneMatch = targetPhones.isNotEmpty &&
+            existingPhones.any((p) => targetPhones.contains(p));
+        final emailMatch =
+            targetEmail.isNotEmpty && existingEmail == targetEmail;
+
+        if (phoneMatch || emailMatch) {
+          return c;
+        }
+      }
+    } catch (e) {
+      debugPrint('[Duplicate Check Error]: $e');
+    }
+    return null;
+  }
+
+  /// Fetch all normalized phones & emails for the current user (used in Batch deduplication).
+  Future<({Set<String> phones, Set<String> emails})> fetchExistingPhonesAndEmails() async {
+    final phones = <String>{};
+    final emails = <String>{};
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null) return (phones: phones, emails: emails);
+
+    try {
+      final rows = await _supabase
+          .from('contacts')
+          .select('phone, alternative_phone, email')
+          .eq('user_id', userId);
+      for (final raw in (rows as List)) {
+        final p1 = normalizePhone((raw['phone'] ?? '').toString());
+        final p2 = normalizePhone((raw['alternative_phone'] ?? '').toString());
+        final em = normalizeEmail((raw['email'] ?? '').toString());
+        if (p1.isNotEmpty) phones.add(p1);
+        if (p2.isNotEmpty) phones.add(p2);
+        if (em.isNotEmpty) emails.add(em);
+      }
+    } catch (e) {
+      debugPrint('[Fetch Existing Phones/Emails Error]: $e');
+    }
+    return (phones: phones, emails: emails);
+  }
+
   /// Save new contact to Supabase
   Future<bool> createContact(ContactModel contact) async {
     _isLoading = true;
@@ -147,6 +227,21 @@ class ContactProvider with ChangeNotifier {
     try {
       final userId = _supabase.auth.currentUser?.id;
       if (userId == null) throw Exception('Not authenticated');
+
+      final duplicate = await findDuplicateContact(
+        phone: contact.phone,
+        alternativePhone: contact.alternativePhone,
+        email: contact.email,
+      );
+      if (duplicate != null) {
+        final label = duplicate.personName.isNotEmpty
+            ? duplicate.personName
+            : duplicate.companyName;
+        _errorMessage = 'Contact already exists ($label). Duplicate not saved.';
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
 
       final inserted = await _supabase
           .from('contacts')

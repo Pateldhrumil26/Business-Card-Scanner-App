@@ -4,6 +4,11 @@ import { LoginPage } from '../modules/auth/pages/LoginPage';
 import { ScannedCardsPage } from '../modules/cards/pages/ScannedCardsPage';
 import { DashboardPage } from '../modules/dashboard/pages/DashboardPage';
 import { ProfilePage } from '../modules/profile/pages/ProfilePage';
+import { CustomerSubscriptionsPage } from '../modules/subscriptions/pages/CustomerSubscriptionsPage';
+import { PaymentHistoryPage } from '../modules/subscriptions/pages/PaymentHistoryPage';
+import { PremiumFeaturesPage } from '../modules/subscriptions/pages/PremiumFeaturesPage';
+import { PremiumPlansPage } from '../modules/subscriptions/pages/PremiumPlansPage';
+import { SubscriptionDashboardPage } from '../modules/subscriptions/pages/SubscriptionDashboardPage';
 import { UserDetailsPage } from '../modules/users/pages/UserDetailsPage';
 import { UsersPage } from '../modules/users/pages/UsersPage';
 import { AdminLayout } from '../shared/components/AdminLayout';
@@ -24,6 +29,12 @@ export const AppRouter: React.FC = () => {
             <Route path="/users/:userId" element={<UserDetailsPage />} />
             <Route path="/cards" element={<ScannedCardsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
+
+            <Route path="/subscriptions" element={<SubscriptionDashboardPage />} />
+            <Route path="/subscriptions/plans" element={<PremiumPlansPage />} />
+            <Route path="/subscriptions/customers" element={<CustomerSubscriptionsPage />} />
+            <Route path="/subscriptions/payments" element={<PaymentHistoryPage />} />
+            <Route path="/subscriptions/features" element={<PremiumFeaturesPage />} />
           </Route>
         </Route>
 

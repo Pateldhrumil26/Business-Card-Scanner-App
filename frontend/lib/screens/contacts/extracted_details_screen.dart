@@ -11,6 +11,7 @@ import '../../providers/dashboard_provider.dart';
 import '../../providers/scan_provider.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
+import 'contact_details_screen.dart';
 
 class ExtractedDetailsScreen extends StatefulWidget {
   final File? cardImageFile;
@@ -158,6 +159,48 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
     final email = _emailController.text.trim().toLowerCase();
     final website = _websiteController.text.trim();
     final notes = widget.initialContact.notes;
+
+    // Check for duplicate mobile number or email BEFORE uploading/saving
+    final duplicate = await contactProvider.findDuplicateContact(
+      phone: _phoneController.text.trim(),
+      alternativePhone: _person2PhoneController.text.trim(),
+      email: email,
+    );
+    if (duplicate != null) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Contact Already Exists'),
+          content: Text(
+            'A contact with the same mobile number or email is already saved:\n\n'
+            '${duplicate.personName.isNotEmpty ? duplicate.personName : duplicate.companyName}'
+            '${duplicate.phone.isNotEmpty ? '\nPhone: ${duplicate.phone}' : ''}'
+            '${duplicate.email.isNotEmpty ? '\nEmail: ${duplicate.email}' : ''}\n\n'
+            'Duplicate entry was not stored.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Close'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ContactDetailsScreen(contact: duplicate),
+                  ),
+                );
+              },
+              child: const Text('View Existing'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
 
     // Upload card image(s) to Supabase Storage only when the user confirms Save
     String? businessCardId = widget.initialContact.businessCardId;

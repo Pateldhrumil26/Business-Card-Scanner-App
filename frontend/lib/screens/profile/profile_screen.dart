@@ -5,7 +5,9 @@ import '../../core/constants/app_colors.dart';
 import '../../core/utils/helpers.dart';
 import '../../providers/auth_provider.dart';
 import '../auth/login_screen.dart';
+import '../subscription/subscription_details_screen.dart';
 import 'change_password_dialog.dart';
+import 'edit_profile_dialog.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -121,6 +123,32 @@ class ProfileScreen extends StatelessWidget {
               ),
               child: Column(
                 children: [
+                  if (!authProvider.isAdmin) ...[
+                    ListTile(
+                      leading: const Icon(Icons.workspace_premium_outlined, color: AppColors.brandBlue),
+                      title: const Text('My Subscription & Premium'),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textMuted),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const SubscriptionDetailsScreen()),
+                        );
+                      },
+                    ),
+                    const Divider(height: 1, indent: 54, color: AppColors.border),
+                  ],
+                  ListTile(
+                    leading: const Icon(Icons.edit_outlined, color: AppColors.textSecondary),
+                    title: const Text('Edit Profile'),
+                    subtitle: const Text('Update name and mobile number', style: TextStyle(fontSize: 12)),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textMuted),
+                    onTap: () {
+                      showDialog(
+                        context: context,
+                        builder: (_) => const EditProfileDialog(),
+                      );
+                    },
+                  ),
+                  const Divider(height: 1, indent: 54, color: AppColors.border),
                   ListTile(
                     leading: const Icon(Icons.lock_reset_outlined, color: AppColors.textSecondary),
                     title: const Text('Change Password'),
