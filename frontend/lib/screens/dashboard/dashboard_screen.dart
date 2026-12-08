@@ -158,7 +158,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   );
                                 }
                               } catch (e) {
-                                if (context.mounted) {
+                                final isCancelled = e.toString().toLowerCase().contains('cancel');
+                                if (context.mounted && !isCancelled) {
                                   Helpers.showSnackBar(context, 'Document scanner error: $e', isError: true);
                                 }
                               }

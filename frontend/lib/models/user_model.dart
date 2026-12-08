@@ -5,6 +5,7 @@ class UserModel {
   final String mobile;
   final String role;
   final bool isActive;
+  final String? avatarUrl;
   final DateTime? lastActiveAt;
   final DateTime? createdAt;
 
@@ -15,6 +16,7 @@ class UserModel {
     required this.mobile,
     this.role = 'user',
     this.isActive = true,
+    this.avatarUrl,
     this.lastActiveAt,
     this.createdAt,
   });
@@ -31,6 +33,7 @@ class UserModel {
       mobile: json['mobile'] ?? '',
       role: (json['role'] ?? 'user').toString().toLowerCase(),
       isActive: json['isActive'] ?? json['is_active'] ?? true,
+      avatarUrl: (json['avatarUrl'] ?? json['avatar_url'])?.toString(),
       lastActiveAt: lastActive != null ? DateTime.tryParse(lastActive.toString()) : null,
       createdAt: created != null ? DateTime.tryParse(created.toString()) : null,
     );
@@ -44,6 +47,7 @@ class UserModel {
       'mobile': mobile,
       'role': role,
       'isActive': isActive,
+      'avatarUrl': avatarUrl,
       'lastActiveAt': lastActiveAt?.toIso8601String(),
       'createdAt': createdAt?.toIso8601String(),
     };

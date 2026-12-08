@@ -6,8 +6,8 @@ import '../../core/utils/helpers.dart';
 import '../../providers/auth_provider.dart';
 import '../auth/login_screen.dart';
 import '../subscription/subscription_details_screen.dart';
-import 'change_password_dialog.dart';
-import 'edit_profile_dialog.dart';
+import 'change_password_screen.dart';
+import 'edit_profile_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -73,14 +73,19 @@ class ProfileScreen extends StatelessWidget {
                   CircleAvatar(
                     radius: 36,
                     backgroundColor: AppColors.primary,
-                    child: Text(
-                      Helpers.getInitials(user?.name ?? 'User'),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    backgroundImage: (user?.avatarUrl != null && user!.avatarUrl!.isNotEmpty)
+                        ? NetworkImage(user.avatarUrl!)
+                        : null,
+                    child: (user?.avatarUrl == null || user!.avatarUrl!.isEmpty)
+                        ? Text(
+                            Helpers.getInitials(user?.name ?? 'User'),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          )
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   Text(
@@ -139,12 +144,11 @@ class ProfileScreen extends StatelessWidget {
                   ListTile(
                     leading: const Icon(Icons.edit_outlined, color: AppColors.textSecondary),
                     title: const Text('Edit Profile'),
-                    subtitle: const Text('Update name and mobile number', style: TextStyle(fontSize: 12)),
+                    subtitle: const Text('Update photo, name and mobile number', style: TextStyle(fontSize: 12)),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textMuted),
                     onTap: () {
-                      showDialog(
-                        context: context,
-                        builder: (_) => const EditProfileDialog(),
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const EditProfileScreen()),
                       );
                     },
                   ),
@@ -154,9 +158,8 @@ class ProfileScreen extends StatelessWidget {
                     title: const Text('Change Password'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textMuted),
                     onTap: () {
-                      showDialog(
-                        context: context,
-                        builder: (_) => const ChangePasswordDialog(),
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
                       );
                     },
                   ),

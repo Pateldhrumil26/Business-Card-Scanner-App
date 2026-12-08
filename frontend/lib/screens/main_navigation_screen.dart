@@ -66,7 +66,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       }
     } catch (e) {
       debugPrint('[Native Document Scanner Error]: $e');
-      if (mounted) {
+      final isCancelled = e.toString().toLowerCase().contains('cancel');
+      if (mounted && !isCancelled) {
         Helpers.showSnackBar(context, 'Document scanner error: $e', isError: true);
       }
     } finally {

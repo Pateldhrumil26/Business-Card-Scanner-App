@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -51,7 +52,10 @@ class AuthProvider with ChangeNotifier {
               .maybeSingle();
 
           if (profile != null) {
-            final loadedUser = UserModel.fromJson(profile);
+            final loadedUser = UserModel.fromJson({
+              ...profile,
+              'avatar_url': profile['avatar_url'] ?? authUser.userMetadata?['avatar_url'],
+            });
             if (!loadedUser.isActive) {
               await _forceDeactivatedSignOut();
               return false;
@@ -253,7 +257,12 @@ class AuthProvider with ChangeNotifier {
   }
 
   /// Update Profile in `profiles` table and Supabase Auth metadata (never modifies role)
-  Future<bool> updateProfile({required String name, required String mobile}) async {
+  Future<bool> updateProfile({
+    required String name,
+    required String mobile,
+    Uint8List? avatarBytes,
+    String? avatarFileName,
+  }) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -264,22 +273,66 @@ class AuthProvider with ChangeNotifier {
 
       final trimmedName = name.trim();
       final trimmedMobile = mobile.trim();
+      String? newAvatarUrl = _user?.avatarUrl;
+
+      if (avatarBytes != null && avatarBytes.isNotEmpty) {
+        final rawExt = (avatarFileName ?? 'jpg').split('.').last.toLowerCase();
+        final ext = (rawExt == 'png' || rawExt == 'webp' || rawExt == 'jpeg') ? rawExt : 'jpg';
+        final mime = ext == 'png'
+            ? 'image/png'
+            : ext == 'webp'
+                ? 'image/webp'
+                : 'image/jpeg';
+        final storagePath = '${authUser.id}/avatar_${DateTime.now().millisecondsSinceEpoch}.$ext';
+
+        await _supabase.storage.from('business-cards').uploadBinary(
+              storagePath,
+              avatarBytes,
+              fileOptions: FileOptions(upsert: true, contentType: mime),
+            );
+
+        newAvatarUrl = _supabase.storage.from('business-cards').getPublicUrl(storagePath);
+      }
 
       await _supabase.auth.updateUser(
-        UserAttributes(data: {'name': trimmedName, 'mobile': trimmedMobile}),
-      );
-
-      final updated = await _supabase
-          .from('profiles')
-          .update({
+        UserAttributes(
+          data: {
             'name': trimmedName,
             'mobile': trimmedMobile,
-          })
-          .eq('id', authUser.id)
-          .select()
-          .single();
+            if (newAvatarUrl != null) 'avatar_url': newAvatarUrl,
+          },
+        ),
+      );
 
-      _user = UserModel.fromJson(updated);
+      Map<String, dynamic> updated;
+      try {
+        updated = await _supabase
+            .from('profiles')
+            .update({
+              'name': trimmedName,
+              'mobile': trimmedMobile,
+              if (newAvatarUrl != null) 'avatar_url': newAvatarUrl,
+            })
+            .eq('id', authUser.id)
+            .select()
+            .single();
+      } catch (_) {
+        // Fallback if avatar_url column migration hasn't been applied yet
+        updated = await _supabase
+            .from('profiles')
+            .update({
+              'name': trimmedName,
+              'mobile': trimmedMobile,
+            })
+            .eq('id', authUser.id)
+            .select()
+            .single();
+      }
+
+      _user = UserModel.fromJson({
+        ...updated,
+        'avatar_url': updated['avatar_url'] ?? newAvatarUrl,
+      });
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(AppConstants.userKey, jsonEncode(_user!.toJson()));
 
