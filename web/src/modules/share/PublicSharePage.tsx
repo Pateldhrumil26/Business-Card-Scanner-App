@@ -89,7 +89,7 @@ export function PublicSharePage() {
     <div style={{ minHeight: '100vh', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
       <div style={{ width: '100%', maxWidth: 480, background: '#fff', borderRadius: 16, border: '1px solid #e2e8f0', padding: 24, boxShadow: '0 8px 24px rgba(15,23,42,0.06)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <strong style={{ fontSize: 18, color: '#056BEB' }}>ScanX</strong>
+          <img src="/scanx-logo.png" alt="ScanX by CodnestX Business Systems" style={{ height: 36, width: 'auto', objectFit: 'contain' }} />
           <span style={{ fontSize: 12, color: '#64748b' }}>Secure Share</span>
         </div>
 
@@ -136,14 +136,6 @@ export function PublicSharePage() {
                 ) : null,
               )}
             </div>
-            {data.category === 'contact' && data.sharedData && (
-              <button
-                onClick={() => downloadVCard(data.sharedData!)}
-                style={{ marginTop: 16, width: '100%', padding: '12px 16px', background: '#056BEB', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 600, cursor: 'pointer' }}
-              >
-                Download Contact (.vcf)
-              </button>
-            )}
           </div>
         )}
       </div>

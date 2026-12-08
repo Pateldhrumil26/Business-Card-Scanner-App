@@ -78,37 +78,52 @@ Return ONLY valid JSON matching this exact schema:
 
     const userPrompt = `Barcode Format: ${barcodeFormat}\nScanned Content:\n${rawValue}`;
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    const modelsToTry = [
+      'gemini-3.5-flash-lite',
+      'gemini-2.5-flash-lite',
+      'gemini-2.0-flash',
+    ];
 
-    let geminiRes: Response;
-    try {
-      geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
-        {
-          method: 'POST',
-          signal: controller.signal,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: systemInstruction }] },
-            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-            generationConfig: {
-              temperature: 0.1,
-              responseMimeType: 'application/json',
-            },
-          }),
-        },
-      );
-    } finally {
-      clearTimeout(timeoutId);
+    let geminiRes: Response | null = null;
+    let geminiJson: Record<string, unknown> | null = null;
+
+    for (const model of modelsToTry) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      try {
+        geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+          {
+            method: 'POST',
+            signal: controller.signal,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: systemInstruction }] },
+              contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+              generationConfig: {
+                temperature: 0.1,
+                responseMimeType: 'application/json',
+              },
+            }),
+          },
+        );
+        geminiJson = await geminiRes.json().catch(() => null);
+        if (geminiRes.ok && geminiJson) break;
+        // Retry next fallback model on temporary high demand / rate limit
+        if (geminiRes.status !== 429 && geminiRes.status !== 503 && geminiRes.status !== 500) {
+          break;
+        }
+      } finally {
+        clearTimeout(timeoutId);
+      }
     }
 
-    const geminiJson = await geminiRes.json().catch(() => null);
-    if (!geminiRes.ok || !geminiJson) {
+    if (!geminiRes || !geminiRes.ok || !geminiJson) {
+      const errObj = geminiJson?.error as Record<string, unknown> | undefined;
       return jsonResponse(
         {
           success: false,
-          message: geminiJson?.error?.message ?? 'Gemini API request failed.',
+          message: String(errObj?.message ?? 'Gemini API request failed.'),
         },
         502,
       );

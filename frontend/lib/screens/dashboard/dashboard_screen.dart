@@ -107,28 +107,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Mode Switcher: Business Cards vs QR & Barcodes
-              SegmentedButton<int>(
-                segments: const [
-                  ButtonSegment(
-                    value: 0,
-                    icon: Icon(Icons.credit_card_outlined, size: 18),
-                    label: Text('Business Cards'),
-                  ),
-                  ButtonSegment(
-                    value: 1,
-                    icon: Icon(Icons.qr_code_2_rounded, size: 18),
-                    label: Text('QR & Barcodes'),
-                  ),
-                ],
-                selected: {_activeMode},
-                onSelectionChanged: (s) => setState(() => _activeMode = s.first),
-              ),
-              const SizedBox(height: 16),
-
-              if (_activeMode == 1) ...[
-                _buildQrHubSection(context),
-              ] else ...[
               // Quick Scan Hero Card
               Container(
                 width: double.infinity,
@@ -319,7 +297,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ],
               const SizedBox(height: 24),
-              ],
             ],
           ),
         ),

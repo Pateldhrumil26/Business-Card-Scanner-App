@@ -168,18 +168,27 @@ class _ContactListScreenState extends State<ContactListScreen> {
                             }
                           },
                         )
-                      : ListView.builder(
-                          padding: const EdgeInsets.all(16),
-                          itemCount: contactProvider.contacts.length,
-                          itemBuilder: (ctx, index) {
-                            final ContactModel contact = contactProvider.contacts[index];
-                            return ContactCard(
-                              contact: contact,
-                              onTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => ContactDetailsScreen(contact: contact),
-                                  ),
+                      : Builder(
+                          builder: (context) {
+                            final cardContacts = contactProvider.contacts
+                                .where((c) =>
+                                    (c.businessCardId ?? '').isNotEmpty ||
+                                    (c.cardImageUrl ?? '').isNotEmpty)
+                                .toList();
+                            return ListView.builder(
+                              padding: const EdgeInsets.all(16),
+                              itemCount: cardContacts.length,
+                              itemBuilder: (ctx, index) {
+                                final ContactModel contact = cardContacts[index];
+                                return ContactCard(
+                                  contact: contact,
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => ContactDetailsScreen(contact: contact),
+                                      ),
+                                    );
+                                  },
                                 );
                               },
                             );

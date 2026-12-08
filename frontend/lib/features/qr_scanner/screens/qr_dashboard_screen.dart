@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
-import 'qr_generator_screen.dart';
 import 'qr_history_screen.dart';
 import 'qr_scanner_screen.dart';
-import 'qr_share_management_screen.dart';
 
 class QrDashboardScreen extends StatelessWidget {
   const QrDashboardScreen({super.key});
@@ -33,20 +31,6 @@ class QrDashboardScreen extends StatelessWidget {
                 );
               },
             ),
-            const SizedBox(height: 14),
-            _PrimaryActionCard(
-              icon: Icons.qr_code_2_rounded,
-              iconColor: AppColors.success,
-              title: 'Create QR Code',
-              subtitle:
-                  'Generate custom QR codes for Contacts, Websites, Wi-Fi, Events, UPI, or secure Shareable Links.',
-              buttonLabel: 'Create QR',
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const QrGeneratorScreen()),
-                );
-              },
-            ),
             const SizedBox(height: 20),
             Container(
               decoration: BoxDecoration(
@@ -67,21 +51,6 @@ class QrDashboardScreen extends StatelessWidget {
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const QrHistoryScreen()),
-                      );
-                    },
-                  ),
-                  const Divider(height: 1, indent: 56, color: AppColors.border),
-                  ListTile(
-                    leading: const Icon(Icons.link_rounded, color: AppColors.warning),
-                    title: const Text(
-                      'Manage Shareable Links',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: const Text('Track public & one-time links, expiry, or revoke'),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textMuted),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const QrShareManagementScreen()),
                       );
                     },
                   ),

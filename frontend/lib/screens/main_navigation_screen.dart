@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
 import '../core/utils/document_scanner_helper.dart';
 import '../core/utils/helpers.dart';
+import '../features/qr_scanner/screens/qr_dashboard_screen.dart';
+import '../features/qr_scanner/screens/qr_scanner_screen.dart';
 import 'contacts/contact_list_screen.dart';
 import 'dashboard/dashboard_screen.dart';
 import 'profile/profile_screen.dart';
@@ -27,17 +29,67 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   void _onTabSelected(int index) {
-    if (index == 1) {
-      // Single Card Scanner via Google Native Document Scanner
-      _startNativeDocumentScan(isBatch: false);
-    } else if (index == 2) {
-      // Batch / Multi-Card Scanner via Google Native Document Scanner
-      _startNativeDocumentScan(isBatch: true);
+    if (index == 2) {
+      _openScanSheet();
     } else {
       setState(() {
         _currentIndex = index;
       });
     }
+  }
+
+  void _openScanSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Choose Scan Mode',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const Icon(Icons.credit_card_outlined, color: AppColors.brandBlue),
+                title: const Text('Scan Business Card', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text('Single card with front & back OCR + AI'),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _startNativeDocumentScan(isBatch: false);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.collections_bookmark_outlined, color: AppColors.accent),
+                title: const Text('Batch Scan Cards', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text('Scan multiple business cards at once'),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _startNativeDocumentScan(isBatch: true);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.qr_code_scanner_rounded, color: AppColors.success),
+                title: const Text('Scan QR / Barcode', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text('vCard, Wi-Fi, UPI, URL, Event & 1D/2D barcodes'),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const QrScannerScreen()),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _startNativeDocumentScan({required bool isBatch}) async {
@@ -79,16 +131,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   Widget build(BuildContext context) {
     final screens = [
       const DashboardScreen(),
-      const SizedBox.shrink(), // Placeholder for Single Scan
-      const SizedBox.shrink(), // Placeholder for Batch Scan
       const ContactListScreen(),
+      const SizedBox.shrink(), // Central Scan modal trigger
+      const QrDashboardScreen(),
       const ProfileScreen(),
     ];
 
-    // Determine safe active index for IndexedStack (excluding modals at 1 and 2)
-    int stackIndex = 0;
-    if (_currentIndex == 3) stackIndex = 3;
-    if (_currentIndex == 4) stackIndex = 4;
+    int stackIndex = _currentIndex;
+    if (stackIndex == 2) stackIndex = 0;
 
     return Scaffold(
       body: IndexedStack(
@@ -117,36 +167,36 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               label: 'Home',
             ),
             const BottomNavigationBarItem(
-              icon: Icon(Icons.crop_free),
-              activeIcon: Icon(Icons.crop_free_outlined),
-              label: 'Single Scan',
+              icon: Icon(Icons.contacts_outlined),
+              activeIcon: Icon(Icons.contacts),
+              label: 'Business Cards',
             ),
             BottomNavigationBarItem(
               icon: Container(
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
-                  color: AppColors.accent,
+                  color: AppColors.brandBlue,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.accent.withValues(alpha: 0.35),
+                      color: AppColors.brandBlue.withValues(alpha: 0.35),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
                   ],
                 ),
                 child: const Icon(
-                  Icons.collections_bookmark_rounded,
+                  Icons.qr_code_scanner_rounded,
                   color: Colors.white,
                   size: 20,
                 ),
               ),
-              label: 'Batch Scan',
+              label: 'Scan',
             ),
             const BottomNavigationBarItem(
-              icon: Icon(Icons.people_outline),
-              activeIcon: Icon(Icons.people),
-              label: 'Contacts',
+              icon: Icon(Icons.qr_code_2_rounded),
+              activeIcon: Icon(Icons.qr_code_2),
+              label: 'QR Studio',
             ),
             const BottomNavigationBarItem(
               icon: Icon(Icons.person_outline),

@@ -118,6 +118,29 @@ class _QrShareManagementScreenState extends State<QrShareManagementScreen> {
                                   alignment: Alignment.centerRight,
                                   child: TextButton.icon(
                                     onPressed: () async {
+                                      final confirmed = await showDialog<bool>(
+                                        context: context,
+                                        builder: (ctx) => AlertDialog(
+                                          title: const Text('Revoke Share Link?'),
+                                          content: const Text(
+                                            'Anyone with this link will no longer be able to view the shared details.',
+                                          ),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () => Navigator.of(ctx).pop(false),
+                                              child: const Text('Cancel'),
+                                            ),
+                                            ElevatedButton(
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: AppColors.error,
+                                              ),
+                                              onPressed: () => Navigator.of(ctx).pop(true),
+                                              child: const Text('Revoke'),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                      if (confirmed != true || !mounted) return;
                                       final ok = await provider.revokeShare(share.id);
                                       if (mounted && ok) {
                                         Helpers.showSnackBar(
