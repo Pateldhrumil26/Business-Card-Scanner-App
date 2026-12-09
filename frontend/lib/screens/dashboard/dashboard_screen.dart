@@ -15,6 +15,10 @@ import '../../features/qr_scanner/screens/qr_generator_screen.dart';
 import '../../features/qr_scanner/screens/qr_history_screen.dart';
 import '../../features/qr_scanner/screens/qr_scanner_screen.dart';
 import '../../features/qr_scanner/screens/qr_share_management_screen.dart';
+import '../../features/document_scanner/screens/document_library_screen.dart';
+import '../../features/qr_scanner/screens/qr_history_screen.dart';
+import '../auth/login_screen.dart';
+import '../subscription/subscription_details_screen.dart';
 import '../scanner/ocr_processing_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -48,6 +52,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
+      drawer: _buildDrawer(context, user, authProvider),
       appBar: AppBar(
         title: Row(
           children: [
@@ -299,6 +304,146 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(height: 24),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDrawer(BuildContext context, dynamic user, AuthProvider authProvider) {
+    return Drawer(
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              color: AppColors.primary,
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 26,
+                    backgroundColor: AppColors.brandBlue,
+                    backgroundImage: (user?.avatarUrl != null &&
+                            (user!.avatarUrl as String).isNotEmpty)
+                        ? NetworkImage(user.avatarUrl as String)
+                        : null,
+                    child: (user?.avatarUrl == null ||
+                            (user!.avatarUrl as String).isEmpty)
+                        ? Text(
+                            (user?.name ?? 'U').toString().isNotEmpty
+                                ? (user!.name as String)[0].toUpperCase()
+                                : 'U',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user?.name ?? 'ScanX User',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          user?.email ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.folder_copy_outlined, color: AppColors.brandBlue),
+                    title: const Text('Document Library (PDFs)', style: TextStyle(fontWeight: FontWeight.w600)),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const DocumentLibraryScreen()),
+                      );
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.qr_code_2_rounded, color: AppColors.success),
+                    title: const Text('QR Scan History', style: TextStyle(fontWeight: FontWeight.w600)),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const QrHistoryScreen()),
+                      );
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.contacts_outlined, color: AppColors.textSecondary),
+                    title: const Text('Contacts Directory', style: TextStyle(fontWeight: FontWeight.w600)),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const ContactListScreen()),
+                      );
+                    },
+                  ),
+                  if (!authProvider.isAdmin) ...[
+                    const Divider(),
+                    ListTile(
+                      leading: const Icon(Icons.workspace_premium_outlined, color: AppColors.brandBlue),
+                      title: const Text('My Subscription & Premium', style: TextStyle(fontWeight: FontWeight.w600)),
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const SubscriptionDetailsScreen()),
+                        );
+                      },
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.logout, color: AppColors.error),
+              title: const Text(
+                'Log Out',
+                style: TextStyle(
+                  color: AppColors.error,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              onTap: () async {
+                Navigator.of(context).pop();
+                await authProvider.logout();
+                if (context.mounted) {
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    (route) => false,
+                  );
+                }
+              },
+            ),
+          ],
         ),
       ),
     );

@@ -17,6 +17,7 @@ import 'providers/subscription_provider.dart';
 import 'features/qr_scanner/providers/qr_scanner_provider.dart';
 import 'features/qr_scanner/providers/qr_history_provider.dart';
 import 'features/qr_scanner/providers/qr_generator_provider.dart';
+import 'features/document_scanner/providers/document_provider.dart';
 import 'screens/splash_screen.dart';
 
 void main() async {
@@ -81,6 +82,7 @@ class BusinessCardScannerApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => QrScannerProvider()),
         ChangeNotifierProvider(create: (_) => QrHistoryProvider()),
         ChangeNotifierProvider(create: (_) => QrGeneratorProvider()),
+        ChangeNotifierProvider(create: (_) => DocumentProvider()),
       ],
       child: MaterialApp(
         title: AppConstants.appName,

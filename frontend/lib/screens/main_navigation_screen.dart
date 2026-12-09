@@ -1,7 +1,10 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
 import '../core/utils/document_scanner_helper.dart';
 import '../core/utils/helpers.dart';
+import '../features/document_scanner/screens/document_review_screen.dart';
+import '../features/document_scanner/services/document_ocr_service.dart';
 import '../features/qr_scanner/screens/qr_dashboard_screen.dart';
 import '../features/qr_scanner/screens/qr_scanner_screen.dart';
 import 'contacts/contact_list_screen.dart';
@@ -85,6 +88,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   );
                 },
               ),
+              ListTile(
+                leading: const Icon(Icons.document_scanner_outlined, color: AppColors.warning),
+                title: const Text('Scan Document (AI & PDF)', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text('Invoices, bills, receipts, letters & PDF export'),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _startDocumentScan();
+                },
+              ),
             ],
           ),
         ),
@@ -118,6 +130,37 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       }
     } catch (e) {
       debugPrint('[Native Document Scanner Error]: $e');
+      final isCancelled = e.toString().toLowerCase().contains('cancel');
+      if (mounted && !isCancelled) {
+        Helpers.showSnackBar(context, 'Document scanner error: $e', isError: true);
+      }
+    } finally {
+      _isLaunchingScanner = false;
+    }
+  }
+
+  Future<void> _startDocumentScan() async {
+    if (_isLaunchingScanner) return;
+    _isLaunchingScanner = true;
+    try {
+      final files = await DocumentScannerHelper.scanCards(isBatch: true, pageLimit: 20);
+      if (files.isEmpty || !mounted) return;
+      final paths = files.map((f) => f.path).toList();
+      final bytesList = <Uint8List>[];
+      for (final f in files) {
+        bytesList.add(await f.readAsBytes());
+      }
+      final texts = await DocumentOcrService.extractPagesText(paths);
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => DocumentReviewScreen(
+            pageImages: bytesList,
+            pageTexts: texts,
+          ),
+        ),
+      );
+    } catch (e) {
       final isCancelled = e.toString().toLowerCase().contains('cancel');
       if (mounted && !isCancelled) {
         Helpers.showSnackBar(context, 'Document scanner error: $e', isError: true);
