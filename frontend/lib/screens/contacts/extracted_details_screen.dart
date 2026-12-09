@@ -53,6 +53,7 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
   late TextEditingController _emailController;
   late TextEditingController _websiteController;
   late TextEditingController _addressController;
+  late TextEditingController _folderController;
 
   bool _isSaving = false;
   bool _isRetryingAi = false;
@@ -96,6 +97,7 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
     _emailController = TextEditingController(text: c.email);
     _websiteController = TextEditingController(text: c.website);
     _addressController = TextEditingController(text: c.address);
+    _folderController = TextEditingController(text: c.folderName);
   }
 
   @override
@@ -108,6 +110,7 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
     _emailController.dispose();
     _websiteController.dispose();
     _addressController.dispose();
+    _folderController.dispose();
     super.dispose();
   }
 
@@ -248,6 +251,7 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
       country: widget.initialContact.country.isNotEmpty ? widget.initialContact.country : 'India',
       servicesOffered: widget.initialContact.servicesOffered,
       gstNumber: widget.initialContact.gstNumber,
+      folderName: _folderController.text.trim(),
       notes: notes,
     );
 
@@ -514,6 +518,83 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
                   keyboardType: TextInputType.multiline,
                   minLines: 2,
                   maxLines: null,
+                ),
+
+                const SizedBox(height: 14),
+
+                Consumer<ContactProvider>(
+                  builder: (context, cp, _) {
+                    final folders = cp.allFolderNames;
+                    final currentVal = _folderController.text.trim();
+                    final dropdownVal =
+                        folders.contains(currentVal) ? currentVal : '';
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            value: dropdownVal,
+                            decoration: const InputDecoration(
+                              labelText: 'Folder / Event (Optional)',
+                              prefixIcon: Icon(Icons.folder_outlined),
+                              border: OutlineInputBorder(),
+                            ),
+                            items: [
+                              const DropdownMenuItem(
+                                value: '',
+                                child: Text('No Folder'),
+                              ),
+                              ...folders.map(
+                                (f) => DropdownMenuItem(
+                                  value: f,
+                                  child: Text(f, overflow: TextOverflow.ellipsis),
+                                ),
+                              ),
+                            ],
+                            onChanged: (v) {
+                              _folderController.text = v ?? '';
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          icon: const Icon(Icons.create_new_folder_outlined),
+                          tooltip: 'New Folder',
+                          onPressed: () async {
+                            final c = TextEditingController();
+                            final name = await showDialog<String>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                title: const Text('New Folder'),
+                                content: TextField(
+                                  controller: c,
+                                  autofocus: true,
+                                  decoration: const InputDecoration(
+                                    hintText: 'e.g. 25/12/2026 Ahmedabad IIM Expo',
+                                    border: OutlineInputBorder(),
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.of(ctx).pop(),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  ElevatedButton(
+                                    onPressed: () =>
+                                        Navigator.of(ctx).pop(c.text.trim()),
+                                    child: const Text('Create'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (name != null && name.isNotEmpty) {
+                              await cp.addFolder(name);
+                              setState(() => _folderController.text = name);
+                            }
+                          },
+                        ),
+                      ],
+                    );
+                  },
                 ),
 
                 const SizedBox(height: 24),

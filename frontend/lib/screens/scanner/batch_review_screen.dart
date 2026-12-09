@@ -63,6 +63,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
   final List<BatchCardItem> _items = [];
   bool _isExtracting = true;
   bool _isSavingAll = false;
+  String _selectedFolder = '';
   int _processedCount = 0;
   String _currentProcessingText = 'Initializing OCR...';
   TextRecognizer? _textRecognizer;
@@ -874,7 +875,38 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
     }
 
     // 2. Bulk Save Contacts via Supabase
-    final savedCount = await contactProvider.createBatchContacts(contactsToSave);
+    final folderedContacts = _selectedFolder.trim().isEmpty
+        ? contactsToSave
+        : contactsToSave
+            .map(
+              (c) => ContactModel(
+                id: c.id,
+                businessCardId: c.businessCardId,
+                cardImageUrl: c.cardImageUrl,
+                backImageUrl: c.backImageUrl,
+                personName: c.personName,
+                companyName: c.companyName,
+                designation: c.designation,
+                phone: c.phone,
+                alternativePhone: c.alternativePhone,
+                email: c.email,
+                website: c.website,
+                address: c.address,
+                city: c.city,
+                state: c.state,
+                country: c.country,
+                gstNumber: c.gstNumber,
+                category: c.category,
+                folderName: _selectedFolder.trim(),
+                servicesOffered: c.servicesOffered,
+                notes: c.notes,
+                hasMultiplePersons: c.hasMultiplePersons,
+                detectedPersons: c.detectedPersons,
+                createdAt: c.createdAt,
+              ),
+            )
+            .toList();
+    final savedCount = await contactProvider.createBatchContacts(folderedContacts);
 
     if (!mounted) return;
 
@@ -1493,8 +1525,11 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
               ],
             ),
             child: SafeArea(
-              child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
+                  Row(
+                    children: [
                   Expanded(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -1552,10 +1587,39 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                   ),
                 ],
               ),
-            ),
+              const SizedBox(height: 8),
+              Consumer<ContactProvider>(
+                builder: (context, cp, _) {
+                  final folders = cp.allFolderNames;
+                  final currentVal =
+                      folders.contains(_selectedFolder) ? _selectedFolder : '';
+                  return DropdownButtonFormField<String>(
+                    value: currentVal,
+                    decoration: const InputDecoration(
+                      labelText: 'Save All to Folder (Optional)',
+                      prefixIcon: Icon(Icons.folder_outlined, size: 18),
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    items: [
+                      const DropdownMenuItem(value: '', child: Text('No Folder')),
+                      ...folders.map(
+                        (f) => DropdownMenuItem(
+                          value: f,
+                          child: Text(f, overflow: TextOverflow.ellipsis),
+                        ),
+                      ),
+                    ],
+                    onChanged: (v) => setState(() => _selectedFolder = v ?? ''),
+                  );
+                },
+              ),
+            ],
           ),
-        ],
+        ),
       ),
-    );
-  }
+    ],
+  ),
+);
+}
 }

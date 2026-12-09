@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/csv_export_helper.dart';
 import '../../core/utils/document_scanner_helper.dart';
@@ -21,6 +22,7 @@ class ContactListScreen extends StatefulWidget {
 class _ContactListScreenState extends State<ContactListScreen> {
   final _searchController = TextEditingController();
   bool _isExporting = false;
+  String _selectedFolder = 'All';
 
   @override
   void initState() {
@@ -28,6 +30,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = Provider.of<ContactProvider>(context, listen: false);
       _searchController.text = provider.searchQuery;
+      provider.loadFolders();
       provider.fetchContacts();
     });
   }
@@ -40,6 +43,41 @@ class _ContactListScreenState extends State<ContactListScreen> {
 
   void _onSearchChanged(String val) {
     Provider.of<ContactProvider>(context, listen: false).searchContacts(val);
+  }
+
+  Future<void> _showCreateFolderDialog() async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Create Folder'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'e.g. 25/12/2026 Ahmedabad IIM Expo',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+    if (name != null && name.isNotEmpty && mounted) {
+      await Provider.of<ContactProvider>(context, listen: false).addFolder(name);
+      setState(() => _selectedFolder = name);
+      if (mounted) {
+        Helpers.showSnackBar(context, 'Folder "$name" created!', isSuccess: true);
+      }
+    }
   }
 
   Future<void> _exportCsv() async {
@@ -75,6 +113,11 @@ class _ContactListScreenState extends State<ContactListScreen> {
       appBar: AppBar(
         title: const Text('Contacts Directory'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.create_new_folder_outlined, color: AppColors.textPrimary),
+            tooltip: 'Create Folder',
+            onPressed: _showCreateFolderDialog,
+          ),
           // Export CSV / Excel
           IconButton(
             icon: _isExporting
@@ -170,27 +213,175 @@ class _ContactListScreenState extends State<ContactListScreen> {
                         )
                       : Builder(
                           builder: (context) {
-                            final cardContacts = contactProvider.contacts
+                            final allCardContacts = contactProvider.contacts
                                 .where((c) =>
                                     (c.businessCardId ?? '').isNotEmpty ||
                                     (c.cardImageUrl ?? '').isNotEmpty)
                                 .toList();
-                            return ListView.builder(
+
+                            final folders = contactProvider.allFolderNames;
+
+                            if (_selectedFolder != 'All') {
+                              final folderContacts = allCardContacts
+                                  .where((c) => c.folderName.trim() == _selectedFolder)
+                                  .toList();
+                              return Column(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+                                    color: AppColors.surface,
+                                    child: Row(
+                                      children: [
+                                        IconButton(
+                                          icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                                          onPressed: () => setState(() => _selectedFolder = 'All'),
+                                        ),
+                                        const Icon(Icons.folder_open, color: AppColors.brandBlue, size: 20),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            '$_selectedFolder (${folderContacts.length})',
+                                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        if (folderContacts.isNotEmpty)
+                                          TextButton.icon(
+                                            onPressed: () {
+                                              final summary = folderContacts
+                                                  .map((c) =>
+                                                      '${c.personName}${c.companyName.isNotEmpty ? ' (${c.companyName})' : ''} - ${c.phone} ${c.email}')
+                                                  .join('\n');
+                                              Share.share('$_selectedFolder\n\n$summary');
+                                            },
+                                            icon: const Icon(Icons.share_outlined, size: 16),
+                                            label: const Text('Share'),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: folderContacts.isEmpty
+                                        ? const Center(
+                                            child: Text(
+                                              'No cards in this folder yet.',
+                                              style: TextStyle(color: AppColors.textSecondary),
+                                            ),
+                                          )
+                                        : ListView.builder(
+                                            padding: const EdgeInsets.all(16),
+                                            itemCount: folderContacts.length,
+                                            itemBuilder: (ctx, index) {
+                                              final ContactModel contact = folderContacts[index];
+                                              return ContactCard(
+                                                contact: contact,
+                                                onTap: () {
+                                                  Navigator.of(context).push(
+                                                    MaterialPageRoute(
+                                                      builder: (_) => ContactDetailsScreen(contact: contact),
+                                                    ),
+                                                  );
+                                                },
+                                              );
+                                            },
+                                          ),
+                                  ),
+                                ],
+                              );
+                            }
+
+                            final unfolderedContacts = allCardContacts
+                                .where((c) => c.folderName.trim().isEmpty)
+                                .toList();
+
+                            return ListView(
                               padding: const EdgeInsets.all(16),
-                              itemCount: cardContacts.length,
-                              itemBuilder: (ctx, index) {
-                                final ContactModel contact = cardContacts[index];
-                                return ContactCard(
-                                  contact: contact,
-                                  onTap: () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) => ContactDetailsScreen(contact: contact),
-                                      ),
-                                    );
-                                  },
-                                );
-                              },
+                              children: [
+                                if (folders.isNotEmpty) ...[
+                                  const Text(
+                                    'Folders',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  GridView.builder(
+                                    shrinkWrap: true,
+                                    physics: const NeverScrollableScrollPhysics(),
+                                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: 2,
+                                      mainAxisSpacing: 10,
+                                      crossAxisSpacing: 10,
+                                      childAspectRatio: 2.3,
+                                    ),
+                                    itemCount: folders.length,
+                                    itemBuilder: (_, idx) {
+                                      final f = folders[idx];
+                                      final count = allCardContacts
+                                          .where((c) => c.folderName.trim() == f)
+                                          .length;
+                                      return InkWell(
+                                        onTap: () => setState(() => _selectedFolder = f),
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.surface,
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(color: AppColors.border),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              const Icon(Icons.folder_rounded,
+                                                  color: AppColors.warning, size: 28),
+                                              const SizedBox(width: 10),
+                                              Expanded(
+                                                child: Column(
+                                                  mainAxisAlignment: MainAxisAlignment.center,
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      f,
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        fontWeight: FontWeight.w700,
+                                                        fontSize: 13.5,
+                                                      ),
+                                                    ),
+                                                    Text(
+                                                      '$count card(s)',
+                                                      style: const TextStyle(
+                                                        fontSize: 11.5,
+                                                        color: AppColors.textSecondary,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                  const SizedBox(height: 18),
+                                ],
+                                ...unfolderedContacts.map(
+                                  (contact) => ContactCard(
+                                    contact: contact,
+                                    onTap: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => ContactDetailsScreen(contact: contact),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
                             );
                           },
                         ),

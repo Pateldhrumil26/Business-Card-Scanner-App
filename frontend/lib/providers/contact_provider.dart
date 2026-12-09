@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/config/supabase_config.dart';
 import '../core/utils/vcf_helper.dart';
@@ -9,6 +10,7 @@ class ContactProvider with ChangeNotifier {
 
   List<ContactModel> _contacts = [];
   List<String> _companies = [];
+  List<String> _savedFolders = [];
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -21,6 +23,33 @@ class ContactProvider with ChangeNotifier {
 
   List<ContactModel> get contacts => _contacts;
   List<String> get companies => _companies;
+  List<String> get allFolderNames {
+    final set = <String>{
+      ..._savedFolders,
+      ..._contacts.map((c) => c.folderName.trim()).where((f) => f.isNotEmpty),
+    };
+    return set.toList();
+  }
+
+  Future<void> loadFolders() async {
+    final prefs = await SharedPreferences.getInstance();
+    _savedFolders = prefs.getStringList('contact_folders') ?? [];
+    notifyListeners();
+  }
+
+  Future<void> addFolder(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final list = prefs.getStringList('contact_folders') ?? [];
+    if (!list.contains(trimmed)) {
+      list.insert(0, trimmed);
+      await prefs.setStringList('contact_folders', list);
+    }
+    _savedFolders = list;
+    notifyListeners();
+  }
+
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   String get searchQuery => _searchQuery;

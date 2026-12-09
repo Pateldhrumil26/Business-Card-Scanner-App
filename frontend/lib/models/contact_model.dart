@@ -48,6 +48,7 @@ class ContactModel {
   final String country;
   final String gstNumber;
   final String category;
+  final String folderName;
   final String servicesOffered;
   final String notes;
   final bool hasMultiplePersons;
@@ -72,6 +73,7 @@ class ContactModel {
     this.country = 'India',
     this.gstNumber = '',
     this.category = 'Business',
+    this.folderName = '',
     this.servicesOffered = '',
     this.notes = '',
     this.hasMultiplePersons = false,
@@ -124,6 +126,7 @@ class ContactModel {
       country: json['country'] ?? 'India',
       gstNumber: json['gstNumber'] ?? json['gst_number'] ?? '',
       category: json['category'] ?? 'Business',
+      folderName: (json['folderName'] ?? json['folder_name'] ?? '').toString(),
       servicesOffered: json['servicesOffered'] ?? json['services_offered'] ?? '',
       notes: json['notes'] ?? '',
       hasMultiplePersons: json['hasMultiplePersons'] == true || persons.length >= 2,
@@ -149,6 +152,7 @@ class ContactModel {
       'country': country,
       'gst_number': gstNumber,
       'category': category,
+      if (folderName.trim().isNotEmpty) 'folder_name': folderName.trim(),
       'services_offered': servicesOffered,
       'notes': notes,
       if (businessCardId != null && businessCardId!.isNotEmpty) 'business_card_id': businessCardId,
