@@ -1,47 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../widgets/custom_toast.dart';
 import '../constants/app_colors.dart';
 
 class Helpers {
-  // Show clean snackbar
+  // Show premium floating toast (with SnackBar fallback if no Overlay exists)
   static void showSnackBar(
     BuildContext context,
     String message, {
     bool isError = false,
     bool isSuccess = false,
+    bool isWarning = false,
   }) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-
-    Color bgColor = AppColors.primary;
-    IconData icon = Icons.info_outline;
-
-    if (isError) {
-      bgColor = AppColors.error;
-      icon = Icons.error_outline;
-    } else if (isSuccess) {
-      bgColor = AppColors.success;
-      icon = Icons.check_circle_outline;
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay != null) {
+      final ToastType type = isError
+          ? ToastType.error
+          : isWarning
+              ? ToastType.warning
+              : isSuccess
+                  ? ToastType.success
+                  : ToastType.info;
+      CustomToast.show(context, message, type: type);
+      return;
     }
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    final Color bgColor = isError
+        ? AppColors.error
+        : isSuccess
+            ? AppColors.success
+            : AppColors.primaryDark;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(
-          children: [
-            Icon(icon, color: Colors.white, size: 20),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500),
-              ),
-            ),
-          ],
+        content: Text(
+          message,
+          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
         ),
         backgroundColor: bgColor,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         margin: const EdgeInsets.all(16),
-        duration: const Duration(seconds: 4),
+        duration: const Duration(milliseconds: 2600),
       ),
     );
   }
@@ -61,6 +62,23 @@ class Helpers {
     } catch (e) {
       if (context.mounted) {
         showSnackBar(context, 'Failed to launch call: $e', isError: true);
+      }
+    }
+  }
+
+  // Open WhatsApp Chat
+  static Future<void> launchWhatsApp(BuildContext context, String phone) async {
+    final digits = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+    if (digits.isEmpty) {
+      showSnackBar(context, 'No phone number available for WhatsApp', isWarning: true);
+      return;
+    }
+    final Uri url = Uri.parse('https://wa.me/$digits');
+    try {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      if (context.mounted) {
+        showSnackBar(context, 'Cannot open WhatsApp: $e', isError: true);
       }
     }
   }

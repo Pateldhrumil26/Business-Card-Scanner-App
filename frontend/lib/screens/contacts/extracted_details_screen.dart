@@ -97,7 +97,10 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
     _emailController = TextEditingController(text: c.email);
     _websiteController = TextEditingController(text: c.website);
     _addressController = TextEditingController(text: c.address);
-    _folderController = TextEditingController(text: c.folderName);
+    final activeFolder = Provider.of<ContactProvider>(context, listen: false).activeFolder;
+    _folderController = TextEditingController(
+      text: c.folderName.isNotEmpty ? c.folderName : activeFolder,
+    );
   }
 
   @override

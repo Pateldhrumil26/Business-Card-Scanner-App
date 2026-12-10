@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
+import 'pressable_scale.dart';
 
 class StatCard extends StatelessWidget {
   final String title;
   final String value;
   final IconData icon;
   final Color iconColor;
+  final Color? iconBgColor;
   final VoidCallback? onTap;
 
   const StatCard({
@@ -13,45 +15,51 @@ class StatCard extends StatelessWidget {
     required this.title,
     required this.value,
     required this.icon,
-    this.iconColor = AppColors.accent,
+    this.iconColor = AppColors.brandBlue,
+    this.iconBgColor,
     this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final bg = iconBgColor ?? iconColor.withValues(alpha: 0.10);
     return Expanded(
-      child: InkWell(
+      child: PressableScale(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        pressedScale: 0.97,
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.border),
+            boxShadow: AppColors.cardShadow,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                width: 30,
+                height: 30,
                 decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
+                  color: bg,
+                  borderRadius: BorderRadius.circular(9),
                 ),
-                child: Icon(icon, color: iconColor, size: 20),
+                alignment: Alignment.center,
+                child: Icon(icon, color: iconColor, size: 16),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Text(
                 value,
                 style: const TextStyle(
-                  fontSize: 22,
+                  fontSize: 19,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary,
-                  letterSpacing: -0.5,
+                  height: 1.1,
+                  letterSpacing: -0.4,
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
@@ -59,7 +67,7 @@ class StatCard extends StatelessWidget {
                   title,
                   maxLines: 1,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary,
                   ),

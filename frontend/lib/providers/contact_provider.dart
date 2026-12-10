@@ -11,6 +11,7 @@ class ContactProvider with ChangeNotifier {
   List<ContactModel> _contacts = [];
   List<String> _companies = [];
   List<String> _savedFolders = [];
+  String _activeFolder = '';
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -31,9 +32,21 @@ class ContactProvider with ChangeNotifier {
     return set.toList();
   }
 
+  String get activeFolder => _activeFolder;
+
+  void setActiveFolder(String folder) {
+    _activeFolder = folder.trim();
+  }
+
   Future<void> loadFolders() async {
     final prefs = await SharedPreferences.getInstance();
-    _savedFolders = prefs.getStringList('contact_folders') ?? [];
+    final localList = prefs.getStringList('contact_folders') ?? [];
+    final metaRaw = _supabase.auth.currentUser?.userMetadata?['saved_folders'];
+    final cloudList = metaRaw is List
+        ? metaRaw.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
+        : <String>[];
+    _savedFolders = <String>{...cloudList, ...localList}.toList();
+    await prefs.setStringList('contact_folders', _savedFolders);
     notifyListeners();
   }
 
@@ -41,13 +54,30 @@ class ContactProvider with ChangeNotifier {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
-    final list = prefs.getStringList('contact_folders') ?? [];
-    if (!list.contains(trimmed)) {
-      list.insert(0, trimmed);
-      await prefs.setStringList('contact_folders', list);
-    }
+    final list = <String>{trimmed, ..._savedFolders}.toList();
+    await prefs.setStringList('contact_folders', list);
     _savedFolders = list;
     notifyListeners();
+    try {
+      await _supabase.auth.updateUser(
+        UserAttributes(data: {'saved_folders': list}),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> deleteFolder(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final list = _savedFolders.where((f) => f != trimmed).toList();
+    await prefs.setStringList('contact_folders', list);
+    _savedFolders = list;
+    notifyListeners();
+    try {
+      await _supabase.auth.updateUser(
+        UserAttributes(data: {'saved_folders': list}),
+      );
+    } catch (_) {}
   }
 
   bool get isLoading => _isLoading;

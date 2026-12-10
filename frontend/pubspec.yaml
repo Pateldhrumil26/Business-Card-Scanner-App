@@ -43,6 +43,7 @@ dependencies:
 
   # UI Enhancements
   flutter_spinkit: ^5.2.1
+  lucide_icons_flutter: ^4.0.5
 
 dev_dependencies:
   flutter_test:

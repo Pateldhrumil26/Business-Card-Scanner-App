@@ -1,6 +1,8 @@
 
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -27,8 +29,6 @@ class ContactDetailsScreen extends StatefulWidget {
 
 class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
   late ContactModel _contact;
-  bool _isLoadingFresh = false;
-  String _rawOcrText = '';
   DateTime? _scanDate;
 
   @override
@@ -41,7 +41,6 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
 
   Future<void> _fetchFreshContactDetails() async {
     if (_contact.id.isEmpty) return;
-    setState(() => _isLoadingFresh = true);
     try {
       final row = await SupabaseConfig.client
           .from('contacts')
@@ -51,22 +50,17 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
 
       if (row != null && mounted) {
         final cardMap = row['business_cards'];
-        String ocr = '';
         DateTime? scannedAt;
         if (cardMap is Map) {
-          ocr = (cardMap['extracted_text'] ?? '').toString();
           scannedAt = DateTime.tryParse((cardMap['created_at'] ?? '').toString());
         }
         setState(() {
           _contact = ContactModel.fromJson(Map<String, dynamic>.from(row));
-          _rawOcrText = ocr;
           _scanDate = scannedAt ?? _contact.createdAt;
         });
       }
     } catch (e) {
       debugPrint('[Fetch Fresh Contact Soft Failure]: $e');
-    } finally {
-      if (mounted) setState(() => _isLoadingFresh = false);
     }
   }
 
@@ -108,25 +102,17 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
   }
 
   Future<void> _handleShareVcf(BuildContext context) async {
-    final contactProvider = Provider.of<ContactProvider>(context, listen: false);
-    final vcfData = await contactProvider.getVcfString(_contact.id);
-
-    if (vcfData != null) {
-      await Share.share(
-        vcfData,
-        subject: '${_contact.personName} Contact Card',
-      );
-    } else {
-      final text = '''
-Contact: ${_contact.personName}
-Company: ${_contact.companyName}
-Title: ${_contact.designation}
-Phone: ${_contact.phone}
-Email: ${_contact.email}
-Web: ${_contact.website}
-''';
-      await Share.share(text, subject: _contact.personName);
-    }
+    final lines = <String>[
+      if (_contact.personName.trim().isNotEmpty) 'Name: ${_contact.personName.trim()}',
+      if (_contact.designation.trim().isNotEmpty) 'Title: ${_contact.designation.trim()}',
+      if (_contact.companyName.trim().isNotEmpty) 'Company: ${_contact.companyName.trim()}',
+      if (_contact.phone.trim().isNotEmpty) 'Phone: ${_contact.phone.trim()}',
+      if (_contact.email.trim().isNotEmpty) 'Email: ${_contact.email.trim()}',
+      if (_contact.website.trim().isNotEmpty) 'Website: ${_contact.website.trim()}',
+      if (_contact.address.trim().isNotEmpty) 'Address: ${_contact.address.trim()}',
+    ];
+    final text = lines.join('\n');
+    await Share.share(text, subject: '${_contact.personName} Contact Card');
   }
 
   Future<void> _pickAndUploadCardPhoto(BuildContext context) async {
@@ -357,13 +343,24 @@ Web: ${_contact.website}
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        leading: Center(
+          child: Material(
+            color: AppColors.surfaceVariant,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              onTap: () => Navigator.of(context).pop(),
+              borderRadius: BorderRadius.circular(12),
+              child: const SizedBox(
+                width: 34,
+                height: 34,
+                child: Icon(LucideIcons.arrowLeft, size: 17, color: AppColors.textPrimary),
+              ),
+            ),
+          ),
+        ),
         title: const Text('Contact Details'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.share_outlined),
-            tooltip: 'Share Contact',
-            onPressed: () => _handleShareVcf(context),
-          ),
+          // Top-right copy button moved to action row below card images
           PopupMenuButton<String>(
             onSelected: (val) async {
               if (val == 'edit') {
@@ -424,11 +421,12 @@ Web: ${_contact.website}
               // 1. Card Images (matching Admin Scanned Card Details)
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppColors.border),
+                  boxShadow: AppColors.cardShadow,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -507,37 +505,58 @@ Web: ${_contact.website}
                       ),
                     ],
                     const SizedBox(height: 14),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (_contact.phone.isNotEmpty)
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (_contact.phone.isNotEmpty)
+                            _buildActionButton(
+                              icon: LucideIcons.phone,
+                              label: 'Call',
+                              color: AppColors.brandBlue,
+                              onTap: () => Helpers.launchCall(context, _contact.phone),
+                            ),
+                          if (_contact.email.isNotEmpty)
+                            _buildActionButton(
+                              icon: LucideIcons.mail,
+                              label: 'Email',
+                              color: AppColors.purple,
+                              onTap: () => Helpers.launchEmail(context, _contact.email),
+                            ),
+                          if (_contact.website.isNotEmpty)
+                            _buildActionButton(
+                              icon: LucideIcons.globe,
+                              label: 'Website',
+                              color: AppColors.green,
+                              onTap: () => Helpers.launchWeb(context, _contact.website),
+                            ),
                           _buildActionButton(
-                            icon: Icons.phone,
-                            label: 'Call',
-                            color: AppColors.success,
-                            onTap: () => Helpers.launchCall(context, _contact.phone),
+                            icon: LucideIcons.share2,
+                            label: 'Share',
+                            color: AppColors.amber,
+                            onTap: () => _handleShareVcf(context),
                           ),
-                        if (_contact.email.isNotEmpty)
                           _buildActionButton(
-                            icon: Icons.email,
-                            label: 'Email',
-                            color: AppColors.accent,
-                            onTap: () => Helpers.launchEmail(context, _contact.email),
+                            icon: LucideIcons.copy,
+                            label: 'Copy',
+                            color: const Color(0xFF374151),
+                            onTap: () {
+                              final lines = <String>[
+                                if (_contact.personName.trim().isNotEmpty) 'Name: ${_contact.personName.trim()}',
+                                if (_contact.designation.trim().isNotEmpty) 'Title: ${_contact.designation.trim()}',
+                                if (_contact.companyName.trim().isNotEmpty) 'Company: ${_contact.companyName.trim()}',
+                                if (_contact.phone.trim().isNotEmpty) 'Phone: ${_contact.phone.trim()}',
+                                if (_contact.email.trim().isNotEmpty) 'Email: ${_contact.email.trim()}',
+                                if (_contact.website.trim().isNotEmpty) 'Website: ${_contact.website.trim()}',
+                                if (_contact.address.trim().isNotEmpty) 'Address: ${_contact.address.trim()}',
+                              ];
+                              Clipboard.setData(ClipboardData(text: lines.join('\n')));
+                              Helpers.showSnackBar(context, 'Contact details copied to clipboard', isSuccess: true);
+                            },
                           ),
-                        if (_contact.website.isNotEmpty)
-                          _buildActionButton(
-                            icon: Icons.language,
-                            label: 'Website',
-                            color: AppColors.info,
-                            onTap: () => Helpers.launchWeb(context, _contact.website),
-                          ),
-                        _buildActionButton(
-                          icon: Icons.share,
-                          label: 'Share',
-                          color: AppColors.primary,
-                          onTap: () => _handleShareVcf(context),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -553,11 +572,12 @@ Web: ${_contact.website}
                       : 'N/A';
                   return Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: AppColors.border),
+                      boxShadow: AppColors.cardShadow,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -586,11 +606,12 @@ Web: ${_contact.website}
               // 3. Extracted Contact Details (matching Admin Scanned Card Details)
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppColors.border),
+                  boxShadow: AppColors.cardShadow,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -644,6 +665,61 @@ Web: ${_contact.website}
                     _adminStyleInfoRow('Notes', _contact.notes),
                   ],
                 ),
+              ),
+              const SizedBox(height: 16),
+
+              // 4. Bottom Actions: Edit Contact & Delete Contact
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final updated = await Navigator.of(context).push<ContactModel>(
+                          MaterialPageRoute(
+                            builder: (_) => EditContactScreen(contact: _contact),
+                          ),
+                        );
+                        if (updated != null && mounted) {
+                          setState(() => _contact = updated);
+                        }
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.brandBlue,
+                        side: const BorderSide(color: AppColors.brandBlue),
+                        backgroundColor: AppColors.surface,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Icon(LucideIcons.pencil, size: 16),
+                      label: const Text(
+                        'Edit Contact',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _handleDelete(context),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        side: const BorderSide(color: AppColors.dangerBorder),
+                        backgroundColor: AppColors.surface,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Icon(LucideIcons.trash2, size: 16),
+                      label: const Text(
+                        'Delete Contact',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -779,32 +855,31 @@ Web: ${_contact.website}
     required VoidCallback onTap,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Material(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 68),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: color, size: 18),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
                 ),
-                child: Icon(icon, color: color, size: 20),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: color,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

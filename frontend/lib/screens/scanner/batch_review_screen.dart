@@ -927,7 +927,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
       // Return to main app (Contacts tab)
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
-          builder: (_) => const MainNavigationScreen(initialIndex: 3), // Contacts list tab
+          builder: (_) => const MainNavigationScreen(initialIndex: 1), // Contacts list tab
         ),
         (route) => false,
       );

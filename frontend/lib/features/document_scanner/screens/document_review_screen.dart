@@ -1,11 +1,10 @@
-import 'dart:convert';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:pdf/pdf.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:printing/printing.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/helpers.dart';
+import '../../../widgets/pressable_scale.dart';
 import '../models/ai_document_result.dart';
 import '../services/document_pdf_service.dart';
 import '../services/document_storage_service.dart';
@@ -32,14 +31,14 @@ class _DocumentReviewScreenState extends State<DocumentReviewScreen> {
   AiDocumentResult? _aiResult;
   bool _isAnalyzing = false;
   bool _isSaving = false;
-  bool _searchablePdf = true;
-  PdfPageFormat _pdfFormat = PdfPageFormat.a4;
 
   @override
   void initState() {
     super.initState();
     _pages = List<Uint8List>.from(widget.pageImages);
-    final combinedText = widget.pageTexts.where((t) => t.isNotEmpty).join('\n\n--- Page Break ---\n\n');
+    final combinedText = widget.pageTexts
+        .where((t) => t.isNotEmpty)
+        .join('\n\n--- Page Break ---\n\n');
     _titleController = TextEditingController(text: 'Scanned Document');
     _ocrController = TextEditingController(text: combinedText);
     _runAiAnalysis();
@@ -122,7 +121,11 @@ class _DocumentReviewScreenState extends State<DocumentReviewScreen> {
         pdfBytes: pdfBytes,
       );
       if (!mounted) return;
-      Helpers.showSnackBar(context, 'Document & PDF saved to cloud!', isSuccess: true);
+      Helpers.showSnackBar(
+        context,
+        'Saved "${_titleController.text.trim()}" to Document Library!',
+        isSuccess: true,
+      );
       Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
@@ -140,41 +143,191 @@ class _DocumentReviewScreenState extends State<DocumentReviewScreen> {
   @override
   Widget build(BuildContext context) {
     final invoice = _aiResult?.invoice;
+    final badgeText = _isAnalyzing
+        ? 'Analyzing...'
+        : _aiResult != null
+            ? '${_aiResult!.displayCategory} • ${(_aiResult!.confidence * 100).toStringAsFixed(0)}% AI'
+            : 'OCR Ready';
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('AI Document Review'),
+        automaticallyImplyLeading: false,
+        backgroundColor: AppColors.surface,
+        toolbarHeight: 64,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: AppColors.border),
+        ),
+        title: Row(
+          children: [
+            Material(
+              color: AppColors.surfaceVariant,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                onTap: () => Navigator.of(context).pop(),
+                borderRadius: BorderRadius.circular(12),
+                child: const SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: Icon(
+                    LucideIcons.arrowLeft,
+                    size: 17,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'AI Document Review',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    'Verify OCR before saving PDF',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w400,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.auto_awesome_outlined),
-            tooltip: 'Retry AI Analysis',
-            onPressed: _isAnalyzing ? null : _runAiAnalysis,
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(
+              child: GestureDetector(
+                onTap: _isAnalyzing ? null : _runAiAnalysis,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: AppColors.greenTint,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    badgeText,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.green,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Page Thumbnails
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // AI Enhancement Notification Banner
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.blueTint.withValues(alpha: 0.75),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: const Color(0xFFBFDBFE),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: AppColors.brandBlue,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    alignment: Alignment.center,
+                    child: _isAnalyzing
+                        ? const SizedBox(
+                            width: 15,
+                            height: 15,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(
+                            LucideIcons.sparkles,
+                            color: Colors.white,
+                            size: 16,
+                          ),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _isAnalyzing
+                              ? 'Analyzing with Gemini AI...'
+                              : 'Handwriting & Layout Enhanced',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          _aiResult != null && _aiResult!.summary.isNotEmpty
+                              ? _aiResult!.summary
+                              : 'AI straightened page edges and converted notes into clean computer-typed A4 format.',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: AppColors.textSecondary,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // Scanned Page Thumbnails
+            if (_pages.isNotEmpty) ...[
               SizedBox(
-                height: 110,
+                height: 96,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: _pages.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
                   itemBuilder: (_, idx) => Stack(
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: Image.memory(
-                          _pages[idx],
-                          width: 82,
-                          height: 110,
-                          fit: BoxFit.cover,
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(11),
+                          child: Image.memory(
+                            _pages[idx],
+                            width: 72,
+                            height: 96,
+                            fit: BoxFit.cover,
+                          ),
                         ),
                       ),
                       if (_pages.length > 1)
@@ -189,7 +342,11 @@ class _DocumentReviewScreenState extends State<DocumentReviewScreen> {
                                 color: Colors.black54,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.close, color: Colors.white, size: 14),
+                              child: const Icon(
+                                LucideIcons.x,
+                                color: Colors.white,
+                                size: 12,
+                              ),
                             ),
                           ),
                         ),
@@ -197,156 +354,214 @@ class _DocumentReviewScreenState extends State<DocumentReviewScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
+            ],
 
-              if (_isAnalyzing)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                        SizedBox(width: 12),
-                        Text('Analyzing document with Gemini AI...'),
-                      ],
-                    ),
-                  ),
-                ),
-
-              // Title & AI Classification
+            // Invoice Structured View (when invoice fields are extracted)
+            if (invoice != null &&
+                (invoice['invoiceNumber'] != null ||
+                    invoice['invoiceDate'] != null ||
+                    (invoice['totals'] is Map &&
+                        invoice['totals']['grandTotal'] != null))) ...[
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(15),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppColors.border),
+                  boxShadow: AppColors.cardShadow,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (_aiResult != null) ...[
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          Chip(
-                            label: Text(_aiResult!.displayCategory),
-                            backgroundColor: AppColors.brandBlue.withValues(alpha: 0.1),
-                          ),
-                          Chip(
-                            label: Text('Confidence: ${(_aiResult!.confidence * 100).toStringAsFixed(0)}%'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    TextField(
-                      controller: _titleController,
-                      decoration: const InputDecoration(
-                        labelText: 'Document Title',
-                        border: OutlineInputBorder(),
+                    const Text(
+                      'EXTRACTED INVOICE DETAILS',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.7,
+                        color: AppColors.textMuted,
                       ),
                     ),
-                    if (_aiResult != null && _aiResult!.summary.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      const Text('AI Summary', style: TextStyle(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text(_aiResult!.summary, style: const TextStyle(color: AppColors.textSecondary)),
-                    ],
+                    const SizedBox(height: 8),
+                    if (invoice['invoiceNumber'] != null)
+                      Text(
+                        'Invoice #: ${invoice['invoiceNumber']}',
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                      ),
+                    if (invoice['invoiceDate'] != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text(
+                          'Date: ${invoice['invoiceDate']}',
+                          style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+                        ),
+                      ),
+                    if (invoice['totals'] is Map &&
+                        invoice['totals']['grandTotal'] != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Grand Total: ${invoice['totals']['grandTotal']}',
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.brandBlue,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
               const SizedBox(height: 14),
+            ],
 
-              // Invoice Structured View (only when invoice has actual values)
-              if (invoice != null &&
-                  (invoice['invoiceNumber'] != null ||
-                      invoice['invoiceDate'] != null ||
-                      (invoice['totals'] is Map && invoice['totals']['grandTotal'] != null))) ...[
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Extracted Invoice Details',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 8),
-                      if (invoice['invoiceNumber'] != null)
-                        Text('Invoice #: ${invoice['invoiceNumber']}'),
-                      if (invoice['invoiceDate'] != null)
-                        Text('Date: ${invoice['invoiceDate']}'),
-                      if (invoice['totals'] is Map && invoice['totals']['grandTotal'] != null)
-                        Text(
-                          'Grand Total: ${invoice['totals']['grandTotal']}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-              ],
-
-              // Computer-Typed Document Preview
-              if (_ocrController.text.trim().isNotEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            // White A4 Paper Preview Card
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.border),
+                boxShadow: AppColors.cardShadow,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
-                        'Computer-Typed Document',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                        'A4 WHITE PAPER PREVIEW',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.7,
+                          color: AppColors.textMuted,
+                        ),
                       ),
-                      const SizedBox(height: 8),
-                      SelectableText(
-                        _ocrController.text.trim(),
+                      Text(
+                        '${_pages.isEmpty ? 1 : _pages.length} ${_pages.length == 1 ? 'Page' : 'Pages'} • Portrait',
                         style: const TextStyle(
-                          fontSize: 13.5,
-                          height: 1.5,
-                          color: AppColors.textPrimary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.brandBlue,
                         ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 14),
-              ],
-
-              // PDF Options
-              SwitchListTile(
-                title: const Text('Searchable PDF (Embed OCR Text Layer)'),
-                value: _searchablePdf,
-                onChanged: (v) => setState(() => _searchablePdf = v),
-              ),
-              const SizedBox(height: 12),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _previewAndSharePdf,
-                      icon: const Icon(Icons.picture_as_pdf_outlined),
-                      label: const Text('Export PDF'),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _titleController,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'Document Title',
+                      prefixIcon: const Icon(LucideIcons.pencil, size: 15),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _isSaving ? null : _saveToSupabase,
-                      icon: const Icon(Icons.cloud_upload_outlined),
-                      label: Text(_isSaving ? 'Saving...' : 'Save Document'),
+                  const SizedBox(height: 12),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    padding: const EdgeInsets.all(12),
+                    child: TextField(
+                      controller: _ocrController,
+                      maxLines: null,
+                      minLines: 6,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        height: 1.55,
+                        color: AppColors.textPrimary,
+                      ),
+                      decoration: const InputDecoration(
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
+                        hintText: 'Extracted A4 text appears here...',
+                      ),
                     ),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
+        ),
+      ),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: SafeArea(
+          top: false,
+          child: Row(
+            children: [
+              Expanded(
+                flex: 10,
+                child: PressableScale(
+                  onTap: _previewAndSharePdf,
+                  child: Container(
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(LucideIcons.download, size: 15, color: AppColors.textPrimary),
+                        SizedBox(width: 6),
+                        Text(
+                          'Export A4 PDF',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 13,
+                child: PressableScale(
+                  onTap: _isSaving ? null : _saveToSupabase,
+                  child: Container(
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.brandBlue,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: AppColors.cardShadow,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      _isSaving ? 'Saving...' : 'Save to Docs',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),

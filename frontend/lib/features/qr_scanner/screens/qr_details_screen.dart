@@ -140,7 +140,7 @@ class _QrDetailsScreenState extends State<QrDetailsScreen> {
 
       final saved = await contactProvider.createContact(contact);
       if (!mounted) return;
-      if (saved != null) {
+      if (saved) {
         Helpers.showSnackBar(context, 'Contact saved to CRM!', isSuccess: true);
       } else {
         Helpers.showSnackBar(

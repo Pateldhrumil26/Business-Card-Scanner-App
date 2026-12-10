@@ -16,17 +16,6 @@ class _DocumentLibraryScreenState extends State<DocumentLibraryScreen> {
   final _searchController = TextEditingController();
   bool _isGrid = false;
 
-  static const _categories = [
-    'All Documents',
-    'Invoices',
-    'Receipts',
-    'Letters',
-    'Agreements',
-    'Certificates',
-    'Notes',
-    'Other Documents',
-  ];
-
   @override
   void initState() {
     super.initState();

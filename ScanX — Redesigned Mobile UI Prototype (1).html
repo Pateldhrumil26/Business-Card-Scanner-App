@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScanX — Modern SaaS Mobile UI Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at top left, #e2e8f0, #cbd5e1);
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    /* Realistic iPhone Frame */
+    .phone-shell {
+      width: 100%;
+      max-width: 396px;
+      height: 824px;
+      max-height: 94vh;
+      background: #F4F6FA;
+      border-radius: 44px;
+      border: 10px solid #0F172A;
+      box-shadow:
+        0 30px 70px -15px rgba(15, 23, 42, 0.35),
+        0 0 0 2px #334155,
+        inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Custom Scrollbar inside Phone */
+    .scroll-area::-webkit-scrollbar {
+      width: 4px;
+    }
+    .scroll-area::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .scroll-area::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+
+    /* Smooth Screen Fade & Slide */
+    @keyframes screenEnter {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-screen {
+      animation: screenEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Bottom Sheet Slide Up */
+    @keyframes sheetUp {
+      from {
+        transform: translateY(100%);
+      }
+      to {
+        transform: translateY(0);
+      }
+    }
+    .animate-sheet {
+      animation: sheetUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Toast Slide Down */
+    @keyframes toastDrop {
+      0% { opacity: 0; transform: translate(-50%, -14px) scale(0.96); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .animate-toast {
+      animation: toastDrop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Cobalt Hero Gradient */
+    .hero-gradient {
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 55%, #3B82F6 100%);
+    }
+
+    /* Center Elevated Scan FAB */
+    .scan-fab-glow {
+      background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+      box-shadow: 0 8px 20px -2px rgba(37, 99, 235, 0.48), 0 0 0 4px #FFFFFF;
+    }
+    .scan-fab-glow:active {
+      transform: scale(0.94);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile App Viewport Frame -->
+  <div class="phone-shell" id="phoneShell">
+
+    <!-- iOS-Style Status Bar & Dynamic Island -->
+    <div class="bg-white px-6 pt-2.5 pb-1.5 flex items-center justify-between text-[11px] font-semibold text-slate-900 select-none z-20 shrink-0">
+      <span>9:41</span>
+      <div class="w-24 h-5 bg-slate-950 rounded-full flex items-center justify-end px-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400/80"></span>
+      </div>
+      <div class="flex items-center gap-1.5 text-slate-800">
+        <!-- Signal Bars -->
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="2" y="14" width="3" height="6" rx="1"/>
+          <rect x="7" y="11" width="3" height="9" rx="1"/>
+          <rect x="12" y="7" width="3" height="13" rx="1"/>
+          <rect x="17" y="3" width="3" height="17" rx="1"/>
+        </svg>
+        <!-- Wi-Fi -->
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>
+        </svg>
+        <!-- Battery -->
+        <div class="w-5 h-2.5 border border-slate-800 rounded-[3px] p-[1.5px] flex items-center">
+          <div class="w-full h-full bg-slate-900 rounded-[1px]"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Non-Intrusive Toast Notification Container -->
+    <div id="toastContainer" class="absolute top-12 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[90%] max-w-[340px]"></div>
+
+    <!-- Dynamic Top App Header -->
+    <header id="appHeader" class="bg-white border-b border-gray-200/80 px-4 py-3 flex items-center justify-between shrink-0 z-10"></header>
+
+    <!-- Scrollable Main Content Viewport -->
+    <main id="appContent" class="flex-1 overflow-y-auto scroll-area px-4 py-4 space-y-4"></main>
+
+    <!-- Sticky Action Footer (used in Document Viewer / AI Review sub-screens) -->
+    <div id="stickyFooter" class="hidden bg-white border-t border-gray-200 px-4 py-3 shrink-0 z-20"></div>
+
+    <!-- Unified 5-Tab Bottom Navigation Bar -->
+    <nav id="bottomNav" class="bg-white border-t border-gray-200 px-2 pt-1.5 pb-4 grid grid-cols-5 items-end shrink-0 z-20 relative">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center justify-center gap-1 py-1 text-blue-600 font-semibold transition-colors">
+        <span class="nav-icon"></span>
+        <span class="text-[10.5px] leading-none">Home</span>
+      </button>
+
+      <button onclick="switchTab('contacts')" data-tab="contacts" class="nav-btn flex flex-col items-center justify-center gap-1 py-1 text-gray-500 hover:text-gray-800 font-medium transition-colors">
+        <span class="nav-icon"></span>
+        <span class="text-[10.5px] leading-none">Contacts</span>
+      </button>
+
+      <!-- Elevated Center Scan FAB -->
+      <div class="flex flex-col items-center justify-center -mt-6">
+        <button onclick="openScanSheet()" aria-label="Open Scan Modes" class="scan-fab-glow w-14 h-14 rounded-full text-white flex items-center justify-center transition-transform cursor-pointer">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/>
+          </svg>
+        </button>
+        <span class="text-[10.5px] font-semibold text-blue-600 mt-1 leading-none">Scan</span>
+      </div>
+
+      <button onclick="switchTab('docsQr')" data-tab="docsQr" class="nav-btn flex flex-col items-center justify-center gap-1 py-1 text-gray-500 hover:text-gray-800 font-medium transition-colors">
+        <span class="nav-icon"></span>
+        <span class="text-[10.5px] leading-none">Docs &amp; QR</span>
+      </button>
+
+      <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn flex flex-col items-center justify-center gap-1 py-1 text-gray-500 hover:text-gray-800 font-medium transition-colors">
+        <span class="nav-icon"></span>
+        <span class="text-[10.5px] leading-none">Profile</span>
+      </button>
+    </nav>
+
+    <!-- Bottom Sheet Backdrop -->
+    <div id="sheetBackdrop" onclick="closeAllModals()" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-[1.5px] z-30 transition-opacity"></div>
+
+    <!-- 2x2 Visual Grid Scan Mode Bottom Sheet -->
+    <div id="scanSheet" class="hidden absolute bottom-0 inset-x-0 bg-white rounded-t-3xl p-5 pb-7 z-40 shadow-2xl animate-sheet">
+      <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-4"></div>
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-base font-bold text-gray-900">Quick Scan</h3>
+          <p class="text-xs text-gray-500">Select what you want to capture with AI</p>
+        </div>
+        <button onclick="closeAllModals()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center hover:bg-gray-200">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <!-- Business Card -->
+        <button onclick="triggerScanAction('card')" class="text-left p-3.5 rounded-2xl border border-gray-200 bg-white hover:border-blue-400 hover:bg-blue-50/40 transition-all group">
+          <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="10" r="2"/><path d="M14 9h4"/><path d="M14 13h4"/><path d="M6 16c0-1.5 1.5-2 2-2s2 .5 2 2"/></svg>
+          </div>
+          <div class="font-bold text-[13.5px] text-gray-900">Business Card</div>
+          <div class="text-[11px] text-gray-500 mt-0.5 leading-snug">Front &amp; back AI contact OCR</div>
+        </button>
+
+        <!-- Batch Cards -->
+        <button onclick="triggerScanAction('batch')" class="text-left p-3.5 rounded-2xl border border-gray-200 bg-white hover:border-purple-400 hover:bg-purple-50/40 transition-all group">
+          <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="14" rx="2.5"/><path d="M7 3h10"/><path d="M9 11h6"/><path d="M9 15h4"/></svg>
+          </div>
+          <div class="font-bold text-[13.5px] text-gray-900">Batch Cards</div>
+          <div class="text-[11px] text-gray-500 mt-0.5 leading-snug">Scan multiple cards in sequence</div>
+        </button>
+
+        <!-- QR / Barcode -->
+        <button onclick="triggerScanAction('qr')" class="text-left p-3.5 rounded-2xl border border-gray-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/40 transition-all group">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M19 14v3"/><path d="M14 19h7"/></svg>
+          </div>
+          <div class="font-bold text-[13.5px] text-gray-900">QR / Barcode</div>
+          <div class="text-[11px] text-gray-500 mt-0.5 leading-snug">vCard, Wi-Fi, UPI, URL &amp; 1D/2D</div>
+        </button>
+
+        <!-- Document PDF -->
+        <button onclick="triggerScanAction('doc')" class="text-left p-3.5 rounded-2xl border border-gray-200 bg-white hover:border-amber-400 hover:bg-amber-50/40 transition-all group">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </div>
+          <div class="font-bold text-[13.5px] text-gray-900">Document PDF</div>
+          <div class="text-[11px] text-gray-500 mt-0.5 leading-snug">Invoices, notes &amp; clean A4 PDF</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Contact Detail Modal Sheet -->
+    <div id="contactDetailSheet" class="hidden absolute bottom-0 inset-x-0 bg-white rounded-t-3xl p-5 pb-7 z-40 shadow-2xl animate-sheet max-h-[85%] overflow-y-auto"></div>
+
+    <!-- Create Folder Dialog Modal -->
+    <div id="createFolderModal" class="hidden absolute inset-x-5 top-1/3 bg-white rounded-2xl p-5 z-40 shadow-2xl border border-gray-200">
+      <h3 class="text-base font-bold text-gray-900 mb-1">New Contact Folder</h3>
+      <p class="text-xs text-gray-500 mb-3">Organize scanned business cards by event or team.</p>
+      <input id="newFolderInput" type="text" placeholder="e.g., Ahmedabad Tech Expo 2026" class="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-blue-600 mb-4" />
+      <div class="flex gap-2">
+        <button onclick="closeAllModals()" class="flex-1 py-2.5 text-xs font-semibold text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200">Cancel</button>
+        <button onclick="confirmCreateFolder()" class="flex-1 py-2.5 text-xs font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700">Create Folder</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & MOCK DATA
+    // =========================================================================
+    const state = {
+      activeTab: 'home',         // 'home' | 'contacts' | 'docsQr' | 'profile'
+      subScreen: null,           // null | 'docViewer' | 'aiDocReview'
+      selectedDocId: null,
+      docsQrSegment: 'docs',     // 'docs' | 'qr'
+      contactFilter: 'all',      // 'all' | 'folders' | 'recent'
+      selectedFolder: null,      // null | folderName
+      contactSearch: '',
+      docSearch: '',
+      qrSearch: '',
+      folders: [
+        { name: 'expo2026', count: 2 }
+      ],
+      contacts: [
+        {
+          id: 'c1',
+          name: 'Sunnybhai',
+          initials: 'SB',
+          role: 'Managing Partner',
+          company: 'Shri Siddhivinayak Enterprise',
+          phone: '6354955982',
+          email: 'sunny.enterprise@gmail.com',
+          website: 'www.siddhivinayakent.in',
+          address: 'SG Highway, Ahmedabad, Gujarat',
+          folder: 'expo2026',
+          scannedAt: '2 hours ago',
+          color: 'bg-blue-600'
+        },
+        {
+          id: 'c2',
+          name: 'Chintan Nandha',
+          initials: 'CN',
+          role: 'Founder & Designer',
+          company: 'DK.CURTAIN',
+          phone: '9825041120',
+          email: 'chintan@dkcurtain.com',
+          website: 'www.dkcurtain.com',
+          address: 'C.G. Road, Ahmedabad, Gujarat',
+          folder: null,
+          scannedAt: 'Yesterday',
+          color: 'bg-indigo-600'
+        },
+        {
+          id: 'c3',
+          name: 'Manshukh Bhai',
+          initials: 'MB',
+          role: 'Director of Operations',
+          company: 'Apex Industrial Corp',
+          phone: '9978870986',
+          email: 'manshukh@apexind.co.in',
+          website: 'www.apexind.co.in',
+          address: 'Naroda GIDC, Ahmedabad',
+          folder: 'expo2026',
+          scannedAt: '3 days ago',
+          color: 'bg-slate-800'
+        }
+      ],
+      documents: [
+        {
+          id: 'd1',
+          title: 'ASUS AC Adapter Label',
+          category: 'Other Documents',
+          badgeBg: 'bg-blue-50 text-blue-700',
+          pages: 1,
+          confidence: '98%',
+          date: 'Today, 11:20 AM',
+          summary: 'Technical specification label showing input/output power ratings and safety certifications.',
+          ocrLines: [
+            'AC ADAPTER',
+            'MODEL: ADP-120VH F',
+            'INPUT: 100-240V ~ 50-60Hz 2.5A',
+            'OUTPUT: 20.0V ⎓ 6.0A 120.0W',
+            'EFFICIENCY LEVEL: VI • Made in China'
+          ]
+        },
+        {
+          id: 'd2',
+          title: 'Financial Formulas Notes',
+          category: 'Notes',
+          badgeBg: 'bg-emerald-50 text-emerald-700',
+          pages: 1,
+          confidence: '95%',
+          date: 'Yesterday, 4:45 PM',
+          summary: 'Clean computer-typed transcription of corporate finance return & valuation ratios.',
+          ocrLines: [
+            '4. ROE = (EPS / Book Value per Share) × 100',
+            '5. Price to Book (P/B) = Market Price / Book Value',
+            '6. Net Profit = EPS × Outstanding Shares (O/S)',
+            '7. Dividend Yield = (Annual Dividend / Share Price) × 100'
+          ]
+        }
+      ],
+      qrHistory: [
+        {
+          id: 'q1',
+          type: 'UPI Payment',
+          badgeBg: 'bg-emerald-50 text-emerald-700',
+          title: 'Shri Siddhivinayak Enterprise',
+          payload: 'upi://pay?pa=siddhivinayak@okicici&pn=Sunnybhai',
+          time: 'Today, 12:10 PM'
+        },
+        {
+          id: 'q2',
+          type: 'Wi-Fi Network',
+          badgeBg: 'bg-purple-50 text-purple-700',
+          title: 'ScanX_Office_5G',
+          payload: 'WIFI:T:WPA;S:ScanX_Office_5G;P:••••••••;;',
+          time: 'Yesterday, 6:05 PM'
+        },
+        {
+          id: 'q3',
+          type: 'Website URL',
+          badgeBg: 'bg-blue-50 text-blue-700',
+          title: 'DK.CURTAIN Digital Catalog',
+          payload: 'https://www.dkcurtain.com/catalog-2026',
+          time: 'Dec 6, 2026'
+        },
+        {
+          id: 'q4',
+          type: 'Event vCard',
+          badgeBg: 'bg-amber-50 text-amber-700',
+          title: 'Expo 2026 Visitor Pass #409',
+          payload: 'BEGIN:VCARD VERSION:3.0 FN:Patel Dhrumil',
+          time: 'Dec 4, 2026'
+        }
+      ]
+    };
+
+    // =========================================================================
+    // CRISP SVG ICONS (LUCIDE / HEROICONS STYLE)
+    // =========================================================================
+    const icons = {
+      home: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
+      contacts: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="10" r="2"/><path d="M14 9h4"/><path d="M14 13h4"/><path d="M6 16c0-1.5 1.5-2 2-2s2 .5 2 2"/></svg>`,
+      docsQr: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
+      profile: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+      search: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+      sync: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>`,
+      phone: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`,
+      mail: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>`,
+      eye: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
+      folder: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`,
+      folderPlus: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>`,
+      download: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
+      share: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
+      back: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`,
+      chevronRight: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>`,
+      qr: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M19 14v3"/><path d="M14 19h7"/></svg>`,
+      sparkles: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>`,
+      copy: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+      shield: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+      edit: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
+      lock: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+      logout: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+      crown: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`,
+      building: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="6" x2="9" y2="6.01"/><line x1="15" y1="6" x2="15" y2="6.01"/><line x1="9" y1="10" x2="9" y2="10.01"/><line x1="15" y1="10" x2="15" y2="10.01"/><line x1="9" y1="14" x2="9" y2="14.01"/><line x1="15" y1="14" x2="15" y2="14.01"/><path d="M9 22v-4h6v4"/></svg>`,
+      users: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`
+    };
+
+    // =========================================================================
+    // TOAST NOTIFICATION ENGINE
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const badgeColor =
+        type === 'success' ? 'bg-emerald-500' :
+        type === 'amber' ? 'bg-amber-500' :
+        'bg-blue-500';
+
+      container.innerHTML = `
+        <div class="animate-toast bg-slate-900/95 text-white text-xs font-medium px-3.5 py-2.5 rounded-2xl shadow-xl flex items-center gap-2.5 border border-slate-700/80">
+          <span class="w-2 h-2 rounded-full ${badgeColor} shrink-0"></span>
+          <span class="truncate">${message}</span>
+        </div>
+      `;
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        container.innerHTML = '';
+      }, 2600);
+    }
+
+    // =========================================================================
+    // MODAL & BOTTOM SHEET CONTROLLERS
+    // =========================================================================
+    function closeAllModals() {
+      document.getElementById('sheetBackdrop').classList.add('hidden');
+      document.getElementById('scanSheet').classList.add('hidden');
+      document.getElementById('contactDetailSheet').classList.add('hidden');
+      document.getElementById('createFolderModal').classList.add('hidden');
+    }
+
+    function openScanSheet() {
+      closeAllModals();
+      document.getElementById('sheetBackdrop').classList.remove('hidden');
+      document.getElementById('scanSheet').classList.remove('hidden');
+    }
+
+    function openCreateFolderModal() {
+      closeAllModals();
+      document.getElementById('sheetBackdrop').classList.remove('hidden');
+      document.getElementById('createFolderModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('newFolderInput').focus(), 50);
+    }
+
+    function confirmCreateFolder() {
+      const input = document.getElementById('newFolderInput');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('Please enter a folder name', 'amber');
+        return;
+      }
+      state.folders.push({ name, count: 0 });
+      input.value = '';
+      closeAllModals();
+      showToast(`Folder "${name}" created`, 'success');
+      render();
+    }
+
+    function openContactDetail(contactId) {
+      const c = state.contacts.find(item => item.id === contactId);
+      if (!c) return;
+      closeAllModals();
+
+      const sheet = document.getElementById('contactDetailSheet');
+      sheet.innerHTML = `
+        <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-4"></div>
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl ${c.color} text-white font-bold text-base flex items-center justify-center shrink-0">
+              ${c.initials}
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-gray-900">${c.name}</h3>
+              <p class="text-xs font-medium text-blue-600">${c.role}</p>
+              <p class="text-xs text-gray-500">${c.company}</p>
+            </div>
+          </div>
+          <button onclick="closeAllModals()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <!-- Quick Action Row -->
+        <div class="grid grid-cols-4 gap-2 mb-4">
+          <button onclick="showToast('Calling ${c.phone}...', 'success')" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl bg-blue-50 text-blue-700 font-semibold text-[11px] hover:bg-blue-100">
+            ${icons.phone}<span>Call</span>
+          </button>
+          <button onclick="showToast('Opening WhatsApp chat with ${c.name}...', 'success')" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 font-semibold text-[11px] hover:bg-emerald-100">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            <span>WhatsApp</span>
+          </button>
+          <button onclick="showToast('Composing email to ${c.email}...', 'info')" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl bg-purple-50 text-purple-700 font-semibold text-[11px] hover:bg-purple-100">
+            ${icons.mail}<span>Email</span>
+          </button>
+          <button onclick="copyTextFallback('${c.name} - ${c.phone} (${c.company})'); showToast('Contact details copied!', 'success')" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-semibold text-[11px] hover:bg-gray-200">
+            ${icons.copy}<span>Copy</span>
+          </button>
+        </div>
+
+        <!-- Scanned Card Front/Back Preview -->
+        <div class="bg-slate-900 text-white rounded-2xl p-4 mb-4 relative overflow-hidden">
+          <div class="flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400 mb-2">
+            <span>Scanned Business Card • Front OCR</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">Verified</span>
+          </div>
+          <div class="font-bold text-sm">${c.company}</div>
+          <div class="text-xs text-slate-300 mt-0.5">${c.name} • ${c.role}</div>
+          <div class="text-[11px] text-blue-300 mt-2">${c.phone} • ${c.website}</div>
+        </div>
+
+        <!-- Structured Details -->
+        <div class="space-y-2.5 text-xs bg-gray-50 p-3.5 rounded-2xl border border-gray-200/80">
+          <div class="flex justify-between"><span class="text-gray-500">Phone</span><span class="font-semibold text-gray-900">${c.phone}</span></div>
+          <div class="flex justify-between"><span class="text-gray-500">Email</span><span class="font-semibold text-gray-900">${c.email}</span></div>
+          <div class="flex justify-between"><span class="text-gray-500">Location</span><span class="font-semibold text-gray-900 text-right">${c.address}</span></div>
+          <div class="flex justify-between"><span class="text-gray-500">Folder</span><span class="font-semibold text-blue-600">${c.folder ? c.folder : 'Unassigned'}</span></div>
+        </div>
+      `;
+
+      document.getElementById('sheetBackdrop').classList.remove('hidden');
+      sheet.classList.remove('hidden');
+    }
+
+    function triggerScanAction(mode) {
+      closeAllModals();
+      if (mode === 'card') {
+        showToast('Single Business Card AI Camera launched', 'info');
+      } else if (mode === 'batch') {
+        showToast('Batch Card Scanner ready — capture multiple cards', 'info');
+      } else if (mode === 'qr') {
+        switchTab('docsQr');
+        state.docsQrSegment = 'qr';
+        render();
+        showToast('QR & Barcode live scanner ready', 'info');
+      } else if (mode === 'doc') {
+        state.subScreen = 'aiDocReview';
+        render();
+      }
+    }
+
+    function copyTextFallback(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================================
+    // NAVIGATION CONTROLLER
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      state.subScreen = null;
+      state.selectedFolder = null;
+      closeAllModals();
+      updateBottomNavUI();
+      render();
+    }
+
+    function openDocViewer(docId) {
+      state.selectedDocId = docId;
+      state.subScreen = 'docViewer';
+      render();
+    }
+
+    function closeSubScreen() {
+      state.subScreen = null;
+      state.selectedDocId = null;
+      render();
+    }
+
+    function updateBottomNavUI() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const tab = btn.getAttribute('data-tab');
+        const iconSpan = btn.querySelector('.nav-icon');
+        iconSpan.innerHTML = icons[tab];
+        if (tab === state.activeTab) {
+          btn.classList.remove('text-gray-500', 'font-medium');
+          btn.classList.add('text-blue-600', 'font-semibold');
+        } else {
+          btn.classList.remove('text-blue-600', 'font-semibold');
+          btn.classList.add('text-gray-500', 'font-medium');
+        }
+      });
+    }
+
+    // =========================================================================
+    // RENDER ENGINE
+    // =========================================================================
+    function render() {
+      const header = document.getElementById('appHeader');
+      const content = document.getElementById('appContent');
+      const footer = document.getElementById('stickyFooter');
+
+      // Reset sticky footer by default
+      footer.classList.add('hidden');
+      footer.innerHTML = '';
+
+      // -----------------------------------------------------------------------
+      // SUB-SCREEN 1: AI DOCUMENT VIEWER
+      // -----------------------------------------------------------------------
+      if (state.subScreen === 'docViewer') {
+        const doc = state.documents.find(d => d.id === state.selectedDocId) || state.documents[0];
+        header.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button onclick="closeSubScreen()" class="w-8 h-8 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center hover:bg-gray-200 shrink-0">
+              ${icons.back}
+            </button>
+            <div class="truncate">
+              <div class="text-sm font-bold text-gray-900 truncate">${doc.title}</div>
+              <div class="text-[11px] text-gray-500">${doc.category} • ${doc.pages} Page</div>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 shrink-0">
+            ${doc.confidence} OCR
+          </span>
+        `;
+
+        content.innerHTML = `
+          <div class="animate-screen space-y-3.5">
+            <!-- AI Summary Card -->
+            <div class="bg-white rounded-2xl p-4 border border-gray-200/90 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${doc.badgeBg}">${doc.category}</span>
+                <span class="text-[11px] text-gray-400">${doc.date}</span>
+              </div>
+              <h2 class="text-base font-bold text-gray-900 mb-1">${doc.title}</h2>
+              <p class="text-xs text-gray-600 leading-relaxed">${doc.summary}</p>
+            </div>
+
+            <!-- Formatted White A4 Paper Preview -->
+            <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm relative">
+              <div class="flex items-center justify-between border-b border-gray-100 pb-2.5 mb-3">
+                <span class="text-[10.5px] font-bold uppercase tracking-wider text-gray-400">Clean A4 Transcription</span>
+                <button onclick="copyTextFallback(\`${doc.ocrLines.join('\\n')}\`); showToast('OCR text copied to clipboard', 'success')" class="text-xs font-semibold text-blue-600 flex items-center gap-1 hover:underline">
+                  ${icons.copy}<span>Copy Text</span>
+                </button>
+              </div>
+              <div class="space-y-2 font-mono text-[12px] text-gray-800 leading-relaxed bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/70">
+                ${doc.ocrLines.map(line => `<div>${line}</div>`).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+
+        footer.classList.remove('hidden');
+        footer.innerHTML = `
+          <div class="flex gap-2.5">
+            <button onclick="showToast('Sharing ${doc.title}.pdf...', 'info')" class="flex-1 py-2.5 px-3 rounded-xl border border-gray-200 bg-white text-gray-800 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-gray-50">
+              ${icons.share}<span>Share</span>
+            </button>
+            <button onclick="showToast('Exported ${doc.title} as A4 PDF!', 'success')" class="flex-[1.4] py-2.5 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-blue-700 shadow-sm">
+              ${icons.download}<span>Export PDF</span>
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // SUB-SCREEN 2: INTERACTIVE AI DOCUMENT REVIEW (FROM SCAN SHEET)
+      // -----------------------------------------------------------------------
+      if (state.subScreen === 'aiDocReview') {
+        header.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <button onclick="closeSubScreen()" class="w-8 h-8 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center hover:bg-gray-200">
+              ${icons.back}
+            </button>
+            <div>
+              <div class="text-sm font-bold text-gray-900">AI Document Review</div>
+              <div class="text-[11px] text-gray-500">Verify OCR before saving PDF</div>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">
+            Notes • 95% AI Accuracy
+          </span>
+        `;
+
+        content.innerHTML = `
+          <div class="animate-screen space-y-3.5">
+            <div class="bg-blue-50/70 border border-blue-200/80 rounded-2xl p-3.5 flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                ${icons.sparkles}
+              </div>
+              <div>
+                <div class="text-xs font-bold text-gray-900">Handwriting &amp; Formula Enhanced</div>
+                <p class="text-[11.5px] text-gray-600 mt-0.5">AI automatically straightened page edges and converted notes into clean computer-typed A4 format.</p>
+              </div>
+            </div>
+
+            <!-- White A4 Transcription Preview Card -->
+            <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[10.5px] font-bold uppercase tracking-wider text-gray-400">A4 White Paper Preview</span>
+                <span class="text-[11px] font-semibold text-blue-600">1 Page • Portrait</span>
+              </div>
+              <h3 class="text-sm font-bold text-gray-900 mb-2">Financial Formulas Notes</h3>
+              <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-inner space-y-2.5 text-[12.5px] text-gray-800 leading-relaxed">
+                <p class="font-semibold text-gray-900 border-b border-gray-100 pb-1.5">Corporate Finance Key Ratios</p>
+                <p>4. <strong>ROE</strong> = (EPS / Book Value per Share) × 100</p>
+                <p>5. <strong>Price to Book</strong> = Market Price / Book Value</p>
+                <p>6. <strong>Net Profit</strong> = EPS × O/S</p>
+              </div>
+            </div>
+          </div>
+        `;
+
+        footer.classList.remove('hidden');
+        footer.innerHTML = `
+          <div class="flex gap-2.5">
+            <button onclick="showToast('Exported Clean White A4 PDF!', 'success')" class="flex-1 py-2.5 px-3 rounded-xl border border-gray-200 bg-white text-gray-800 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-gray-50">
+              ${icons.download}<span>Export A4 PDF</span>
+            </button>
+            <button onclick="saveReviewedDoc()" class="flex-[1.3] py-2.5 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-blue-700 shadow-sm">
+              <span>Save to Docs</span>
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // TAB 1: HOME SCREEN
+      // -----------------------------------------------------------------------
+      if (state.activeTab === 'home') {
+        header.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-blue-600 text-white font-bold text-sm flex items-center justify-center shadow-sm">
+              P
+            </div>
+            <div>
+              <div class="text-sm font-bold text-gray-900 leading-tight">Hello, patel</div>
+              <div class="text-[11px] text-gray-500 flex items-center gap-1.5">
+                <span>ScanX Smart Workspace</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="switchTab('contacts'); setTimeout(() => document.getElementById('contactSearchInput')?.focus(), 60)" aria-label="Global Search" class="w-9 h-9 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center hover:bg-gray-200 transition-colors">
+              ${icons.search}
+            </button>
+            <button onclick="showToast('All contacts & PDFs synced to cloud', 'success')" aria-label="Sync Cloud" class="w-9 h-9 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center hover:bg-gray-200 transition-colors">
+              ${icons.sync}
+            </button>
+          </div>
+        `;
+
+        const recentContacts = state.contacts.slice(0, 2);
+
+        content.innerHTML = `
+          <div class="animate-screen space-y-4">
+            <!-- Cobalt Hero Card -->
+            <div class="hero-gradient rounded-2xl p-5 text-white shadow-md relative overflow-hidden">
+              <div class="relative z-10">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 text-blue-50 text-[10.5px] font-semibold mb-2">
+                  ${icons.sparkles}<span>AI-Powered Scanner</span>
+                </span>
+                <h1 class="text-lg font-extrabold tracking-tight leading-snug">Scan Anything in Seconds</h1>
+                <p class="text-xs text-blue-100 mt-1 mb-4 leading-relaxed">
+                  Digitize business cards, QR codes, and A4 PDF documents with instant OCR.
+                </p>
+                <button onclick="openScanSheet()" class="bg-white text-blue-700 hover:bg-blue-50 font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm inline-flex items-center gap-2 transition-transform active:scale-95">
+                  <span>Start Quick Scan</span>
+                  ${icons.chevronRight}
+                </button>
+              </div>
+              <div class="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-white/10 pointer-events-none"></div>
+            </div>
+
+            <!-- 3 Visual Quick-Launch Pills -->
+            <div class="grid grid-cols-3 gap-2.5">
+              <button onclick="triggerScanAction('card')" class="bg-white border border-gray-200/90 hover:border-blue-400 rounded-2xl p-3 flex flex-col items-center justify-center gap-1.5 shadow-sm transition-all">
+                <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                  ${icons.contacts}
+                </div>
+                <span class="text-xs font-bold text-gray-800">Scan Card</span>
+              </button>
+
+              <button onclick="triggerScanAction('qr')" class="bg-white border border-gray-200/90 hover:border-emerald-400 rounded-2xl p-3 flex flex-col items-center justify-center gap-1.5 shadow-sm transition-all">
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  ${icons.qr}
+                </div>
+                <span class="text-xs font-bold text-gray-800">Scan QR</span>
+              </button>
+
+              <button onclick="triggerScanAction('doc')" class="bg-white border border-gray-200/90 hover:border-amber-400 rounded-2xl p-3 flex flex-col items-center justify-center gap-1.5 shadow-sm transition-all">
+                <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  ${icons.docsQr}
+                </div>
+                <span class="text-xs font-bold text-gray-800">Scan Doc</span>
+              </button>
+            </div>
+
+            <!-- Stats Row -->
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="bg-white border border-gray-200/90 rounded-2xl p-3 shadow-sm">
+                <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center mb-2">
+                  ${icons.contacts}
+                </div>
+                <div class="text-lg font-extrabold text-gray-900 leading-none">6</div>
+                <div class="text-[11px] text-gray-500 mt-1">Cards Scanned</div>
+              </div>
+
+              <div class="bg-white border border-gray-200/90 rounded-2xl p-3 shadow-sm">
+                <div class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center mb-2">
+                  ${icons.users}
+                </div>
+                <div class="text-lg font-extrabold text-gray-900 leading-none">6</div>
+                <div class="text-[11px] text-gray-500 mt-1">Saved Contacts</div>
+              </div>
+
+              <div class="bg-white border border-gray-200/90 rounded-2xl p-3 shadow-sm">
+                <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2">
+                  ${icons.building}
+                </div>
+                <div class="text-lg font-extrabold text-gray-900 leading-none">4</div>
+                <div class="text-[11px] text-gray-500 mt-1">Companies</div>
+              </div>
+            </div>
+
+            <!-- Recent Contacts Section -->
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Recent Contacts</h2>
+                <button onclick="switchTab('contacts')" class="text-xs font-bold text-blue-600 hover:text-blue-700">
+                  View All
+                </button>
+              </div>
+
+              <div class="space-y-2.5">
+                ${recentContacts.map(c => `
+                  <div class="bg-white border border-gray-200/90 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-2.5">
+                    <div onclick="openContactDetail('${c.id}')" class="flex items-center gap-3 min-w-0 cursor-pointer flex-1">
+                      <div class="w-10 h-10 rounded-xl ${c.color} text-white font-bold text-xs flex items-center justify-center shrink-0">
+                        ${c.initials}
+                      </div>
+                      <div class="min-w-0">
+                        <div class="text-sm font-bold text-gray-900 truncate">${c.name}</div>
+                        <div class="text-xs text-gray-500 truncate">${c.company}</div>
+                        <div class="text-[11px] text-gray-400 mt-0.5">${c.phone}</div>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button onclick="showToast('Calling ${c.phone}...', 'success')" aria-label="Call ${c.name}" class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center justify-center transition-colors">
+                        ${icons.phone}
+                      </button>
+                      <button onclick="showToast('Emailing ${c.email}...', 'info')" aria-label="Email ${c.name}" class="w-8 h-8 rounded-full bg-purple-50 text-purple-600 hover:bg-purple-100 flex items-center justify-center transition-colors">
+                        ${icons.mail}
+                      </button>
+                      <button onclick="openContactDetail('${c.id}')" aria-label="View ${c.name}" class="w-8 h-8 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200 flex items-center justify-center transition-colors">
+                        ${icons.eye}
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // TAB 2: CONTACTS (BUSINESS CARDS)
+      // -----------------------------------------------------------------------
+      if (state.activeTab === 'contacts') {
+        header.innerHTML = `
+          <div>
+            <div class="text-base font-bold text-gray-900">Contacts</div>
+            <div class="text-[11px] text-gray-500">${state.contacts.length} business cards digitized</div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="openCreateFolderModal()" title="Create Folder" class="px-2.5 py-2 rounded-xl bg-gray-100 text-gray-800 hover:bg-gray-200 text-xs font-semibold flex items-center gap-1.5">
+              ${icons.folderPlus}<span>Folder</span>
+            </button>
+            <button onclick="showToast('Exported ${state.contacts.length} contacts to ScanX_Contacts.xlsx', 'success')" title="Export Excel" class="px-2.5 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold flex items-center gap-1.5">
+              ${icons.download}<span>.xlsx</span>
+            </button>
+          </div>
+        `;
+
+        // If inside a specific folder (e.g., expo2026)
+        if (state.selectedFolder) {
+          const folderContacts = state.contacts.filter(c => c.folder === state.selectedFolder);
+          content.innerHTML = `
+            <div class="animate-screen space-y-3.5">
+              <div class="bg-white border border-gray-200 rounded-2xl p-3.5 flex items-center justify-between shadow-sm">
+                <div class="flex items-center gap-2.5">
+                  <button onclick="state.selectedFolder = null; render()" class="w-8 h-8 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center hover:bg-gray-200">
+                    ${icons.back}
+                  </button>
+                  <div>
+                    <div class="text-sm font-bold text-gray-900 flex items-center gap-1.5">
+                      <span class="text-blue-600">${icons.folder}</span>
+                      <span>${state.selectedFolder}</span>
+                    </div>
+                    <div class="text-[11px] text-gray-500">${folderContacts.length} business card(s)</div>
+                  </div>
+                </div>
+                <button onclick="showToast('Sharing ${state.selectedFolder} folder contacts...', 'info')" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold flex items-center gap-1.5 hover:bg-blue-100">
+                  ${icons.share}<span>Share</span>
+                </button>
+              </div>
+
+              <div class="space-y-2.5">
+                ${folderContacts.map(c => renderContactCard(c)).join('')}
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        // Filter contacts
+        const query = state.contactSearch.toLowerCase();
+        let filteredContacts = state.contacts.filter(c =>
+          c.name.toLowerCase().includes(query) ||
+          c.company.toLowerCase().includes(query) ||
+          c.phone.includes(query) ||
+          c.email.toLowerCase().includes(query)
+        );
+        if (state.contactFilter === 'recent') {
+          filteredContacts = filteredContacts.slice(0, 2);
+        }
+
+        content.innerHTML = `
+          <div class="animate-screen space-y-3.5">
+            <!-- Search Input -->
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">${icons.search}</span>
+              <input
+                id="contactSearchInput"
+                type="text"
+                value="${state.contactSearch}"
+                oninput="state.contactSearch = this.value; render(); document.getElementById('contactSearchInput').focus(); document.getElementById('contactSearchInput').setSelectionRange(this.value.length, this.value.length);"
+                placeholder="Search by name, company, email, phone..."
+                class="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-2xl text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-blue-600 shadow-sm"
+              />
+            </div>
+
+            <!-- Horizontal Filter Chips -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-0.5">
+              <button onclick="state.contactFilter = 'all'; render()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${state.contactFilter === 'all' ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}">
+                All (${state.contacts.length})
+              </button>
+              <button onclick="state.contactFilter = 'folders'; render()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${state.contactFilter === 'folders' ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}">
+                Folders (${state.folders.length})
+              </button>
+              <button onclick="state.contactFilter = 'recent'; render()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${state.contactFilter === 'recent' ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}">
+                Recent
+              </button>
+            </div>
+
+            <!-- Folders Grid (shown in 'all' or 'folders') -->
+            ${(state.contactFilter === 'all' || state.contactFilter === 'folders') ? `
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500 mb-2">Folders</div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  ${state.folders.map(f => {
+                    const count = state.contacts.filter(c => c.folder === f.name).length;
+                    return `
+                      <button onclick="state.selectedFolder = '${f.name}'; render()" class="bg-white border border-gray-200/90 hover:border-blue-400 rounded-2xl p-3 flex items-center gap-2.5 text-left shadow-sm transition-all">
+                        <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                          ${icons.folder}
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-xs font-bold text-gray-900 truncate">${f.name}</div>
+                          <div class="text-[11px] text-gray-500">${count} card(s)</div>
+                        </div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- Contacts List (shown unless 'folders' only) -->
+            ${state.contactFilter !== 'folders' ? `
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500 mb-2">Business Cards</div>
+                <div class="space-y-2.5">
+                  ${filteredContacts.length ? filteredContacts.map(c => renderContactCard(c)).join('') : `
+                    <div class="bg-white border border-gray-200 rounded-2xl p-6 text-center text-xs text-gray-500">
+                      No contacts match "${state.contactSearch}"
+                    </div>
+                  `}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // TAB 4: DOCS & QR HUB
+      // -----------------------------------------------------------------------
+      if (state.activeTab === 'docsQr') {
+        header.innerHTML = `
+          <div>
+            <div class="text-base font-bold text-gray-900">Docs &amp; QR Studio</div>
+            <div class="text-[11px] text-gray-500">AI PDF library &amp; barcode history</div>
+          </div>
+          <button onclick="triggerScanAction('${state.docsQrSegment === 'docs' ? 'doc' : 'qr'}')" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 shadow-sm">
+            + ${state.docsQrSegment === 'docs' ? 'New AI Scan' : 'Scan QR'}
+          </button>
+        `;
+
+        if (state.docsQrSegment === 'docs') {
+          const q = state.docSearch.toLowerCase();
+          const filteredDocs = state.documents.filter(d =>
+            d.title.toLowerCase().includes(q) ||
+            d.category.toLowerCase().includes(q) ||
+            d.summary.toLowerCase().includes(q)
+          );
+
+          content.innerHTML = `
+            <div class="animate-screen space-y-3.5">
+              <!-- Top Segmented Pill Toggle -->
+              <div class="bg-gray-200/80 p-1 rounded-2xl grid grid-cols-2">
+                <button onclick="state.docsQrSegment = 'docs'; render()" class="py-2 rounded-xl bg-white text-gray-900 text-xs font-bold shadow-sm transition-all">
+                  Documents (${state.documents.length})
+                </button>
+                <button onclick="state.docsQrSegment = 'qr'; render()" class="py-2 rounded-xl text-gray-600 text-xs font-semibold hover:text-gray-900 transition-all">
+                  QR History (${state.qrHistory.length})
+                </button>
+              </div>
+
+              <!-- Document Search Bar -->
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">${icons.search}</span>
+                <input
+                  id="docSearchInput"
+                  type="text"
+                  value="${state.docSearch}"
+                  oninput="state.docSearch = this.value; render(); document.getElementById('docSearchInput').focus(); document.getElementById('docSearchInput').setSelectionRange(this.value.length, this.value.length);"
+                  placeholder="Search PDFs by title, category, or OCR text..."
+                  class="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-2xl text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-blue-600 shadow-sm"
+                />
+              </div>
+
+              <!-- Document Cards -->
+              <div class="space-y-2.5">
+                ${filteredDocs.map(d => `
+                  <div onclick="openDocViewer('${d.id}')" class="bg-white border border-gray-200/90 hover:border-blue-400 rounded-2xl p-3.5 shadow-sm cursor-pointer transition-all">
+                    <div class="flex items-start justify-between gap-2.5">
+                      <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 mt-0.5">
+                          ${icons.docsQr}
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-bold text-gray-900 truncate">${d.title}</div>
+                          <div class="flex items-center gap-2 mt-1">
+                            <span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${d.badgeBg}">${d.category}</span>
+                            <span class="text-[11px] text-gray-400">${d.pages} page</span>
+                          </div>
+                          <p class="text-[11.5px] text-gray-500 mt-1.5 line-clamp-2 leading-relaxed">${d.summary}</p>
+                        </div>
+                      </div>
+                      <span class="text-gray-400 mt-1">${icons.chevronRight}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          const q = state.qrSearch.toLowerCase();
+          const filteredQr = state.qrHistory.filter(item =>
+            item.title.toLowerCase().includes(q) ||
+            item.type.toLowerCase().includes(q) ||
+            item.payload.toLowerCase().includes(q)
+          );
+
+          content.innerHTML = `
+            <div class="animate-screen space-y-3.5">
+              <!-- Top Segmented Pill Toggle -->
+              <div class="bg-gray-200/80 p-1 rounded-2xl grid grid-cols-2">
+                <button onclick="state.docsQrSegment = 'docs'; render()" class="py-2 rounded-xl text-gray-600 text-xs font-semibold hover:text-gray-900 transition-all">
+                  Documents (${state.documents.length})
+                </button>
+                <button onclick="state.docsQrSegment = 'qr'; render()" class="py-2 rounded-xl bg-white text-gray-900 text-xs font-bold shadow-sm transition-all">
+                  QR History (${state.qrHistory.length})
+                </button>
+              </div>
+
+              <!-- Live QR / Barcode Scanner Launch Card -->
+              <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                    ${icons.qr}
+                  </div>
+                  <div>
+                    <div class="text-sm font-bold text-gray-900">QR &amp; Barcode Scanner</div>
+                    <div class="text-[11px] text-gray-500">vCard, Wi-Fi, UPI, URL &amp; 1D/2D</div>
+                  </div>
+                </div>
+                <button onclick="showToast('Live QR & Barcode camera opened', 'info')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shrink-0">
+                  Launch
+                </button>
+              </div>
+
+              <!-- Search QR History -->
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">${icons.search}</span>
+                <input
+                  id="qrSearchInput"
+                  type="text"
+                  value="${state.qrSearch}"
+                  oninput="state.qrSearch = this.value; render(); document.getElementById('qrSearchInput').focus(); document.getElementById('qrSearchInput').setSelectionRange(this.value.length, this.value.length);"
+                  placeholder="Search scanned QR codes..."
+                  class="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-2xl text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-blue-600 shadow-sm"
+                />
+              </div>
+
+              <!-- Scanned QR List -->
+              <div class="space-y-2.5">
+                ${filteredQr.map(item => `
+                  <div class="bg-white border border-gray-200/90 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-2.5">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2 mb-1">
+                        <span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${item.badgeBg}">${item.type}</span>
+                        <span class="text-[10.5px] text-gray-400">${item.time}</span>
+                      </div>
+                      <div class="text-xs font-bold text-gray-900 truncate">${item.title}</div>
+                      <div class="text-[11px] text-gray-500 font-mono truncate mt-0.5">${item.payload}</div>
+                    </div>
+                    <button onclick="copyTextFallback('${item.payload}'); showToast('QR payload copied!', 'success')" class="w-8 h-8 rounded-xl bg-gray-100 text-gray-700 hover:bg-gray-200 flex items-center justify-center shrink-0">
+                      ${icons.copy}
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // TAB 5: PROFILE & SETTINGS
+      // -----------------------------------------------------------------------
+      if (state.activeTab === 'profile') {
+        header.innerHTML = `
+          <div>
+            <div class="text-base font-bold text-gray-900">Profile &amp; Settings</div>
+            <div class="text-[11px] text-gray-500">Account, subscription &amp; export preferences</div>
+          </div>
+        `;
+
+        content.innerHTML = `
+          <div class="animate-screen space-y-3.5">
+            <!-- User Card -->
+            <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm flex items-center gap-3.5">
+              <div class="w-14 h-14 rounded-full bg-blue-600 text-white font-extrabold text-xl flex items-center justify-center shrink-0">
+                P
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <h2 class="text-base font-bold text-gray-900">patel</h2>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">PRO PLAN</span>
+                </div>
+                <p class="text-xs text-gray-500 truncate mt-0.5">pateldhrumil226@gmail.com</p>
+                <p class="text-[11px] text-emerald-600 font-medium mt-1">Cloud Backup Active</p>
+              </div>
+            </div>
+
+            <!-- Subscription Banner -->
+            <div class="hero-gradient rounded-2xl p-4 text-white shadow-sm flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                  ${icons.crown}
+                </div>
+                <div>
+                  <div class="text-xs font-bold">ScanX Pro Membership</div>
+                  <div class="text-[11px] text-blue-100">Unlimited AI OCR, Batch Scan &amp; Excel Export</div>
+                </div>
+              </div>
+              <button onclick="showToast('Subscription active through Dec 2027', 'info')" class="px-3 py-1.5 rounded-xl bg-white text-blue-700 text-xs font-bold shrink-0">
+                Manage
+              </button>
+            </div>
+
+            <!-- Settings Menu List -->
+            <div class="bg-white border border-gray-200 rounded-2xl divide-y divide-gray-100 shadow-sm overflow-hidden">
+              <button onclick="showToast('Opening Edit Profile...', 'info')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-gray-50 text-left">
+                <div class="flex items-center gap-3">
+                  <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">${icons.edit}</span>
+                  <div>
+                    <div class="text-xs font-bold text-gray-900">Edit Profile</div>
+                    <div class="text-[11px] text-gray-500">Update name, avatar &amp; default signature</div>
+                  </div>
+                </div>
+                <span class="text-gray-400">${icons.chevronRight}</span>
+              </button>
+
+              <button onclick="showToast('Opening Change Password...', 'info')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-gray-50 text-left">
+                <div class="flex items-center gap-3">
+                  <span class="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">${icons.lock}</span>
+                  <div>
+                    <div class="text-xs font-bold text-gray-900">Change Password</div>
+                    <div class="text-[11px] text-gray-500">Update security credentials</div>
+                  </div>
+                </div>
+                <span class="text-gray-400">${icons.chevronRight}</span>
+              </button>
+
+              <button onclick="showToast('Default export set to Excel (.xlsx) & A4 PDF', 'success')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-gray-50 text-left">
+                <div class="flex items-center gap-3">
+                  <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">${icons.shield}</span>
+                  <div>
+                    <div class="text-xs font-bold text-gray-900">Export &amp; OCR Preferences</div>
+                    <div class="text-[11px] text-gray-500">A4 White PDF, Excel (.xlsx), vCard 3.0</div>
+                  </div>
+                </div>
+                <span class="text-gray-400">${icons.chevronRight}</span>
+              </button>
+            </div>
+
+            <!-- Log Out Button -->
+            <button onclick="showToast('Logged out of ScanX workspace', 'amber')" class="w-full bg-white border border-red-200 text-red-600 hover:bg-red-50 rounded-2xl py-3 text-xs font-bold flex items-center justify-center gap-2 shadow-sm">
+              ${icons.logout}<span>Log Out</span>
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    // Helper: Render Reusable Contact Card
+    function renderContactCard(c) {
+      return `
+        <div class="bg-white border border-gray-200/90 hover:border-blue-300 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-2.5 transition-all">
+          <div onclick="openContactDetail('${c.id}')" class="flex items-center gap-3 min-w-0 cursor-pointer flex-1">
+            <div class="w-10 h-10 rounded-xl ${c.color} text-white font-bold text-xs flex items-center justify-center shrink-0">
+              ${c.initials}
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm font-bold text-gray-900 truncate">${c.name}</span>
+                ${c.folder ? `<span class="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[9.5px] font-semibold shrink-0">${c.folder}</span>` : ''}
+              </div>
+              <div class="text-xs text-gray-600 truncate">${c.company}</div>
+              <div class="text-[11px] text-gray-400 mt-0.5">${c.phone}</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="showToast('Calling ${c.phone}...', 'success')" aria-label="Call" class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center justify-center">
+              ${icons.phone}
+            </button>
+            <button onclick="showToast('Emailing ${c.email}...', 'info')" aria-label="Email" class="w-8 h-8 rounded-full bg-purple-50 text-purple-600 hover:bg-purple-100 flex items-center justify-center">
+              ${icons.mail}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // Helper: Save Reviewed AI Document to Library
+    function saveReviewedDoc() {
+      state.subScreen = null;
+      state.activeTab = 'docsQr';
+      state.docsQrSegment = 'docs';
+      updateBottomNavUI();
+      render();
+      showToast('Saved "Financial Formulas Notes" to Document Library!', 'success');
+    }
+
+    // Initialize Prototype on Window Load
+    window.addEventListener('DOMContentLoaded', () => {
+      updateBottomNavUI();
+      render();
+    });
+  </script>
+</body>
+</html>
