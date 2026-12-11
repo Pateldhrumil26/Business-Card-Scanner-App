@@ -1,0 +1,26 @@
+name: Auto-Sync Live India Business Expos
+
+on:
+  schedule:
+    # Runs automatically twice daily (00:30 UTC & 12:30 UTC -> 06:00 AM & 06:00 PM IST)
+    - cron: "30 0,12 * * *"
+  workflow_dispatch:
+
+jobs:
+  sync-india-expos:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Discover & Upsert Live India Expos into Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
+        run: node scripts/sync_india_expos.mjs

@@ -1,4 +1,4 @@
-import '../models/qr_extraction_model.dart';
+import 'package:frontend/features/qr_scanner/models/qr_extraction_model.dart';
 
 class QrParserService {
   /// Attempts instant local parsing. Returns null if content is unknown/complex

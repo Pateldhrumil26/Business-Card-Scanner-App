@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frontend/models/contact_model.dart';
-import 'package:frontend/models/dashboard_stats_model.dart';
-import 'package:frontend/models/user_model.dart';
+import 'package:frontend/features/contacts/models/contact_model.dart';
+import 'package:frontend/features/dashboard/models/dashboard_stats_model.dart';
+import 'package:frontend/features/auth/models/user_model.dart';
 
 void main() {
   group('Flutter Model Serialization Tests', () {

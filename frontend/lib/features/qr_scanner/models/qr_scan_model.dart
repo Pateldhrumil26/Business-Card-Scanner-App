@@ -1,4 +1,4 @@
-import 'qr_extraction_model.dart';
+import 'package:frontend/features/qr_scanner/models/qr_extraction_model.dart';
 
 class QrScanModel {
   final String id;

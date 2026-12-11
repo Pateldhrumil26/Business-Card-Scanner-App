@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
-import '../../../core/config/supabase_config.dart';
-import '../models/ai_document_result.dart';
+import 'package:frontend/core/config/supabase_config.dart';
+import 'package:frontend/features/document_scanner/models/ai_document_result.dart';
 
 class GeminiDocumentService {
   static final _supabase = SupabaseConfig.client;

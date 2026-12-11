@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../models/qr_share_model.dart';
-import '../services/qr_share_service.dart';
+import 'package:frontend/features/qr_scanner/models/qr_share_model.dart';
+import 'package:frontend/features/qr_scanner/services/qr_share_service.dart';
 
 class QrGeneratorProvider with ChangeNotifier {
   final List<QrShareModel> _shares = [];

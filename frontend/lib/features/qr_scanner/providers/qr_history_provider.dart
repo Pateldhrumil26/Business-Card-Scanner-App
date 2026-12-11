@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../models/qr_scan_model.dart';
-import '../services/qr_storage_service.dart';
+import 'package:frontend/features/qr_scanner/models/qr_scan_model.dart';
+import 'package:frontend/features/qr_scanner/services/qr_storage_service.dart';
 
 class QrHistoryProvider with ChangeNotifier {
   final List<QrScanModel> _scans = [];

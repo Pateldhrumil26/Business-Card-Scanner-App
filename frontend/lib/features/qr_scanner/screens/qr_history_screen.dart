@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants/app_colors.dart';
-import '../providers/qr_history_provider.dart';
-import 'qr_details_screen.dart';
+import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/features/qr_scanner/providers/qr_history_provider.dart';
+import 'package:frontend/features/qr_scanner/screens/qr_details_screen.dart';
 
 class QrHistoryScreen extends StatefulWidget {
   const QrHistoryScreen({super.key});

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../models/qr_extraction_model.dart';
-import '../models/qr_scan_model.dart';
-import '../services/qr_ai_service.dart';
-import '../services/qr_parser_service.dart';
-import '../services/qr_storage_service.dart';
+import 'package:frontend/features/qr_scanner/models/qr_extraction_model.dart';
+import 'package:frontend/features/qr_scanner/models/qr_scan_model.dart';
+import 'package:frontend/features/qr_scanner/services/qr_ai_service.dart';
+import 'package:frontend/features/qr_scanner/services/qr_parser_service.dart';
+import 'package:frontend/features/qr_scanner/services/qr_storage_service.dart';
 
 class QrScannerProvider with ChangeNotifier {
   bool _isProcessing = false;

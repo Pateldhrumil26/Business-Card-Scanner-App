@@ -7,14 +7,14 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../core/utils/csv_web_downloader_stub.dart'
+import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/core/utils/csv_web_downloader_stub.dart'
     if (dart.library.html) '../../../core/utils/csv_web_downloader_web.dart';
-import '../../../core/utils/helpers.dart';
-import '../../../widgets/custom_button.dart';
-import '../../../widgets/custom_text_field.dart';
-import '../providers/qr_generator_provider.dart';
-import '../services/qr_generator_service.dart';
+import 'package:frontend/core/utils/helpers.dart';
+import 'package:frontend/shared/widgets/app_buttons.dart';
+import 'package:frontend/shared/widgets/app_text_field.dart';
+import 'package:frontend/features/qr_scanner/providers/qr_generator_provider.dart';
+import 'package:frontend/features/qr_scanner/services/qr_generator_service.dart';
 
 class QrGeneratorScreen extends StatefulWidget {
   const QrGeneratorScreen({super.key});
@@ -463,7 +463,7 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
               ),
               const SizedBox(height: 18),
 
-              CustomButton(
+              AppButton(
                 text: 'Generate QR Code',
                 isLoading: isCreating,
                 onPressed: _generateQr,

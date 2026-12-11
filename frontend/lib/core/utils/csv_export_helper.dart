@@ -5,10 +5,10 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../models/contact_model.dart';
-import 'csv_web_downloader_stub.dart'
+import 'package:frontend/features/contacts/models/contact_model.dart';
+import 'package:frontend/core/utils/csv_web_downloader_stub.dart'
     if (dart.library.html) 'csv_web_downloader_web.dart';
-import 'xlsx_export_helper.dart';
+import 'package:frontend/core/utils/xlsx_export_helper.dart';
 
 class CsvExportHelper {
   static const MethodChannel _downloadChannel = MethodChannel('com.scanx.app/download');

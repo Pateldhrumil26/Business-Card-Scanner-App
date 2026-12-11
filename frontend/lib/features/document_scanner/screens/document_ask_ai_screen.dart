@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../core/utils/helpers.dart';
-import '../services/gemini_document_service.dart';
+import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/core/utils/helpers.dart';
+import 'package:frontend/features/document_scanner/services/gemini_document_service.dart';
 
 class DocumentAskAiScreen extends StatefulWidget {
   final String documentTitle;

@@ -5,20 +5,21 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'core/config/supabase_config.dart';
-import 'core/constants/app_constants.dart';
-import 'core/constants/app_theme.dart';
-import 'providers/admin_provider.dart';
-import 'providers/auth_provider.dart';
-import 'providers/contact_provider.dart';
-import 'providers/dashboard_provider.dart';
-import 'providers/scan_provider.dart';
-import 'providers/subscription_provider.dart';
-import 'features/qr_scanner/providers/qr_scanner_provider.dart';
-import 'features/qr_scanner/providers/qr_history_provider.dart';
-import 'features/qr_scanner/providers/qr_generator_provider.dart';
-import 'features/document_scanner/providers/document_provider.dart';
-import 'screens/splash_screen.dart';
+import 'package:frontend/core/config/supabase_config.dart';
+import 'package:frontend/core/constants/app_constants.dart';
+import 'package:frontend/core/constants/app_theme.dart';
+import 'package:frontend/features/admin/providers/admin_provider.dart';
+import 'package:frontend/features/auth/providers/auth_provider.dart';
+import 'package:frontend/features/contacts/providers/contact_provider.dart';
+import 'package:frontend/features/dashboard/providers/dashboard_provider.dart';
+import 'package:frontend/features/scanner/providers/scan_provider.dart';
+import 'package:frontend/features/subscription/providers/subscription_provider.dart';
+import 'package:frontend/features/qr_scanner/providers/qr_scanner_provider.dart';
+import 'package:frontend/features/qr_scanner/providers/qr_history_provider.dart';
+import 'package:frontend/features/qr_scanner/providers/qr_generator_provider.dart';
+import 'package:frontend/features/document_scanner/providers/document_provider.dart';
+import 'package:frontend/features/expo_finder/providers/expo_provider.dart';
+import 'package:frontend/features/auth/screens/splash_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -83,6 +84,7 @@ class BusinessCardScannerApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => QrHistoryProvider()),
         ChangeNotifierProvider(create: (_) => QrGeneratorProvider()),
         ChangeNotifierProvider(create: (_) => DocumentProvider()),
+        ChangeNotifierProvider(create: (_) => ExpoProvider()),
       ],
       child: MaterialApp(
         title: AppConstants.appName,

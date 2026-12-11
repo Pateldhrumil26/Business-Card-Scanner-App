@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../core/config/supabase_config.dart';
-import '../models/ai_document_result.dart';
-import '../models/document_model.dart';
+import 'package:frontend/core/config/supabase_config.dart';
+import 'package:frontend/features/document_scanner/models/ai_document_result.dart';
+import 'package:frontend/features/document_scanner/models/document_model.dart';
 
 class DocumentStorageService {
   static final _supabase = SupabaseConfig.client;

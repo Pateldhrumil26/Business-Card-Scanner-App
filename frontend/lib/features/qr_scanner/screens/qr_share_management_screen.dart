@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../core/utils/helpers.dart';
-import '../providers/qr_generator_provider.dart';
+import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/core/utils/helpers.dart';
+import 'package:frontend/features/qr_scanner/providers/qr_generator_provider.dart';
 
 class QrShareManagementScreen extends StatefulWidget {
   const QrShareManagementScreen({super.key});

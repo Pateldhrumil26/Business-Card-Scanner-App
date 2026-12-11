@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
-import 'qr_history_screen.dart';
-import 'qr_scanner_screen.dart';
+import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/features/qr_scanner/screens/qr_history_screen.dart';
+import 'package:frontend/features/qr_scanner/screens/qr_scanner_screen.dart';
 
 class QrDashboardScreen extends StatelessWidget {
   const QrDashboardScreen({super.key});

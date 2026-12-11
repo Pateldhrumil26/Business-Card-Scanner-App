@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:intl/intl.dart';
-import '../../models/contact_model.dart';
+import 'package:frontend/features/contacts/models/contact_model.dart';
 
 /// Pure-Dart minimal `.xlsx` (OOXML) generator with zero external dependencies.
 /// Produces a real Excel workbook readable by Microsoft Excel, Google Sheets, WPS, and LibreOffice.

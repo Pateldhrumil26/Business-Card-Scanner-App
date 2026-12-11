@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../widgets/custom_toast.dart';
-import '../constants/app_colors.dart';
+import 'package:frontend/shared/widgets/app_toast.dart';
+import 'package:frontend/core/constants/app_colors.dart';
 
 class Helpers {
   // Show premium floating toast (with SnackBar fallback if no Overlay exists)

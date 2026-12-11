@@ -8,11 +8,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../core/utils/helpers.dart';
-import '../../../widgets/pressable_scale.dart';
-import '../models/document_model.dart';
-import '../services/document_storage_service.dart';
+import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/core/utils/helpers.dart';
+import 'package:frontend/shared/animations/pressable_scale.dart';
+import 'package:frontend/features/document_scanner/models/document_model.dart';
+import 'package:frontend/features/document_scanner/services/document_storage_service.dart';
 
 class DocumentPdfPreviewScreen extends StatefulWidget {
   final DocumentModel document;

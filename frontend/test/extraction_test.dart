@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/core/utils/local_card_parser.dart';
-import 'package:frontend/models/extraction_result_model.dart';
+import 'package:frontend/features/scanner/models/extraction_result_model.dart';
 
 void main() {
   group('CardExtractionResponse (Gemini JSON)', () {

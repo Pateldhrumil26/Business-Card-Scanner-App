@@ -10,6 +10,8 @@ import { PaymentHistoryPage } from '../modules/subscriptions/pages/PaymentHistor
 import { PremiumFeaturesPage } from '../modules/subscriptions/pages/PremiumFeaturesPage';
 import { PremiumPlansPage } from '../modules/subscriptions/pages/PremiumPlansPage';
 import { SubscriptionDashboardPage } from '../modules/subscriptions/pages/SubscriptionDashboardPage';
+import { ExpoSourcesPage } from '../modules/expos/pages/ExpoSourcesPage';
+import { ExposPage } from '../modules/expos/pages/ExposPage';
 import { UserDetailsPage } from '../modules/users/pages/UserDetailsPage';
 import { UsersPage } from '../modules/users/pages/UsersPage';
 import { AdminLayout } from '../shared/components/AdminLayout';
@@ -37,6 +39,9 @@ export const AppRouter: React.FC = () => {
             <Route path="/subscriptions/customers" element={<CustomerSubscriptionsPage />} />
             <Route path="/subscriptions/payments" element={<PaymentHistoryPage />} />
             <Route path="/subscriptions/features" element={<PremiumFeaturesPage />} />
+
+            <Route path="/expos" element={<ExposPage />} />
+            <Route path="/expos/sources" element={<ExpoSourcesPage />} />
           </Route>
         </Route>
 

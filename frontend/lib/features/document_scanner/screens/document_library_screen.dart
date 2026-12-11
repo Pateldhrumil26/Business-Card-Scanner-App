@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants/app_colors.dart';
-import '../providers/document_provider.dart';
-import 'document_pdf_preview_screen.dart';
+import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/features/document_scanner/providers/document_provider.dart';
+import 'package:frontend/features/document_scanner/screens/document_pdf_preview_screen.dart';
 
 class DocumentLibraryScreen extends StatefulWidget {
   const DocumentLibraryScreen({super.key});

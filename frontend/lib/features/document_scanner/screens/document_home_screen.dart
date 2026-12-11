@@ -3,12 +3,12 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../core/utils/document_scanner_helper.dart';
-import '../../../core/utils/helpers.dart';
-import '../services/document_ocr_service.dart';
-import 'document_library_screen.dart';
-import 'document_review_screen.dart';
+import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/core/utils/document_scanner_helper.dart';
+import 'package:frontend/core/utils/helpers.dart';
+import 'package:frontend/features/document_scanner/services/document_ocr_service.dart';
+import 'package:frontend/features/document_scanner/screens/document_library_screen.dart';
+import 'package:frontend/features/document_scanner/screens/document_review_screen.dart';
 
 class DocumentHomeScreen extends StatefulWidget {
   const DocumentHomeScreen({super.key});

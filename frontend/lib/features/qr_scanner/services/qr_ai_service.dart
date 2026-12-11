@@ -1,5 +1,5 @@
-import '../../../core/config/supabase_config.dart';
-import '../models/qr_extraction_model.dart';
+import 'package:frontend/core/config/supabase_config.dart';
+import 'package:frontend/features/qr_scanner/models/qr_extraction_model.dart';
 
 class QrAiService {
   static Future<QrExtractionModel> extractWithGemini({

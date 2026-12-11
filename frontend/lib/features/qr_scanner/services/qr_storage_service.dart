@@ -1,6 +1,6 @@
-import '../../../core/config/supabase_config.dart';
-import '../models/qr_extraction_model.dart';
-import '../models/qr_scan_model.dart';
+import 'package:frontend/core/config/supabase_config.dart';
+import 'package:frontend/features/qr_scanner/models/qr_extraction_model.dart';
+import 'package:frontend/features/qr_scanner/models/qr_scan_model.dart';
 
 class QrStorageService {
   static final _supabase = SupabaseConfig.client;

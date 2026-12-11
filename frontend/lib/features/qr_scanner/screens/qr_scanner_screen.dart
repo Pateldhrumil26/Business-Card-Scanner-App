@@ -6,11 +6,11 @@ import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../core/utils/helpers.dart';
-import '../providers/qr_scanner_provider.dart';
-import '../services/barcode_scanner_service.dart';
-import 'qr_details_screen.dart';
+import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/core/utils/helpers.dart';
+import 'package:frontend/features/qr_scanner/providers/qr_scanner_provider.dart';
+import 'package:frontend/features/qr_scanner/services/barcode_scanner_service.dart';
+import 'package:frontend/features/qr_scanner/screens/qr_details_screen.dart';
 
 class QrScannerScreen extends StatefulWidget {
   const QrScannerScreen({super.key});

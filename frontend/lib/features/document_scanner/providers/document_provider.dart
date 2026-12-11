@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../models/document_model.dart';
-import '../services/document_storage_service.dart';
+import 'package:frontend/features/document_scanner/models/document_model.dart';
+import 'package:frontend/features/document_scanner/services/document_storage_service.dart';
 
 class DocumentProvider with ChangeNotifier {
   final List<DocumentModel> _documents = [];

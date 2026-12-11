@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:printing/printing.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../core/utils/helpers.dart';
-import '../../../widgets/pressable_scale.dart';
-import '../models/ai_document_result.dart';
-import '../services/document_pdf_service.dart';
-import '../services/document_storage_service.dart';
-import '../services/gemini_document_service.dart';
+import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/core/utils/helpers.dart';
+import 'package:frontend/shared/animations/pressable_scale.dart';
+import 'package:frontend/features/document_scanner/models/ai_document_result.dart';
+import 'package:frontend/features/document_scanner/services/document_pdf_service.dart';
+import 'package:frontend/features/document_scanner/services/document_storage_service.dart';
+import 'package:frontend/features/document_scanner/services/gemini_document_service.dart';
 
 class DocumentReviewScreen extends StatefulWidget {
   final List<Uint8List> pageImages;

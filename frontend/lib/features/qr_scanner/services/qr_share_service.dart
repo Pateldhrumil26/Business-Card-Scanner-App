@@ -1,5 +1,5 @@
-import '../../../core/config/supabase_config.dart';
-import '../models/qr_share_model.dart';
+import 'package:frontend/core/config/supabase_config.dart';
+import 'package:frontend/features/qr_scanner/models/qr_share_model.dart';
 
 class QrShareService {
   static final _supabase = SupabaseConfig.client;

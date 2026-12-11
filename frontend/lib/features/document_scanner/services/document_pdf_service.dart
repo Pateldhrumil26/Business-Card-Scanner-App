@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import '../models/ai_document_result.dart';
+import 'package:frontend/features/document_scanner/models/ai_document_result.dart';
 
 class DocumentPdfService {
   /// Generates a clean, computer-typed white A4 PDF from AI-structured data & OCR text.

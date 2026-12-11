@@ -1,4 +1,4 @@
-import '../../models/contact_model.dart';
+import 'package:frontend/features/contacts/models/contact_model.dart';
 
 class VcfHelper {
   /// Generate vCard 3.0 string directly on the client
