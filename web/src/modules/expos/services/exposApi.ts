@@ -307,6 +307,14 @@ function removeLocalExtraSource(url: string): void {
   localStorage.setItem(LOCAL_SOURCES_KEY, JSON.stringify(list));
 }
 
+function formatFriendlyFetchError(rawError: string): string {
+  const err = rawError.trim();
+  if (/HTTP\s*403|cloudflare|just a moment|blocked/i.test(err)) {
+    return 'Blocked by website Cloudflare / anti-bot security (HTTP 403). Automated scraping is blocked by this domain — use official expo URLs or Eventbrite / India Expo Mart / HITEX, or add the expo manually in Live India Expos.';
+  }
+  return err || 'Could not reach website.';
+}
+
 async function fetchWebsiteHtmlFromAdminServer(targetUrl: string): Promise<{
   ok: boolean;
   html: string;
@@ -321,7 +329,7 @@ async function fetchWebsiteHtmlFromAdminServer(targetUrl: string): Promise<{
       return {
         ok: Boolean(payload.ok),
         html: payload.html ?? '',
-        error: payload.error ?? '',
+        error: payload.ok ? '' : formatFriendlyFetchError(payload.error ?? ''),
       };
     }
   } catch {

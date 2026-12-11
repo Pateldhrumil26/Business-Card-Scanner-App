@@ -136,6 +136,26 @@ export function PublicSharePage() {
                 ) : null,
               )}
             </div>
+            {data.sharedData &&
+              Boolean(data.sharedData.full_name || data.sharedData.phone || data.sharedData.email) && (
+                <button
+                  type="button"
+                  onClick={() => downloadVCard(data.sharedData!)}
+                  style={{
+                    marginTop: 16,
+                    width: '100%',
+                    padding: '12px 16px',
+                    background: '#056BEB',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: 10,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Save Contact (.vcf)
+                </button>
+              )}
           </div>
         )}
       </div>
