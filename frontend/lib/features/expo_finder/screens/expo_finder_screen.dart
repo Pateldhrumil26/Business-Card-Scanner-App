@@ -190,11 +190,9 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
                     const SizedBox(height: 6),
                     InkWell(
                       onTap: () async {
-                        final range = await showDateRangePicker(
-                          context: ctx,
-                          firstDate: DateTime(2024),
-                          lastDate: DateTime(2032),
-                          initialDateRange: pickedRange,
+                        final range = await _showCompactDateRangeDialog(
+                          ctx,
+                          initialRange: pickedRange,
                         );
                         if (range != null) {
                           setModalState(() => pickedRange = range);
@@ -592,6 +590,332 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
       label: label,
       selected: provider.statusFilter == key,
       onTap: () => provider.setStatusFilter(key),
+    );
+  }
+
+  Future<DateTimeRange?> _showCompactDateRangeDialog(
+    BuildContext context, {
+    DateTimeRange? initialRange,
+  }) {
+    final now = DateTime.now();
+    DateTime displayMonth = DateTime(
+      (initialRange?.start ?? now).year,
+      (initialRange?.start ?? now).month,
+      1,
+    );
+    DateTime? startDate = initialRange != null
+        ? DateTime(initialRange.start.year, initialRange.start.month, initialRange.start.day)
+        : null;
+    DateTime? endDate = initialRange != null
+        ? DateTime(initialRange.end.year, initialRange.end.month, initialRange.end.day)
+        : null;
+
+    return showDialog<DateTimeRange>(
+      context: context,
+      barrierColor: const Color(0x660F172A),
+      builder: (dialogCtx) {
+        return StatefulBuilder(
+          builder: (dCtx, setDialogState) {
+            final firstWeekdayOffset = displayMonth.weekday % 7; // Sun=0..Sat=6
+            final daysInMonth =
+                DateTime(displayMonth.year, displayMonth.month + 1, 0).day;
+            final totalCells = ((firstWeekdayOffset + daysInMonth + 6) ~/ 7) * 7;
+
+            bool isSameDay(DateTime a, DateTime b) =>
+                a.year == b.year && a.month == b.month && a.day == b.day;
+
+            void onDayTap(DateTime tapped) {
+              setDialogState(() {
+                if (startDate == null || (startDate != null && endDate != null)) {
+                  startDate = tapped;
+                  endDate = null;
+                } else if (tapped.isBefore(startDate!)) {
+                  endDate = startDate;
+                  startDate = tapped;
+                } else {
+                  endDate = tapped;
+                }
+              });
+            }
+
+            void applyPreset(DateTime s, DateTime e) {
+              setDialogState(() {
+                startDate = DateTime(s.year, s.month, s.day);
+                endDate = DateTime(e.year, e.month, e.day);
+                displayMonth = DateTime(s.year, s.month, 1);
+              });
+            }
+
+            return Dialog(
+              backgroundColor: Colors.white,
+              insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: AppColors.blueTint,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              LucideIcons.calendar,
+                              size: 16,
+                              color: AppColors.brandBlue,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Event Date Window',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  startDate == null
+                                      ? 'Tap start and end date'
+                                      : endDate == null
+                                          ? '${DateFormat('dd MMM yyyy').format(startDate!)} — Pick end date'
+                                          : '${DateFormat('dd MMM').format(startDate!)} – ${DateFormat('dd MMM yyyy').format(endDate!)}',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.brandBlue,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(LucideIcons.x, size: 18),
+                            onPressed: () => Navigator.of(dialogCtx).pop(),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+
+                      // Quick Range Presets
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            AppFilterChip(
+                              label: 'This Week',
+                              selected: false,
+                              onTap: () => applyPreset(
+                                now,
+                                now.add(const Duration(days: 7)),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            AppFilterChip(
+                              label: 'This Month',
+                              selected: false,
+                              onTap: () => applyPreset(
+                                DateTime(now.year, now.month, 1),
+                                DateTime(now.year, now.month + 1, 0),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            AppFilterChip(
+                              label: 'Next 3 Months',
+                              selected: false,
+                              onTap: () => applyPreset(
+                                now,
+                                DateTime(now.year, now.month + 3, now.day),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Month Navigation
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(LucideIcons.chevronLeft, size: 18),
+                            onPressed: () => setDialogState(() {
+                              displayMonth = DateTime(
+                                displayMonth.year,
+                                displayMonth.month - 1,
+                                1,
+                              );
+                            }),
+                          ),
+                          Text(
+                            DateFormat('MMMM yyyy').format(displayMonth),
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(LucideIcons.chevronRight, size: 18),
+                            onPressed: () => setDialogState(() {
+                              displayMonth = DateTime(
+                                displayMonth.year,
+                                displayMonth.month + 1,
+                                1,
+                              );
+                            }),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+
+                      // Weekday Labels
+                      Row(
+                        children: const ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+                            .map(
+                              (d) => Expanded(
+                                child: Center(
+                                  child: Text(
+                                    d,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                      const SizedBox(height: 6),
+
+                      // Compact Calendar Grid
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: totalCells,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 7,
+                          mainAxisSpacing: 4,
+                          crossAxisSpacing: 2,
+                          childAspectRatio: 1.15,
+                        ),
+                        itemBuilder: (_, idx) {
+                          final dayNum = idx - firstWeekdayOffset + 1;
+                          if (dayNum < 1 || dayNum > daysInMonth) {
+                            return const SizedBox.shrink();
+                          }
+                          final cellDate = DateTime(
+                            displayMonth.year,
+                            displayMonth.month,
+                            dayNum,
+                          );
+                          final isStart =
+                              startDate != null && isSameDay(cellDate, startDate!);
+                          final isEnd =
+                              endDate != null && isSameDay(cellDate, endDate!);
+                          final inBetween = startDate != null &&
+                              endDate != null &&
+                              cellDate.isAfter(startDate!) &&
+                              cellDate.isBefore(endDate!);
+                          final isToday = isSameDay(
+                            cellDate,
+                            DateTime(now.year, now.month, now.day),
+                          );
+
+                          return GestureDetector(
+                            onTap: () => onDayTap(cellDate),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: (isStart || isEnd)
+                                    ? AppColors.brandBlue
+                                    : inBetween
+                                        ? AppColors.blueTint
+                                        : Colors.transparent,
+                                borderRadius: BorderRadius.circular(10),
+                                border: isToday && !isStart && !isEnd
+                                    ? Border.all(
+                                        color: AppColors.brandBlue,
+                                        width: 1,
+                                      )
+                                    : null,
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '$dayNum',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: (isStart || isEnd || isToday)
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: (isStart || isEnd)
+                                      ? Colors.white
+                                      : inBetween
+                                          ? AppColors.brandBlue
+                                          : AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Bottom Actions
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppButton(
+                              text: 'Cancel',
+                              variant: AppButtonVariant.secondary,
+                              height: 40,
+                              onPressed: () => Navigator.of(dialogCtx).pop(),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: AppButton(
+                              text: 'Apply',
+                              height: 40,
+                              onPressed: startDate == null
+                                  ? null
+                                  : () => Navigator.of(dialogCtx).pop(
+                                        DateTimeRange(
+                                          start: startDate!,
+                                          end: endDate ?? startDate!,
+                                        ),
+                                      ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

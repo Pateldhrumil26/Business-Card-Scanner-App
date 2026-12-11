@@ -85,10 +85,18 @@ export const UsersPage: React.FC = () => {
     load(1);
   };
 
+  const sanitizeMobileDigits = (value: string) =>
+    value.replace(/\D/g, '').slice(0, 10);
+
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanMobile = cMobile.trim();
     if (!cName.trim() || !cEmail.trim() || cPassword.length < 6) {
       showToast('Name, email, and password (min 6 chars) are required.', true);
+      return;
+    }
+    if (cleanMobile.length > 0 && !/^\d{10}$/.test(cleanMobile)) {
+      showToast('Mobile number must be exactly 10 digits (numbers only).', true);
       return;
     }
     setMutating(true);
@@ -127,6 +135,11 @@ export const UsersPage: React.FC = () => {
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editUser || !eName.trim()) return;
+    const cleanMobile = eMobile.trim();
+    if (cleanMobile.length > 0 && !/^\d{10}$/.test(cleanMobile)) {
+      showToast('Mobile number must be exactly 10 digits (numbers only).', true);
+      return;
+    }
     setMutating(true);
     try {
       await updateUser({
@@ -406,7 +419,17 @@ export const UsersPage: React.FC = () => {
             <form onSubmit={handleCreateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <input className="input" placeholder="Full Name *" value={cName} onChange={(e) => setCName(e.target.value)} required />
               <input className="input" type="email" placeholder="Email Address *" value={cEmail} onChange={(e) => setCEmail(e.target.value)} required />
-              <input className="input" type="tel" placeholder="Mobile Number" value={cMobile} onChange={(e) => setCMobile(e.target.value)} />
+              <input
+                className="input"
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                pattern="[0-9]{10}"
+                title="Enter a valid 10-digit mobile number"
+                placeholder="Mobile Number (10 digits)"
+                value={cMobile}
+                onChange={(e) => setCMobile(sanitizeMobileDigits(e.target.value))}
+              />
               <input className="input" placeholder="Gemini API Key (AIza...)" value={cGeminiKey} onChange={(e) => setCGeminiKey(e.target.value)} />
               <div style={{ position: 'relative' }}>
                 <input
@@ -457,7 +480,17 @@ export const UsersPage: React.FC = () => {
             <h3 style={{ margin: '0 0 14px', fontSize: 18 }}>Edit User Profile</h3>
             <form onSubmit={handleEditSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <input className="input" placeholder="Full Name *" value={eName} onChange={(e) => setEName(e.target.value)} required />
-              <input className="input" placeholder="Mobile Number" value={eMobile} onChange={(e) => setEMobile(e.target.value)} />
+              <input
+                className="input"
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                pattern="[0-9]{10}"
+                title="Enter a valid 10-digit mobile number"
+                placeholder="Mobile Number (10 digits)"
+                value={eMobile}
+                onChange={(e) => setEMobile(sanitizeMobileDigits(e.target.value))}
+              />
               <div>
                 <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 5, color: 'var(--text-secondary)' }}>
                   Gemini API Key

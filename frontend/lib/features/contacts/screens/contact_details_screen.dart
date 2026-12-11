@@ -344,6 +344,13 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        toolbarHeight: 62,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: AppColors.border),
+        ),
         leading: Center(
           child: AppHeaderIconButton(
             icon: AppIcons.back,
@@ -353,7 +360,14 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
             onTap: () => Navigator.of(context).pop(),
           ),
         ),
-        title: const Text('Contact Details'),
+        title: const Text(
+          'Contact Details',
+          style: TextStyle(
+            fontSize: 17.5,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
+          ),
+        ),
         actions: [
           PopupMenuButton<String>(
             icon: const Icon(AppIcons.more, size: 18, color: AppColors.textPrimary),
@@ -413,6 +427,96 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // 0. Contact Identity Header Card (matches ScanX design system)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.border),
+                  boxShadow: AppColors.cardShadow,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        gradient: AppColors.fabGradient,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        Helpers.getInitials(_contact.personName),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 17,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _contact.personName,
+                            style: const TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          if (_contact.designation.trim().isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              _contact.designation,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.brandBlue,
+                              ),
+                            ),
+                          ],
+                          if (_contact.companyName.trim().isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              _contact.companyName,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (_contact.folderName.trim().isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.blueTint,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          _contact.folderName.trim(),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.brandBlue,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+
               // 1. Card Images (matching Admin Scanned Card Details)
               Container(
                 width: double.infinity,
@@ -500,63 +604,83 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
                       ),
                     ],
                     const SizedBox(height: 14),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
+                    LayoutBuilder(
+                      builder: (ctx, constraints) {
+                        const spacing = 8.0;
+                        final tileWidth = (constraints.maxWidth - spacing * 2) / 3;
+                        final tiles = <Widget>[
                           if (_contact.phone.isNotEmpty)
-                            _buildActionTileWrap(
-                              icon: AppIcons.phone,
-                              label: 'Call',
-                              bgColor: AppColors.blueTint,
-                              fgColor: AppColors.brandBlue,
-                              onTap: () => Helpers.launchCall(context, _contact.phone),
+                            SizedBox(
+                              width: tileWidth,
+                              child: AppActionTile(
+                                icon: AppIcons.phone,
+                                label: 'Call',
+                                backgroundColor: AppColors.blueTint,
+                                foregroundColor: AppColors.brandBlue,
+                                onTap: () => Helpers.launchCall(context, _contact.phone),
+                              ),
                             ),
                           if (_contact.email.isNotEmpty)
-                            _buildActionTileWrap(
-                              icon: AppIcons.email,
-                              label: 'Email',
-                              bgColor: AppColors.purpleTint,
-                              fgColor: AppColors.purple,
-                              onTap: () => Helpers.launchEmail(context, _contact.email),
+                            SizedBox(
+                              width: tileWidth,
+                              child: AppActionTile(
+                                icon: AppIcons.email,
+                                label: 'Email',
+                                backgroundColor: AppColors.purpleTint,
+                                foregroundColor: AppColors.purple,
+                                onTap: () => Helpers.launchEmail(context, _contact.email),
+                              ),
                             ),
                           if (_contact.website.isNotEmpty)
-                            _buildActionTileWrap(
-                              icon: AppIcons.website,
-                              label: 'Website',
-                              bgColor: AppColors.greenTint,
-                              fgColor: AppColors.green,
-                              onTap: () => Helpers.launchWeb(context, _contact.website),
+                            SizedBox(
+                              width: tileWidth,
+                              child: AppActionTile(
+                                icon: AppIcons.website,
+                                label: 'Website',
+                                backgroundColor: AppColors.greenTint,
+                                foregroundColor: AppColors.green,
+                                onTap: () => Helpers.launchWeb(context, _contact.website),
+                              ),
                             ),
-                          _buildActionTileWrap(
-                            icon: AppIcons.share,
-                            label: 'Share',
-                            bgColor: AppColors.amberTint,
-                            fgColor: AppColors.amber,
-                            onTap: () => _handleShareVcf(context),
+                          SizedBox(
+                            width: tileWidth,
+                            child: AppActionTile(
+                              icon: AppIcons.share,
+                              label: 'Share',
+                              backgroundColor: AppColors.amberTint,
+                              foregroundColor: AppColors.amber,
+                              onTap: () => _handleShareVcf(context),
+                            ),
                           ),
-                          _buildActionTileWrap(
-                            icon: AppIcons.copy,
-                            label: 'Copy',
-                            bgColor: AppColors.surfaceVariant,
-                            fgColor: const Color(0xFF374151),
-                            onTap: () {
-                              final lines = <String>[
-                                if (_contact.personName.trim().isNotEmpty) 'Name: ${_contact.personName.trim()}',
-                                if (_contact.designation.trim().isNotEmpty) 'Title: ${_contact.designation.trim()}',
-                                if (_contact.companyName.trim().isNotEmpty) 'Company: ${_contact.companyName.trim()}',
-                                if (_contact.phone.trim().isNotEmpty) 'Phone: ${_contact.phone.trim()}',
-                                if (_contact.email.trim().isNotEmpty) 'Email: ${_contact.email.trim()}',
-                                if (_contact.website.trim().isNotEmpty) 'Website: ${_contact.website.trim()}',
-                                if (_contact.address.trim().isNotEmpty) 'Address: ${_contact.address.trim()}',
-                              ];
-                              Clipboard.setData(ClipboardData(text: lines.join('\n')));
-                              Helpers.showSnackBar(context, 'Contact details copied to clipboard', isSuccess: true);
-                            },
+                          SizedBox(
+                            width: tileWidth,
+                            child: AppActionTile(
+                              icon: AppIcons.copy,
+                              label: 'Copy',
+                              backgroundColor: AppColors.surfaceVariant,
+                              foregroundColor: const Color(0xFF374151),
+                              onTap: () {
+                                final lines = <String>[
+                                  if (_contact.personName.trim().isNotEmpty) 'Name: ${_contact.personName.trim()}',
+                                  if (_contact.designation.trim().isNotEmpty) 'Title: ${_contact.designation.trim()}',
+                                  if (_contact.companyName.trim().isNotEmpty) 'Company: ${_contact.companyName.trim()}',
+                                  if (_contact.phone.trim().isNotEmpty) 'Phone: ${_contact.phone.trim()}',
+                                  if (_contact.email.trim().isNotEmpty) 'Email: ${_contact.email.trim()}',
+                                  if (_contact.website.trim().isNotEmpty) 'Website: ${_contact.website.trim()}',
+                                  if (_contact.address.trim().isNotEmpty) 'Address: ${_contact.address.trim()}',
+                                ];
+                                Clipboard.setData(ClipboardData(text: lines.join('\n')));
+                                Helpers.showSnackBar(context, 'Contact details copied to clipboard', isSuccess: true);
+                              },
+                            ),
                           ),
-                        ],
-                      ),
+                        ];
+                        return Wrap(
+                          spacing: spacing,
+                          runSpacing: spacing,
+                          children: tiles,
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -826,28 +950,6 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
         ),
       );
     }
-  }
-
-  Widget _buildActionTileWrap({
-    required IconData icon,
-    required String label,
-    required Color bgColor,
-    required Color fgColor,
-    required VoidCallback onTap,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: SizedBox(
-        width: 70,
-        child: AppActionTile(
-          icon: icon,
-          label: label,
-          backgroundColor: bgColor,
-          foregroundColor: fgColor,
-          onTap: onTap,
-        ),
-      ),
-    );
   }
 
   Widget _adminStyleInfoRow(String label, String value, {VoidCallback? onTap}) {
