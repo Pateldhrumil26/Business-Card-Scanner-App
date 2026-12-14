@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { CreditCard, Download, RefreshCw, Search } from 'lucide-react';
+import { CreditCard, Download, Eye, RefreshCw, Search } from 'lucide-react';
 import { useToast } from '../../../app/ToastContext';
 import { AppSelect } from '../../../shared/components/AppSelect';
-import { SkeletonCardList } from '../../../shared/components/SkeletonLoader';
+import { ErpActionMenu, ErpPagination } from '../../../shared/components/ErpTableControls';
+import { SkeletonTableRows } from '../../../shared/components/SkeletonLoader';
 import { CardDetailModal } from '../../../shared/components/CardDetailModal';
 import {
   AdminDateRangePreset,
@@ -12,6 +13,8 @@ import {
 import { exportContactsToXlsx, formatDateTime } from '../../../shared/utils/exportExcel';
 import { fetchAllUsersDropdown } from '../../users/services/usersApi';
 import { fetchAllContactsForExport, fetchScannedCards } from '../services/cardsApi';
+
+const PAGE_SIZE = 10;
 
 export const ScannedCardsPage: React.FC = () => {
   const { showToast } = useToast();
@@ -50,6 +53,7 @@ export const ScannedCardsPage: React.FC = () => {
         customTo,
         sortDescending: true,
         page: targetPage,
+        pageSize: PAGE_SIZE,
       });
       setCards(res.cards);
       setTotal(res.total);
@@ -98,7 +102,7 @@ export const ScannedCardsPage: React.FC = () => {
     load(1);
   };
 
-  const totalPages = Math.max(1, Math.ceil(total / 20));
+  const startIndex = (page - 1) * PAGE_SIZE;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -207,115 +211,151 @@ export const ScannedCardsPage: React.FC = () => {
         )}
       </div>
 
-      {/* Cards List */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {loading ? (
-          <SkeletonCardList count={4} showAvatar={false} />
-        ) : cards.length === 0 ? (
-          <div className="card" style={{ padding: 32, textAlign: 'center', color: 'var(--text-secondary)' }}>
-            No scanned cards found.
-          </div>
-        ) : (
-          cards.map((item) => {
-            const c = item.contact;
-            const title = c?.personName || c?.companyName || 'Scanned Card';
-            const statusClass =
-              item.processingStatus === 'completed'
-                ? 'badge-success'
-                : item.processingStatus === 'failed'
-                ? 'badge-error'
-                : 'badge-neutral';
+      {/* Cards ERP Table */}
+      <div className="card" style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <thead>
+            <tr
+              style={{
+                borderBottom: '1px solid var(--border)',
+                background: '#F8FAFC',
+                textAlign: 'left',
+                color: 'var(--text-secondary)',
+                fontSize: 12,
+                textTransform: 'uppercase',
+                letterSpacing: '0.03em',
+              }}
+            >
+              <th style={{ padding: '12px 14px', width: 44 }}>#</th>
+              <th style={{ padding: '12px 14px' }}>Card &amp; Company</th>
+              <th style={{ padding: '12px 14px' }}>Contact Info</th>
+              <th style={{ padding: '12px 14px' }}>Owner</th>
+              <th style={{ padding: '12px 14px' }}>Status</th>
+              <th style={{ padding: '12px 14px' }}>Scanned At</th>
+              <th style={{ padding: '12px 14px', textAlign: 'right', width: 72 }}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <SkeletonTableRows rows={6} cols={7} />
+            ) : cards.length === 0 ? (
+              <tr>
+                <td colSpan={7} style={{ padding: 36, textAlign: 'center', color: 'var(--text-secondary)' }}>
+                  No scanned cards found.
+                </td>
+              </tr>
+            ) : (
+              cards.map((item, idx) => {
+                const c = item.contact;
+                const title = c?.personName || c?.companyName || 'Scanned Card';
+                const statusClass =
+                  item.processingStatus === 'completed'
+                    ? 'badge-success'
+                    : item.processingStatus === 'failed'
+                    ? 'badge-error'
+                    : 'badge-neutral';
 
-            return (
-              <div
-                key={item.cardId}
-                className="card"
-                onClick={() => setSelectedCard(item)}
-                style={{ padding: 14, cursor: 'pointer', display: 'flex', gap: 14, alignItems: 'flex-start' }}
-              >
-                {item.originalImage ? (
-                  <img
-                    src={item.originalImage}
-                    alt={title}
-                    style={{
-                      width: 96,
-                      height: 64,
-                      objectFit: 'cover',
-                      borderRadius: 8,
-                      border: '1px solid var(--border)',
-                      flexShrink: 0,
-                    }}
-                  />
-                ) : (
-                  <div
-                    style={{
-                      width: 96,
-                      height: 64,
-                      borderRadius: 8,
-                      background: 'var(--surface-variant)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
+                return (
+                  <tr
+                    key={item.cardId}
+                    onClick={() => setSelectedCard(item)}
+                    style={{ borderBottom: '1px solid var(--border-light)', cursor: 'pointer' }}
                   >
-                    <CreditCard size={22} color="var(--text-muted)" />
-                  </div>
-                )}
+                    <td style={{ padding: '12px 14px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                      {startIndex + idx + 1}
+                    </td>
+                    <td style={{ padding: '12px 14px', minWidth: 230 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        {item.originalImage ? (
+                          <img
+                            src={item.originalImage}
+                            alt={title}
+                            style={{
+                              width: 68,
+                              height: 44,
+                              objectFit: 'cover',
+                              borderRadius: 8,
+                              border: '1px solid var(--border)',
+                              flexShrink: 0,
+                            }}
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              width: 68,
+                              height: 44,
+                              borderRadius: 8,
+                              background: 'var(--surface-variant)',
+                              border: '1px solid var(--border)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
+                            }}
+                          >
+                            <CreditCard size={18} color="var(--text-muted)" />
+                          </div>
+                        )}
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text-primary)' }}>
+                            {title}
+                          </div>
+                          {c?.companyName && (
+                            <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+                              {c.companyName}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td style={{ padding: '12px 14px', color: 'var(--text-secondary)', minWidth: 180 }}>
+                      {c?.phone && <div style={{ fontSize: 12.5 }}>{c.phone}</div>}
+                      {c?.email && <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{c.email}</div>}
+                      {c?.city && <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{c.city}</div>}
+                      {!c?.phone && !c?.email && !c?.city && '—'}
+                    </td>
+                    <td style={{ padding: '12px 14px' }}>
+                      <div style={{ fontWeight: 600 }}>{item.ownerName || 'User'}</div>
+                      <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{item.ownerEmail}</div>
+                    </td>
+                    <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
+                      <span className={`badge ${statusClass}`}>
+                        {item.processingStatus.charAt(0).toUpperCase() + item.processingStatus.slice(1)}
+                      </span>
+                    </td>
+                    <td style={{ padding: '12px 14px', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
+                      {formatDateTime(item.createdAt)}
+                    </td>
+                    <td
+                      style={{ padding: '12px 14px', textAlign: 'right' }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <ErpActionMenu
+                        openUpward={idx >= cards.length - 2 && cards.length > 2}
+                        actions={[
+                          {
+                            label: 'View Card Details',
+                            icon: <Eye size={14} />,
+                            onClick: () => setSelectedCard(item),
+                          },
+                        ]}
+                      />
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
 
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <div style={{ fontWeight: 700, fontSize: 15 }}>{title}</div>
-                    <span className={`badge ${statusClass}`}>
-                      {item.processingStatus.charAt(0).toUpperCase() + item.processingStatus.slice(1)}
-                    </span>
-                  </div>
-                  {c?.companyName && (
-                    <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', marginTop: 2 }}>{c.companyName}</div>
-                  )}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 6 }}>
-                    {c?.phone && <span>📞 {c.phone}</span>}
-                    {c?.email && <span>✉️ {c.email}</span>}
-                    {c?.city && <span>📍 {c.city}</span>}
-                  </div>
-                  <div
-                    style={{
-                      marginTop: 8,
-                      paddingTop: 8,
-                      borderTop: '1px solid var(--border-light)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: 8,
-                      fontSize: 12,
-                      color: 'var(--text-muted)',
-                    }}
-                  >
-                    <span>
-                      👤 {item.ownerName || 'User'} ({item.ownerEmail})
-                    </span>
-                    <span>🕒 {formatDateTime(item.createdAt)}</span>
-                  </div>
-                </div>
-              </div>
-            );
-          })
-        )}
+        <ErpPagination
+          totalItems={total}
+          pageSize={PAGE_SIZE}
+          currentPage={page}
+          onPageChange={setPage}
+          itemLabel="cards"
+        />
       </div>
-
-      {totalPages > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12 }}>
-          <button className="btn btn-outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            Previous
-          </button>
-          <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-            Page {page} of {totalPages}
-          </span>
-          <button className="btn btn-outline" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-            Next
-          </button>
-        </div>
-      )}
 
       {selectedCard && <CardDetailModal item={selectedCard} onClose={() => setSelectedCard(null)} />}
     </div>

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Calendar, Eye, EyeOff, Globe, MapPin, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { Calendar, Eye, EyeOff, Globe, MapPin, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
 import { useToast } from '../../../app/ToastContext';
 import { AppSelect } from '../../../shared/components/AppSelect';
-import { SkeletonCardList } from '../../../shared/components/SkeletonLoader';
+import { ErpActionMenu, ErpPagination } from '../../../shared/components/ErpTableControls';
+import { SkeletonTableRows } from '../../../shared/components/SkeletonLoader';
 import {
   deleteExpoRecord,
   fetchAdminExpos,
@@ -39,12 +40,16 @@ function resolveExpoThumb(expo: ExpoRecord): string {
   return `https://wsrv.nl/?url=${encodeURIComponent(raw)}&w=240&h=150&fit=cover&output=jpg`;
 }
 
+const PAGE_SIZE = 10;
+
 export const ExposPage: React.FC = () => {
   const { showToast } = useToast();
   const [expos, setExpos] = useState<ExpoRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [industryFilter, setIndustryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'active' | 'hidden'>('active');
+  const [page, setPage] = useState(1);
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -77,6 +82,7 @@ export const ExposPage: React.FC = () => {
   const filtered = expos.filter((e) => {
     if (statusFilter === 'active' && !e.is_published) return false;
     if (statusFilter === 'hidden' && e.is_published) return false;
+    if (industryFilter !== 'all' && e.industry !== industryFilter) return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -86,6 +92,11 @@ export const ExposPage: React.FC = () => {
       e.industry.toLowerCase().includes(q)
     );
   });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const paginatedExpos = filtered.slice(startIndex, startIndex + PAGE_SIZE);
 
   const handleSave = async (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -107,10 +118,10 @@ export const ExposPage: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 1020 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Live India Expos</h1>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Live India Expos ({expos.length})</h1>
           <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 3 }}>
             All India business expos currently stored in Supabase and shown in the mobile application.
           </div>
@@ -140,20 +151,47 @@ export const ExposPage: React.FC = () => {
         </div>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <input
-          className="input"
-          style={{ maxWidth: 420 }}
-          placeholder="Search India expos by name, city, state, industry..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+      <div className="card" style={{ padding: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+        <div style={{ display: 'flex', gap: 10, flex: '1 1 320px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ position: 'relative', flex: '1 1 240px', maxWidth: 380 }}>
+            <Search
+              size={15}
+              color="var(--text-muted)"
+              style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}
+            />
+            <input
+              className="input"
+              style={{ paddingLeft: 36 }}
+              placeholder="Search India expos by name, city, state, industry..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+          <AppSelect
+            style={{ width: 220 }}
+            value={industryFilter}
+            onChange={(val) => {
+              setIndustryFilter(val);
+              setPage(1);
+            }}
+            options={[
+              { value: 'all', label: 'All Industries' },
+              ...INDIA_INDUSTRIES.map((i) => ({ value: i, label: i })),
+            ]}
+          />
+        </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button
             type="button"
             className={`btn ${statusFilter === 'active' ? 'btn-primary' : 'btn-outline'}`}
             style={{ padding: '8px 14px', fontSize: 12.5 }}
-            onClick={() => setStatusFilter('active')}
+            onClick={() => {
+              setStatusFilter('active');
+              setPage(1);
+            }}
           >
             Active / Live ({activeExposCount})
           </button>
@@ -161,105 +199,165 @@ export const ExposPage: React.FC = () => {
             type="button"
             className={`btn ${statusFilter === 'hidden' ? 'btn-primary' : 'btn-outline'}`}
             style={{ padding: '8px 14px', fontSize: 12.5 }}
-            onClick={() => setStatusFilter('hidden')}
+            onClick={() => {
+              setStatusFilter('hidden');
+              setPage(1);
+            }}
           >
             Deactivated / Hidden ({hiddenExposCount})
           </button>
         </div>
       </div>
 
-      <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {loading && expos.length === 0 ? (
-          <SkeletonCardList count={4} showAvatar={false} />
-        ) : filtered.length === 0 ? (
-          <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-secondary)' }}>No matching expos found.</div>
-        ) : (
-          filtered.map((expo) => (
-            <div
-              key={expo.id}
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: 14,
-                flexWrap: 'wrap',
-                padding: '13px 15px',
-                borderRadius: 12,
-                border: '1px solid var(--border)',
-              }}
-            >
-              {resolveExpoThumb(expo) && (
-                <img
-                  src={resolveExpoThumb(expo)}
-                  alt={expo.name}
-                  style={{
-                    width: 88,
-                    height: 58,
-                    borderRadius: 8,
-                    objectFit: 'cover',
-                    border: '1px solid var(--border)',
-                    flexShrink: 0,
-                  }}
-                />
-              )}
-              <div style={{ flex: 1, minWidth: 240 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span style={{ fontWeight: 700, fontSize: 14.5 }}>{expo.name}</span>
-                  <span className={`badge ${expo.is_published ? 'badge-success' : 'badge-neutral'}`}>
-                    {expo.is_published ? 'Published (Visible)' : 'Hidden'}
-                  </span>
-                  <span className="badge badge-blue">{expo.industry}</span>
-                </div>
-                <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 6 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <Calendar size={13} /> {expo.start_date} → {expo.end_date}
-                  </span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <MapPin size={13} /> {[expo.venue_name, expo.city, expo.state].filter(Boolean).join(', ')}
-                  </span>
-                  {(expo.source_url || expo.official_website) && (
-                    <a
-                      href={expo.source_url || expo.official_website}
-                      target="_blank"
-                      rel="noreferrer"
-                      style={{ color: 'var(--brand-blue)', display: 'inline-flex', alignItems: 'center', gap: 4, textDecoration: 'none' }}
-                    >
-                      <Globe size={13} /> {expo.source_url || expo.official_website}
-                    </a>
-                  )}
-                </div>
-              </div>
+      <div className="card" style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <thead>
+            <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left', color: 'var(--text-secondary)', background: '#F8FAFC' }}>
+              <th style={{ padding: '12px 14px', width: 44 }}>#</th>
+              <th style={{ padding: '12px 14px' }}>Expo</th>
+              <th style={{ padding: '12px 14px' }}>Industry</th>
+              <th style={{ padding: '12px 14px' }}>Event Dates</th>
+              <th style={{ padding: '12px 14px' }}>Venue &amp; City</th>
+              <th style={{ padding: '12px 14px' }}>Status</th>
+              <th style={{ padding: '12px 14px', textAlign: 'right' }}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && expos.length === 0 ? (
+              <SkeletonTableRows rows={6} cols={7} />
+            ) : paginatedExpos.length === 0 ? (
+              <tr>
+                <td colSpan={7} style={{ padding: 28, textAlign: 'center', color: 'var(--text-secondary)' }}>
+                  No matching expos found.
+                </td>
+              </tr>
+            ) : (
+              paginatedExpos.map((expo, idx) => {
+                const thumb = resolveExpoThumb(expo);
+                const website = expo.source_url || expo.official_website;
+                return (
+                  <tr key={expo.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                    <td style={{ padding: '12px 14px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                      {startIndex + idx + 1}
+                    </td>
+                    <td style={{ padding: '12px 14px', minWidth: 260 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        {thumb ? (
+                          <img
+                            src={thumb}
+                            alt={expo.name}
+                            style={{
+                              width: 64,
+                              height: 44,
+                              borderRadius: 8,
+                              objectFit: 'cover',
+                              border: '1px solid var(--border)',
+                              flexShrink: 0,
+                            }}
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              width: 64,
+                              height: 44,
+                              borderRadius: 8,
+                              background: '#F1F5F9',
+                              border: '1px solid var(--border)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              color: 'var(--text-muted)',
+                              flexShrink: 0,
+                            }}
+                          >
+                            <Globe size={16} />
+                          </div>
+                        )}
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text-primary)' }}>
+                            {expo.name}
+                          </div>
+                          {website && (
+                            <a
+                              href={website}
+                              target="_blank"
+                              rel="noreferrer"
+                              style={{
+                                fontSize: 11.5,
+                                color: 'var(--brand-blue)',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                textDecoration: 'none',
+                                marginTop: 2,
+                              }}
+                            >
+                              <Globe size={11} /> {website.replace(/^https?:\/\//, '').slice(0, 42)}
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
+                      <span className="badge badge-blue">{expo.industry}</span>
+                    </td>
+                    <td style={{ padding: '12px 14px', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                        <Calendar size={13} /> {expo.start_date} → {expo.end_date}
+                      </span>
+                    </td>
+                    <td style={{ padding: '12px 14px', color: 'var(--text-secondary)', maxWidth: 240 }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'flex-start', gap: 5 }}>
+                        <MapPin size={13} style={{ marginTop: 2, flexShrink: 0 }} />
+                        <span>{[expo.venue_name, expo.city, expo.state].filter(Boolean).join(', ')}</span>
+                      </span>
+                    </td>
+                    <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
+                      <span className={`badge ${expo.is_published ? 'badge-success' : 'badge-neutral'}`}>
+                        {expo.is_published ? 'Published' : 'Hidden'}
+                      </span>
+                    </td>
+                    <td style={{ padding: '12px 14px', textAlign: 'right' }}>
+                      <ErpActionMenu
+                        openUpward={idx >= paginatedExpos.length - 2 && paginatedExpos.length > 2}
+                        actions={[
+                          {
+                            label: expo.is_published ? 'Hide Expo' : 'Publish Expo',
+                            icon: expo.is_published ? <EyeOff size={14} /> : <Eye size={14} />,
+                            onClick: async () => {
+                              await toggleExpoPublished(expo.id, !expo.is_published);
+                              showToast(expo.is_published ? 'Hidden from phone app' : 'Published to phone app');
+                              await load();
+                            },
+                          },
+                          {
+                            label: 'Delete Expo',
+                            icon: <Trash2 size={14} />,
+                            danger: true,
+                            onClick: async () => {
+                              if (!window.confirm(`Delete "${expo.name}"?`)) return;
+                              await deleteExpoRecord(expo.id);
+                              showToast('Expo deleted');
+                              await load();
+                            },
+                          },
+                        ]}
+                      />
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
 
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  type="button"
-                  className="btn btn-outline"
-                  style={{ padding: '7px 12px', fontSize: 12.5 }}
-                  onClick={async () => {
-                    await toggleExpoPublished(expo.id, !expo.is_published);
-                    showToast(expo.is_published ? 'Hidden from phone app' : 'Published to phone app');
-                    await load();
-                  }}
-                >
-                  {expo.is_published ? <><EyeOff size={14} /> Hide</> : <><Eye size={14} /> Publish</>}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-outline"
-                  style={{ padding: '7px 10px', color: 'var(--error)' }}
-                  onClick={async () => {
-                    if (!window.confirm(`Delete "${expo.name}"?`)) return;
-                    await deleteExpoRecord(expo.id);
-                    showToast('Expo deleted');
-                    await load();
-                  }}
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            </div>
-          ))
-        )}
+        <ErpPagination
+          totalItems={filtered.length}
+          pageSize={PAGE_SIZE}
+          currentPage={safePage}
+          onPageChange={setPage}
+          itemLabel="expos"
+        />
       </div>
 
       {showModal && (

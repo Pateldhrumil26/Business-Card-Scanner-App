@@ -2,10 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { RefreshCw, Search } from 'lucide-react';
 import { useToast } from '../../../app/ToastContext';
 import { AppSelect } from '../../../shared/components/AppSelect';
+import { ErpPagination } from '../../../shared/components/ErpTableControls';
 import { SkeletonTableRows } from '../../../shared/components/SkeletonLoader';
 import { formatDateTime } from '../../../shared/utils/exportExcel';
 import { fetchPaymentHistory, fetchSubscriptionPlans } from '../services/subscriptionsApi';
 import { PaymentRecord, SubscriptionPlan } from '../types';
+
+const PAGE_SIZE = 10;
 
 export const PaymentHistoryPage: React.FC = () => {
   const { showToast } = useToast();
@@ -17,7 +20,12 @@ export const PaymentHistoryPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [planFilter, setPlanFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState('');
+  const [page, setPage] = useState(1);
   const [selectedPayment, setSelectedPayment] = useState<PaymentRecord | null>(null);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, statusFilter, planFilter, dateFilter]);
 
   const load = async () => {
     setLoading(true);
@@ -128,7 +136,7 @@ export const PaymentHistoryPage: React.FC = () => {
                 </td>
               </tr>
             ) : (
-              filtered.map((p) => (
+              filtered.slice((Math.min(page, Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))) - 1) * PAGE_SIZE, Math.min(page, Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))) * PAGE_SIZE).map((p) => (
                 <tr
                   key={p.id}
                   onClick={() => setSelectedPayment(p)}
@@ -168,6 +176,14 @@ export const PaymentHistoryPage: React.FC = () => {
             )}
           </tbody>
         </table>
+
+        <ErpPagination
+          totalItems={filtered.length}
+          pageSize={PAGE_SIZE}
+          currentPage={Math.min(page, Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)))}
+          onPageChange={setPage}
+          itemLabel="payments"
+        />
       </div>
 
       {selectedPayment && (

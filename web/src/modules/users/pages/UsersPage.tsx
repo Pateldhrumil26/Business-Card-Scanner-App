@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppSelect } from '../../../shared/components/AppSelect';
-import { SkeletonCardList } from '../../../shared/components/SkeletonLoader';
+import { ErpActionMenu, ErpPagination } from '../../../shared/components/ErpTableControls';
+import { SkeletonTableRows } from '../../../shared/components/SkeletonLoader';
 import {
   Eye,
   EyeOff,
@@ -23,6 +24,8 @@ import {
   toggleUserStatus,
   updateUser,
 } from '../services/usersApi';
+
+const PAGE_SIZE = 10;
 
 export const UsersPage: React.FC = () => {
   const navigate = useNavigate();
@@ -67,6 +70,7 @@ export const UsersPage: React.FC = () => {
         customFrom,
         customTo,
         page: targetPage,
+        pageSize: PAGE_SIZE,
       });
       setUsers(res.users);
       setTotal(res.total);
@@ -196,7 +200,7 @@ export const UsersPage: React.FC = () => {
     }
   };
 
-  const totalPages = Math.max(1, Math.ceil(total / 20));
+  const startIndex = (page - 1) * PAGE_SIZE;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -291,56 +295,90 @@ export const UsersPage: React.FC = () => {
         )}
       </div>
 
-      {/* Users List */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {loading ? (
-          <SkeletonCardList count={5} />
-        ) : users.length === 0 ? (
-          <div className="card" style={{ padding: 32, textAlign: 'center', color: 'var(--text-secondary)' }}>
-            No users found matching your filters.
-          </div>
-        ) : (
-          users.map((u) => (
-            <div key={u.id} className="card" style={{ padding: 16 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
-                <div
-                  style={{ display: 'flex', gap: 14, alignItems: 'center', cursor: 'pointer', flex: 1, minWidth: 220 }}
-                  onClick={() => navigate(`/users/${u.id}`)}
-                >
-                  <div
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: '50%',
-                      background: 'var(--surface-variant)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 800,
-                      color: 'var(--primary)',
-                      flexShrink: 0,
-                      overflow: 'hidden',
-                    }}
+      {/* Users ERP Table */}
+      <div className="card" style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <thead>
+            <tr
+              style={{
+                borderBottom: '1px solid var(--border)',
+                background: '#F8FAFC',
+                textAlign: 'left',
+                color: 'var(--text-secondary)',
+                fontSize: 12,
+                textTransform: 'uppercase',
+                letterSpacing: '0.03em',
+              }}
+            >
+              <th style={{ padding: '12px 14px', width: 44 }}>#</th>
+              <th style={{ padding: '12px 14px' }}>User</th>
+              <th style={{ padding: '12px 14px' }}>Plan &amp; Key</th>
+              <th style={{ padding: '12px 14px' }}>Activity</th>
+              <th style={{ padding: '12px 14px' }}>Joined</th>
+              <th style={{ padding: '12px 14px', textAlign: 'right', width: 72 }}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <SkeletonTableRows rows={6} cols={6} />
+            ) : users.length === 0 ? (
+              <tr>
+                <td colSpan={6} style={{ padding: 36, textAlign: 'center', color: 'var(--text-secondary)' }}>
+                  No users found matching your filters.
+                </td>
+              </tr>
+            ) : (
+              users.map((u, idx) => (
+                <tr key={u.id} style={{ borderBottom: '1px solid var(--border-light)' }}>
+                  <td style={{ padding: '12px 14px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                    {startIndex + idx + 1}
+                  </td>
+                  <td
+                    style={{ padding: '12px 14px', cursor: 'pointer', minWidth: 230 }}
+                    onClick={() => navigate(`/users/${u.id}`)}
                   >
-                    {u.avatarUrl ? (
-                      <img
-                        src={u.avatarUrl}
-                        alt={u.name || 'User'}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).style.display = 'none';
+                    <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                      <div
+                        style={{
+                          width: 40,
+                          height: 40,
+                          borderRadius: '50%',
+                          background: 'var(--surface-variant)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 800,
+                          color: 'var(--primary)',
+                          flexShrink: 0,
+                          overflow: 'hidden',
                         }}
-                      />
-                    ) : (
-                      (u.name || u.email || 'U').charAt(0).toUpperCase()
-                    )}
-                  </div>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <span style={{ fontWeight: 700, fontSize: 16 }}>{u.name || 'User'}</span>
-                      <span className={`badge ${u.geminiApiKey ? 'badge-blue' : 'badge-neutral'}`}>
-                        {u.geminiApiKey ? 'Gemini Key ✓' : 'No Gemini Key'}
-                      </span>
+                      >
+                        {u.avatarUrl ? (
+                          <img
+                            src={u.avatarUrl}
+                            alt={u.name || 'User'}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            onError={(e) => {
+                              (e.currentTarget as HTMLImageElement).style.display = 'none';
+                            }}
+                          />
+                        ) : (
+                          (u.name || u.email || 'U').charAt(0).toUpperCase()
+                        )}
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text-primary)' }}>
+                          {u.name || 'User'}
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{u.email}</div>
+                        {u.mobile && (
+                          <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{u.mobile}</div>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+                  <td style={{ padding: '12px 14px' }}>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       <span
                         className={`badge ${
                           u.planStatus === 'active' && u.planName.toLowerCase() !== 'free'
@@ -350,86 +388,73 @@ export const UsersPage: React.FC = () => {
                       >
                         Plan: {u.planName || 'Free'}
                       </span>
+                      <span className={`badge ${u.geminiApiKey ? 'badge-blue' : 'badge-neutral'}`}>
+                        {u.geminiApiKey ? 'Gemini Key ✓' : 'No Gemini Key'}
+                      </span>
                     </div>
-                    <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>{u.email}</div>
-                    {u.mobile && <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{u.mobile}</div>}
-                  </div>
-                </div>
+                  </td>
+                  <td style={{ padding: '12px 14px', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
+                    <div>
+                      <strong>{u.totalCards}</strong> Cards · <strong>{u.totalContacts}</strong> Contacts
+                    </div>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
+                      Active {formatDateTime(u.lastActiveAt)}
+                    </div>
+                  </td>
+                  <td style={{ padding: '12px 14px', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
+                    {formatDateShort(u.createdAt)}
+                  </td>
+                  <td style={{ padding: '12px 14px', textAlign: 'right' }}>
+                    <ErpActionMenu
+                      openUpward={idx >= users.length - 2 && users.length > 2}
+                      actions={[
+                        {
+                          label: 'View Details',
+                          icon: <Eye size={14} />,
+                          onClick: () => navigate(`/users/${u.id}`),
+                        },
+                        {
+                          label: 'Edit User',
+                          icon: <Pencil size={14} />,
+                          onClick: () => {
+                            setEditUser(u);
+                            setEName(u.name);
+                            setEMobile(u.mobile);
+                            setEGeminiKey(u.geminiApiKey);
+                          },
+                        },
+                        {
+                          label: 'Resend Email',
+                          icon: <Mail size={14} />,
+                          onClick: () => {
+                            setResendUser(u);
+                            setRPassword(generateTempPassword(6));
+                          },
+                        },
+                        {
+                          label: u.isActive ? 'Deactivate User' : 'Activate User',
+                          icon: u.isActive ? <UserX size={14} /> : <UserCheck size={14} />,
+                          danger: u.isActive,
+                          disabled: mutating,
+                          onClick: () => handleToggle(u),
+                        },
+                      ]}
+                    />
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
 
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button
-                    className="btn btn-outline"
-                    style={{ padding: '7px 12px', fontSize: 12.5 }}
-                    onClick={() => {
-                      setEditUser(u);
-                      setEName(u.name);
-                      setEMobile(u.mobile);
-                      setEGeminiKey(u.geminiApiKey);
-                    }}
-                  >
-                    <Pencil size={14} /> Edit
-                  </button>
-                  <button
-                    className="btn btn-outline"
-                    style={{ padding: '7px 12px', fontSize: 12.5 }}
-                    onClick={() => {
-                      setResendUser(u);
-                      setRPassword(generateTempPassword(6));
-                    }}
-                  >
-                    <Mail size={14} /> Resend Email
-                  </button>
-                  <button
-                    className="btn btn-outline"
-                    style={{
-                      padding: '7px 12px',
-                      fontSize: 12.5,
-                      color: u.isActive ? 'var(--error)' : '#059669',
-                    }}
-                    disabled={mutating}
-                    onClick={() => handleToggle(u)}
-                  >
-                    {u.isActive ? <UserX size={14} /> : <UserCheck size={14} />}
-                    {u.isActive ? 'Deactivate' : 'Activate'}
-                  </button>
-                </div>
-              </div>
-
-              <div
-                style={{
-                  marginTop: 12,
-                  paddingTop: 10,
-                  borderTop: '1px solid var(--border-light)',
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: 18,
-                  fontSize: 12.5,
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                <span><strong>{u.totalCards}</strong> Cards</span>
-                <span><strong>{u.totalContacts}</strong> Contacts</span>
-                <span>Joined {formatDateShort(u.createdAt)}</span>
-                <span>Active {formatDateTime(u.lastActiveAt)}</span>
-              </div>
-            </div>
-          ))
-        )}
+        <ErpPagination
+          totalItems={total}
+          pageSize={PAGE_SIZE}
+          currentPage={page}
+          onPageChange={setPage}
+          itemLabel="users"
+        />
       </div>
-
-      {totalPages > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12 }}>
-          <button className="btn btn-outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            Previous
-          </button>
-          <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-            Page {page} of {totalPages}
-          </span>
-          <button className="btn btn-outline" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-            Next
-          </button>
-        </div>
-      )}
 
       {/* Create User Modal */}
       {createOpen && (

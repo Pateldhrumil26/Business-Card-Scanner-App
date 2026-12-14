@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarPlus, Gift, History, MoreVertical, RefreshCw, Search, ShieldOff, ArrowRightLeft } from 'lucide-react';
+import { CalendarPlus, Gift, History, RefreshCw, Search, ShieldOff, ArrowRightLeft } from 'lucide-react';
 import { useToast } from '../../../app/ToastContext';
 import { AppSelect } from '../../../shared/components/AppSelect';
+import { ErpActionMenu, ErpPagination } from '../../../shared/components/ErpTableControls';
 import { SkeletonTableRows } from '../../../shared/components/SkeletonLoader';
 import { AdminUserSummary } from '../../../shared/types/admin';
 import { formatDateShort, formatDateTime } from '../../../shared/utils/exportExcel';
@@ -19,6 +20,8 @@ import {
   SubscriptionPlan,
 } from '../types';
 
+const PAGE_SIZE = 10;
+
 export const CustomerSubscriptionsPage: React.FC = () => {
   const { showToast } = useToast();
   const [rows, setRows] = useState<CustomerSubscriptionRow[]>([]);
@@ -27,14 +30,11 @@ export const CustomerSubscriptionsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
-    if (!openMenuId) return;
-    const close = () => setOpenMenuId(null);
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [openMenuId]);
+    setPage(1);
+  }, [search, statusFilter]);
 
   // Action modal state
   const [actionType, setActionType] = useState<'extend' | 'comp' | 'change' | 'revoke' | null>(null);
@@ -86,6 +86,11 @@ export const CustomerSubscriptionsPage: React.FC = () => {
       r.currentPlan.toLowerCase().includes(q)
     );
   });
+
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const paginatedRows = filteredRows.slice(startIndex, startIndex + PAGE_SIZE);
 
   const openTimeline = async (row: CustomerSubscriptionRow) => {
     try {
@@ -234,7 +239,7 @@ export const CustomerSubscriptionsPage: React.FC = () => {
                 </td>
               </tr>
             ) : (
-              filteredRows.map((r, idx) => (
+              paginatedRows.map((r, idx) => (
                 <tr key={r.subscriptionId} style={{ borderBottom: '1px solid var(--border-light)' }}>
                   <td style={{ padding: '12px 14px' }}>
                     <div style={{ fontWeight: 700 }}>{r.customerName}</div>
@@ -264,169 +269,62 @@ export const CustomerSubscriptionsPage: React.FC = () => {
                   </td>
                   <td style={{ padding: '12px 14px' }}>{formatDateShort(r.startDate)}</td>
                   <td style={{ padding: '12px 14px' }}>{formatDateShort(r.expiryDate)}</td>
-                  <td style={{ padding: '12px 14px', position: 'relative' }}>
-                    <div
-                      onMouseDown={(e) => e.stopPropagation()}
-                      style={{ position: 'relative', display: 'inline-block' }}
-                    >
-                      <button
-                        type="button"
-                        className="btn btn-outline"
-                        style={{
-                          padding: '6px 8px',
-                          borderRadius: 10,
-                          minWidth: 34,
-                          justifyContent: 'center',
-                        }}
-                        title="Actions"
-                        onClick={() =>
-                          setOpenMenuId((prev) =>
-                            prev === r.subscriptionId ? null : r.subscriptionId,
-                          )
-                        }
-                      >
-                        <MoreVertical size={16} />
-                      </button>
-
-                      {openMenuId === r.subscriptionId && (
-                        <div
-                          style={{
-                            position: 'absolute',
-                            right: 0,
-                            ...(idx >= filteredRows.length - 2 && filteredRows.length > 2
-                              ? { bottom: 'calc(100% + 6px)' }
-                              : { top: 'calc(100% + 6px)' }),
-                            minWidth: 185,
-                            zIndex: 70,
-                            background: '#FFFFFF',
-                            border: '1px solid var(--border)',
-                            borderRadius: 12,
-                            padding: 6,
-                            boxShadow: '0 14px 32px rgba(15, 23, 42, 0.14)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 2,
-                          }}
-                        >
-                          <button
-                            type="button"
-                            style={{
-                              width: '100%',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 9,
-                              padding: '8px 10px',
-                              fontSize: 13,
-                              fontWeight: 600,
-                              border: 'none',
-                              borderRadius: 8,
-                              background: 'transparent',
-                              color: 'var(--text-primary)',
-                              cursor: 'pointer',
-                              textAlign: 'left',
-                            }}
-                            onClick={() => {
-                              setOpenMenuId(null);
-                              setTargetRow(r);
-                              setReason('');
-                              setActionType('extend');
-                            }}
-                          >
-                            <CalendarPlus size={14} /> Extend Subscription
-                          </button>
-
-                          {r.subscriptionStatus === 'active' && (
-                            <button
-                              type="button"
-                              style={{
-                                width: '100%',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 9,
-                                padding: '8px 10px',
-                                fontSize: 13,
-                                fontWeight: 600,
-                                border: 'none',
-                                borderRadius: 8,
-                                background: 'transparent',
-                                color: 'var(--text-primary)',
-                                cursor: 'pointer',
-                                textAlign: 'left',
-                              }}
-                              onClick={() => {
-                                setOpenMenuId(null);
-                                setTargetRow(r);
-                                setSelectedPlanId(r.planId ?? plans[0]?.id ?? '');
-                                setReason('');
-                                setActionType('change');
-                              }}
-                            >
-                              <ArrowRightLeft size={14} /> Change Plan
-                            </button>
-                          )}
-
-                          {r.isManual && r.subscriptionStatus === 'active' && (
-                            <button
-                              type="button"
-                              style={{
-                                width: '100%',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 9,
-                                padding: '8px 10px',
-                                fontSize: 13,
-                                fontWeight: 600,
-                                border: 'none',
-                                borderRadius: 8,
-                                background: 'transparent',
-                                color: 'var(--error)',
-                                cursor: 'pointer',
-                                textAlign: 'left',
-                              }}
-                              onClick={() => {
-                                setOpenMenuId(null);
-                                setTargetRow(r);
-                                setReason('');
-                                setActionType('revoke');
-                              }}
-                            >
-                              <ShieldOff size={14} /> Revoke Access
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            style={{
-                              width: '100%',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 9,
-                              padding: '8px 10px',
-                              fontSize: 13,
-                              fontWeight: 600,
-                              border: 'none',
-                              borderRadius: 8,
-                              background: 'transparent',
-                              color: 'var(--text-primary)',
-                              cursor: 'pointer',
-                              textAlign: 'left',
-                            }}
-                            onClick={() => {
-                              setOpenMenuId(null);
-                              openTimeline(r);
-                            }}
-                          >
-                            <History size={14} /> Timeline &amp; Payments
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                  <td style={{ padding: '12px 14px', textAlign: 'right' }}>
+                    <ErpActionMenu
+                      openUpward={idx >= paginatedRows.length - 2 && paginatedRows.length > 2}
+                      actions={[
+                        {
+                          label: 'Extend Subscription',
+                          icon: <CalendarPlus size={14} />,
+                          onClick: () => {
+                            setTargetRow(r);
+                            setReason('');
+                            setActionType('extend');
+                          },
+                        },
+                        {
+                          label: 'Change Plan',
+                          icon: <ArrowRightLeft size={14} />,
+                          hidden: r.subscriptionStatus !== 'active',
+                          onClick: () => {
+                            setTargetRow(r);
+                            setSelectedPlanId(r.planId ?? plans[0]?.id ?? '');
+                            setReason('');
+                            setActionType('change');
+                          },
+                        },
+                        {
+                          label: 'Revoke Access',
+                          icon: <ShieldOff size={14} />,
+                          danger: true,
+                          hidden: !(r.isManual && r.subscriptionStatus === 'active'),
+                          onClick: () => {
+                            setTargetRow(r);
+                            setReason('');
+                            setActionType('revoke');
+                          },
+                        },
+                        {
+                          label: 'Timeline & Payments',
+                          icon: <History size={14} />,
+                          onClick: () => openTimeline(r),
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
+
+        <ErpPagination
+          totalItems={filteredRows.length}
+          pageSize={PAGE_SIZE}
+          currentPage={safePage}
+          onPageChange={setPage}
+          itemLabel="subscriptions"
+        />
       </div>
 
       {/* Admin Action Modal */}
