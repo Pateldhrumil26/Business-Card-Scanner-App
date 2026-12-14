@@ -4,12 +4,10 @@ import 'package:frontend/core/config/supabase_config.dart';
 import 'package:frontend/features/subscription/models/subscription_models.dart';
 
 class SubscriptionProvider with ChangeNotifier {
-  static const String featureAdvancedAi = 'advanced_ai_extraction';
   static const String featureBatchScanning = 'batch_scanning';
   static const String featureExcelExport = 'advanced_excel_export';
   static const String featurePremiumAnalytics = 'premium_analytics';
   static const String featureAdvancedFilters = 'advanced_contact_filters';
-  static const String featureDashboardCustomization = 'dashboard_customization';
   static const String featureExpoFinder = 'expo_finder_access';
   static const String featureExpoReminders = 'expo_reminders_save';
 

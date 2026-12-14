@@ -76,6 +76,14 @@ export async function upsertSubscriptionPlan(
   return mapPlan(data as Record<string, unknown>);
 }
 
+export async function deleteSubscriptionPlan(planId: string): Promise<void> {
+  const { error } = await supabase
+    .from('subscription_plans')
+    .delete()
+    .eq('id', planId);
+  if (error) throw new Error(error.message);
+}
+
 export async function applyPlanFeaturesToSubscribers(planId: string): Promise<number> {
   const headers = await getAuthHeaders();
   const { data, error } = await supabase.functions.invoke('admin-manage-subscriptions', {

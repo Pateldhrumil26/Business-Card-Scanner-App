@@ -113,9 +113,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final analyticsUnlocked = subProvider.hasFeature(
       SubscriptionProvider.featurePremiumAnalytics,
     );
-    final aiUnlocked = subProvider.hasFeature(
-      SubscriptionProvider.featureAdvancedAi,
-    );
     final user = authProvider.user;
     final userName = (user?.name != null && user!.name.trim().isNotEmpty)
         ? user.name.trim()
@@ -272,47 +269,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      GestureDetector(
-                        onTap: aiUnlocked
-                            ? null
-                            : () => FeatureLockDialog.show(
-                                  context,
-                                  featureKey:
-                                      SubscriptionProvider.featureAdvancedAi,
-                                  featureName: 'Advanced AI Extraction',
-                                  description:
-                                      'High-accuracy Gemini AI parsing for multi-person and complex business cards.',
-                                ),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                aiUnlocked ? AppIcons.sparkles : LucideIcons.lock,
-                                size: 13,
-                                color: const Color(0xFFEFF6FF),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              AppIcons.sparkles,
+                              size: 13,
+                              color: Color(0xFFEFF6FF),
+                            ),
+                            SizedBox(width: 5),
+                            Text(
+                              'AI-Powered Scanner',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFFEFF6FF),
                               ),
-                              const SizedBox(width: 5),
-                              Text(
-                                aiUnlocked
-                                    ? 'AI-Powered Scanner'
-                                    : 'Standard OCR • AI Locked',
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFFEFF6FF),
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 10),

@@ -56,10 +56,49 @@ serve(async (req: Request) => {
         .limit(20),
     ]);
 
+    const activeSub = subRes.data && subRes.data.status === 'active' ? subRes.data : null;
+    let resolvedEntitlements = entRes.data ?? [];
+
+    // When the user has no active paid subscription, fall back to the active
+    // Free (₹0) plan's features & limits so Admin edits to Free apply immediately.
+    if (!activeSub && resolvedEntitlements.length === 0) {
+      const { data: freePlan } = await adminClient
+        .from('subscription_plans')
+        .select('features, limits')
+        .eq('is_active', true)
+        .eq('monthly_price', 0)
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+      if (freePlan) {
+        const freeFeatures = Array.isArray(freePlan.features)
+          ? freePlan.features.map(String)
+          : [];
+        const freeLimits = (freePlan.limits && typeof freePlan.limits === 'object')
+          ? (freePlan.limits as Record<string, unknown>)
+          : {};
+        const monthlyLimit = typeof freeLimits.monthly_scans === 'number'
+          ? freeLimits.monthly_scans
+          : 15;
+        const batchLimit = typeof freeLimits.batch_limit === 'number'
+          ? freeLimits.batch_limit
+          : 1;
+
+        resolvedEntitlements = freeFeatures.map((key) => ({
+          feature_key: key,
+          is_enabled: true,
+          usage_limit: key === 'batch_scanning' ? batchLimit : monthlyLimit,
+          valid_until: null,
+          source: 'free',
+        }));
+      }
+    }
+
     return jsonResponse({
       success: true,
       subscription: subRes.data ?? null,
-      entitlements: entRes.data ?? [],
+      entitlements: resolvedEntitlements,
       payments: payRes.data ?? [],
     });
   } catch (err) {

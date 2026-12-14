@@ -428,6 +428,35 @@ class ContactProvider with ChangeNotifier {
     return false;
   }
 
+  /// Batch-delete multiple selected contacts by ID.
+  Future<int> deleteContacts(List<String> ids) async {
+    if (ids.isEmpty) return 0;
+    try {
+      final userId = _supabase.auth.currentUser?.id;
+      if (userId == null) throw Exception('Not authenticated');
+
+      await _supabase
+          .from('contacts')
+          .delete()
+          .inFilter('id', ids)
+          .eq('user_id', userId);
+
+      final idSet = ids.toSet();
+      final before = _contacts.length;
+      _contacts.removeWhere((c) => idSet.contains(c.id));
+      final removedCount = before - _contacts.length;
+      _totalContacts = (_totalContacts - removedCount).clamp(0, _totalContacts);
+      notifyListeners();
+      return removedCount > 0 ? removedCount : ids.length;
+    } on PostgrestException catch (e) {
+      _errorMessage = e.message;
+    } catch (e) {
+      _errorMessage = 'Failed to delete contacts: $e';
+    }
+    notifyListeners();
+    return 0;
+  }
+
   /// Generate VCF String locally for instant sharing
   Future<String?> getVcfString(String id) async {
     try {

@@ -128,9 +128,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   final batchUnlocked = subProvider.hasFeature(
                     SubscriptionProvider.featureBatchScanning,
                   );
-                  final aiUnlocked = subProvider.hasFeature(
-                    SubscriptionProvider.featureAdvancedAi,
-                  );
 
                   return Row(
                     children: [
@@ -141,9 +138,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                           iconColor: AppColors.brandBlue,
                           hoverColor: AppColors.blueTint,
                           title: 'Business Card',
-                          subtitle: aiUnlocked
-                              ? 'AI-powered single card scan'
-                              : 'Standard single card OCR',
+                          subtitle: 'AI-powered single card scan',
                           isLocked: false,
                           onTap: () {
                             Navigator.of(ctx).pop();

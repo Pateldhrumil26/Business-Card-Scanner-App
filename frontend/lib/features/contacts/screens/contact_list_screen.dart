@@ -27,8 +27,81 @@ class ContactListScreen extends StatefulWidget {
 class _ContactListScreenState extends State<ContactListScreen> {
   final _searchController = TextEditingController();
   bool _isExporting = false;
+  bool _isDeletingSelected = false;
   String? _selectedFolder; // null = root view, '__ALL__' = all cards, else folder name
   String _contactFilter = 'all'; // 'all' | 'folders' | 'recent'
+  final Set<String> _selectedIds = {};
+
+  bool get _isSelectionMode => _selectedIds.isNotEmpty;
+
+  void _toggleSelection(String contactId) {
+    setState(() {
+      if (_selectedIds.contains(contactId)) {
+        _selectedIds.remove(contactId);
+      } else {
+        _selectedIds.add(contactId);
+      }
+    });
+  }
+
+  void _clearSelection() {
+    if (_selectedIds.isNotEmpty) {
+      setState(() => _selectedIds.clear());
+    }
+  }
+
+  Future<void> _deleteSelectedContacts(ContactProvider contactProvider) async {
+    if (_selectedIds.isEmpty || _isDeletingSelected) return;
+    final count = _selectedIds.length;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Contacts'),
+        content: Text(
+          count == 1
+              ? 'Are you sure you want to delete this selected contact?'
+              : 'Are you sure you want to delete $count selected contacts?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+
+    setState(() => _isDeletingSelected = true);
+    final ids = _selectedIds.toList();
+    final deletedCount = await contactProvider.deleteContacts(ids);
+    if (!mounted) return;
+    setState(() {
+      _isDeletingSelected = false;
+      _selectedIds.clear();
+    });
+
+    if (deletedCount > 0) {
+      Helpers.showSnackBar(
+        context,
+        deletedCount == 1
+            ? '1 contact deleted'
+            : '$deletedCount contacts deleted',
+        isSuccess: true,
+      );
+    } else {
+      Helpers.showSnackBar(
+        context,
+        contactProvider.errorMessage ?? 'Failed to delete selected contacts',
+        isError: true,
+      );
+    }
+  }
 
   @override
   void initState() {
@@ -178,9 +251,73 @@ class _ContactListScreenState extends State<ContactListScreen> {
       SubscriptionProvider.featureAdvancedFilters,
     );
 
-    return Scaffold(
+    return PopScope(
+      canPop: !_isSelectionMode,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _isSelectionMode) {
+          _clearSelection();
+        }
+      },
+      child: Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
+      appBar: _isSelectionMode
+          ? AppBar(
+              backgroundColor: AppColors.surface,
+              elevation: 0,
+              toolbarHeight: 66,
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
+                child: Container(height: 1, color: AppColors.border),
+              ),
+              leading: IconButton(
+                icon: const Icon(AppIcons.close, color: AppColors.textPrimary),
+                tooltip: 'Cancel selection',
+                onPressed: _clearSelection,
+              ),
+              title: Text(
+                '${_selectedIds.length} selected',
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              actions: [
+                Center(
+                  child: AppPillButton(
+                    icon: LucideIcons.checkCheck,
+                    label: _selectedIds.length == contactProvider.contacts.length
+                        ? 'Clear'
+                        : 'Select All',
+                    onTap: () {
+                      setState(() {
+                        if (_selectedIds.length ==
+                            contactProvider.contacts.length) {
+                          _selectedIds.clear();
+                        } else {
+                          _selectedIds
+                            ..clear()
+                            ..addAll(contactProvider.contacts.map((c) => c.id));
+                        }
+                      });
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Center(
+                  child: AppPillButton(
+                    icon: LucideIcons.trash2,
+                    label: 'Delete',
+                    isLoading: _isDeletingSelected,
+                    backgroundColor: const Color(0xFFFEE2E2),
+                    foregroundColor: AppColors.error,
+                    onTap: () => _deleteSelectedContacts(contactProvider),
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
+            )
+          : AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
         toolbarHeight: 66,
@@ -583,11 +720,20 @@ class _ContactListScreenState extends State<ContactListScreen> {
                                               return ContactCard(
                                                 contact: contact,
                                                 showViewButton: false,
-                                                onTap: () =>
+                                                isSelected: _selectedIds
+                                                    .contains(contact.id),
+                                                onLongPress: () =>
+                                                    _toggleSelection(contact.id),
+                                                onTap: () {
+                                                  if (_isSelectionMode) {
+                                                    _toggleSelection(contact.id);
+                                                  } else {
                                                     showContactQuickDetailSheet(
-                                                  context,
-                                                  contact,
-                                                ),
+                                                      context,
+                                                      contact,
+                                                    );
+                                                  }
+                                                },
                                               );
                                             },
                                           ),
@@ -812,10 +958,20 @@ class _ContactListScreenState extends State<ContactListScreen> {
                                       return ContactCard(
                                         contact: contact,
                                         showViewButton: false,
-                                        onTap: () => showContactQuickDetailSheet(
-                                          context,
-                                          contact,
-                                        ),
+                                        isSelected:
+                                            _selectedIds.contains(contact.id),
+                                        onLongPress: () =>
+                                            _toggleSelection(contact.id),
+                                        onTap: () {
+                                          if (_isSelectionMode) {
+                                            _toggleSelection(contact.id);
+                                          } else {
+                                            showContactQuickDetailSheet(
+                                              context,
+                                              contact,
+                                            );
+                                          }
+                                        },
                                       );
                                     }),
                                 ],
@@ -827,6 +983,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 }

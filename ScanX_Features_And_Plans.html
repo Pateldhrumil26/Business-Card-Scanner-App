@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScanX — Built Features, Razorpay Setup & Subscription Plans</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F4F6FA;
+      --surface: #FFFFFF;
+      --primary: #2563EB;
+      --primary-dark: #1D4ED8;
+      --hero-start: #1E3A8A;
+      --text: #111827;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+      --green: #059669;
+      --green-bg: #ECFDF5;
+      --amber: #D97706;
+      --amber-bg: #FFFBEB;
+      --blue-bg: #EFF6FF;
+      --purple: #9333EA;
+      --purple-bg: #FAF5FF;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    .hero {
+      background: linear-gradient(135deg, var(--hero-start), var(--primary), #3B82F6);
+      color: #fff;
+      border-radius: 20px;
+      padding: 36px 32px;
+      box-shadow: 0 12px 32px rgba(37, 99, 235, 0.22);
+      margin-bottom: 28px;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.16);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0;
+      color: #DBEAFE;
+      max-width: 720px;
+      font-size: 15px;
+    }
+    .section-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin: 34px 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .card ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .card li { margin-bottom: 6px; }
+    .card li strong { color: var(--text); }
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill-blue { background: var(--blue-bg); color: var(--primary); }
+    .pill-green { background: var(--green-bg); color: var(--green); }
+    .pill-amber { background: var(--amber-bg); color: var(--amber); }
+    .pill-purple { background: var(--purple-bg); color: var(--purple); }
+
+    /* Billing Toggle */
+    .toggle-wrap {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .toggle-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .toggle-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* Pricing Cards */
+    .plan-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .plan-card.popular {
+      border: 2px solid var(--primary);
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.14);
+    }
+    .popular-tag {
+      position: absolute;
+      top: -11px;
+      right: 18px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+    .price {
+      font-size: 28px;
+      font-weight: 800;
+      margin: 10px 0 4px;
+      color: var(--text);
+    }
+    .price span {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .plan-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0 0 14px;
+      min-height: 36px;
+    }
+    .plan-features {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      font-size: 13px;
+    }
+    .plan-features li {
+      padding: 6px 0;
+      border-top: 1px solid #F3F4F6;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ok { color: var(--green); font-weight: 800; }
+    .no { color: #9CA3AF; font-weight: 700; }
+
+    /* Table */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow-x: auto;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      background: #F9FAFB;
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+    td.center, th.center { text-align: center; }
+    tr:last-child td { border-bottom: none; }
+    code {
+      background: #F3F4F6;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #1F2937;
+    }
+    .checklist {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Hero -->
+    <div class="hero">
+      <div class="hero-badge">ScanX Platform Overview • Flutter + Supabase + Razorpay</div>
+      <h1>ScanX Built Features, Razorpay Setup &amp; Plan Matrix</h1>
+      <p>
+        Complete inventory of currently built features in ScanX, Razorpay payment &amp; webhook configuration,
+        and a 3-tier subscription plan structure (Free, ₹50, ₹100) mapped directly to the 6 live Admin-controlled feature keys.
+      </p>
+    </div>
+
+    <!-- Section 1: Built Features -->
+    <div class="section-title">
+      <span>1. Currently Built Features</span>
+      <span class="pill pill-green">Production Ready Modules</span>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3><span class="pill pill-blue">Scanner &amp; AI</span> Card Scanning &amp; OCR</h3>
+        <ul>
+          <li><strong>Single Card Scan (Front &amp; Back):</strong> Native document scanner, cropping &amp; ML Kit OCR.</li>
+          <li><strong>Batch Card Scanning:</strong> Multi-card capture (up to <code>MAX_BATCH_CARDS = 25</code>) &amp; batch review.</li>
+          <li><strong>Gemini AI Extraction:</strong> Extracts multi-person cards, GSTIN, company, phones, emails, address &amp; confidence score with automatic <code>local_parser</code> fallback.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3><span class="pill pill-purple">Contacts CRM</span> Directory, Folders &amp; Export</h3>
+        <ul>
+          <li><strong>Search &amp; Filters:</strong> Instant search by name, company, email, phone + All / Folders / Recent chips &amp; sorting.</li>
+          <li><strong>Long-Press Multi-Select &amp; Delete:</strong> Long-press any card to select multiple contacts and batch delete.</li>
+          <li><strong>Quick Detail &amp; Full Profile:</strong> Call, WhatsApp, Email, Website, Copy, zoomable front/back images, edit &amp; delete.</li>
+          <li><strong>Exports:</strong> Excel (<code>.xlsx</code>), <code>.csv</code>, and vCard (<code>.vcf</code>).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3><span class="pill pill-green">Expo Finder</span> Live India Business Expos</h3>
+        <ul>
+          <li><strong>12 Industry Categories:</strong> Manufacturing, LED &amp; Lighting, Tech &amp; AI, Pharma, Automotive, Energy, Textiles, Food, Construction, Finance &amp; more.</li>
+          <li><strong>List &amp; Interactive Map View:</strong> OpenStreetMap pins across Indian cities, compact date-range filter, and Back navigation.</li>
+          <li><strong>Save, Reminders &amp; Calendar:</strong> Bookmark expos, toggle alerts, add to Google Calendar, and mark visited.</li>
+          <li><strong>Admin Expo Websites Sync:</strong> Add/activate websites in Admin Panel + Vercel/Supabase sync + GitHub Actions schedule.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3><span class="pill pill-amber">Admin &amp; Auth</span> Management &amp; Security</h3>
+        <ul>
+          <li><strong>Admin Web Panel:</strong> Dashboard, User Management (with profile photos &amp; 10-digit mobile validation), Scanned Cards, Subscriptions &amp; Expos.</li>
+          <li><strong>User Onboarding:</strong> Admin creates users, assigns Gemini API keys, and sends temporary credentials via SMTP.</li>
+          <li><strong>Feature Lock / Unlock:</strong> Live entitlement checks in Flutter with instant Refresh &amp; Upgrade prompt.</li>
+          <li><strong>Docs &amp; QR Studio:</strong> Built in codebase (PDF/AI review &amp; QR share links, currently hidden from bottom nav).</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Section 2: Recommended Plans -->
+    <div class="section-title">
+      <span>2. Recommended Subscription Plans (INR)</span>
+      <div class="toggle-wrap">
+        <button class="toggle-btn active" id="btnMonthly" onclick="setCycle('monthly')">Monthly</button>
+        <button class="toggle-btn" id="btnAnnual" onclick="setCycle('annual')">Annual (Save ~17%)</button>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="plan-card">
+        <div>
+          <span class="pill pill-blue">Free</span>
+          <div class="price" data-monthly="₹0" data-annual="₹0">₹0 <span>/ mo</span></div>
+          <p class="plan-desc">For casual users testing single card scanning.</p>
+          <ul class="plan-features">
+            <li><span class="ok">✓</span> 15 card scans / month</li>
+            <li><span class="ok">✓</span> Standard local OCR</li>
+            <li><span class="no">✕</span> Batch scanning locked</li>
+            <li><span class="no">✕</span> .xlsx export locked</li>
+            <li><span class="no">✕</span> Expo Finder locked</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="plan-card">
+        <div>
+          <span class="pill pill-purple">Starter (₹50)</span>
+          <div class="price" data-monthly="₹50" data-annual="₹499">₹50 <span>/ mo</span></div>
+          <p class="plan-desc">For freelancers, solo founders &amp; event visitors.</p>
+          <ul class="plan-features">
+            <li><span class="ok">✓</span> 100 card scans / month</li>
+            <li><span class="ok">✓</span> Gemini AI extraction</li>
+            <li><span class="ok">✓</span> Batch scan (10 cards)</li>
+            <li><span class="ok">✓</span> Folders, Filters &amp; Analytics</li>
+            <li><span class="ok">✓</span> Live India Expo Finder</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="plan-card popular">
+        <div class="popular-tag">MOST POPULAR</div>
+        <div>
+          <span class="pill pill-blue">ScanX Pro (₹100)</span>
+          <div class="price" data-monthly="₹100" data-annual="₹999">₹100 <span>/ mo</span></div>
+          <p class="plan-desc">Full power for sales teams, exhibitors &amp; heavy networkers.</p>
+          <ul class="plan-features">
+            <li><span class="ok">✓</span> 500+ card scans / month</li>
+            <li><span class="ok">✓</span> Gemini AI extraction</li>
+            <li><span class="ok">✓</span> Batch scan (25 cards)</li>
+            <li><span class="ok">✓</span> Excel (.xlsx) CRM export</li>
+            <li><span class="ok">✓</span> All 6 Premium Features + Expo Reminders</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: Feature Matrix -->
+    <div class="section-title">
+      <span>3. Live Admin Feature Key Matrix (6 Keys)</span>
+      <span class="pill pill-blue">Controlled in Admin Panel → Premium Features</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Feature Label</th>
+            <th>Feature Key</th>
+            <th class="center">Free (₹0)</th>
+            <th class="center">Starter (₹50)</th>
+            <th class="center">ScanX Pro (₹100)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Batch Scanning</strong></td>
+            <td><code>batch_scanning</code></td>
+            <td class="center">✕</td>
+            <td class="center">✓ (10)</td>
+            <td class="center">✓ (25)</td>
+          </tr>
+          <tr>
+            <td><strong>Advanced Excel Export</strong></td>
+            <td><code>advanced_excel_export</code></td>
+            <td class="center">✕</td>
+            <td class="center">✕</td>
+            <td class="center">✓</td>
+          </tr>
+          <tr>
+            <td><strong>Premium Analytics</strong></td>
+            <td><code>premium_analytics</code></td>
+            <td class="center">✕</td>
+            <td class="center">✓</td>
+            <td class="center">✓</td>
+          </tr>
+          <tr>
+            <td><strong>Advanced Contact Filters</strong></td>
+            <td><code>advanced_contact_filters</code></td>
+            <td class="center">✕</td>
+            <td class="center">✓</td>
+            <td class="center">✓</td>
+          </tr>
+          <tr>
+            <td><strong>Live Business Expo Finder</strong></td>
+            <td><code>expo_finder_access</code></td>
+            <td class="center">✕</td>
+            <td class="center">✓</td>
+            <td class="center">✓</td>
+          </tr>
+          <tr>
+            <td><strong>Save Expos &amp; Reminders</strong></td>
+            <td><code>expo_reminders_save</code></td>
+            <td class="center">✕</td>
+            <td class="center">✕</td>
+            <td class="center">✓</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Section 4: Razorpay Setup -->
+    <div class="section-title">
+      <span>4. Razorpay Integration Checklist</span>
+      <span class="pill pill-amber">Supabase Edge Functions + Flutter</span>
+    </div>
+    <div class="checklist">
+      <div class="card">
+        <h3>Step 1: Supabase Edge Function Secrets</h3>
+        <ul>
+          <li><code>RAZORPAY_KEY_ID</code> (Test: <code>rzp_test_...</code> / Live: <code>rzp_live_...</code>)</li>
+          <li><code>RAZORPAY_KEY_SECRET</code></li>
+          <li><code>RAZORPAY_WEBHOOK_SECRET</code></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Step 2: Deploy Billing Functions</h3>
+        <ul>
+          <li><code>create-payment-order</code></li>
+          <li><code>verify-payment</code></li>
+          <li><code>razorpay-webhook</code></li>
+          <li><code>get-my-subscription</code> &amp; <code>admin-manage-subscriptions</code></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Step 3: Configure Razorpay Webhook</h3>
+        <ul>
+          <li>Set webhook URL to your deployed <code>razorpay-webhook</code> function URL.</li>
+          <li>Enable <code>payment.captured</code> and <code>payment.failed</code> events.</li>
+          <li>Flutter checkout uses <code>razorpay_flutter</code> (mobile) &amp; <code>razorpay_web_impl.dart</code> (web).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function setCycle(cycle) {
+      document.getElementById('btnMonthly').classList.toggle('active', cycle === 'monthly');
+      document.getElementById('btnAnnual').classList.toggle('active', cycle === 'annual');
+      document.querySelectorAll('.price').forEach((el) => {
+        const val = el.getAttribute('data-' + cycle);
+        const suffix = cycle === 'monthly' ? '/ mo' : '/ yr';
+        el.innerHTML = `${val} <span>${suffix}</span>`;
+      });
+    }
+  </script>
+</body>
+</html>

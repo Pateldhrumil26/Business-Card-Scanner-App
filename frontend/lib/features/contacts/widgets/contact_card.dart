@@ -10,17 +10,21 @@ import 'package:frontend/shared/widgets/app_buttons.dart';
 class ContactCard extends StatelessWidget {
   final ContactModel contact;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final VoidCallback? onCall;
   final VoidCallback? onEmail;
   final bool showViewButton;
+  final bool isSelected;
 
   const ContactCard({
     super.key,
     required this.contact,
     this.onTap,
+    this.onLongPress,
     this.onCall,
     this.onEmail,
     this.showViewButton = true,
+    this.isSelected = false,
   });
 
   static const List<Color> _avatarColors = [
@@ -43,9 +47,14 @@ class ContactCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: isSelected
+            ? AppColors.blueTint.withValues(alpha: 0.45)
+            : AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: isSelected ? AppColors.brandBlue : AppColors.border,
+          width: isSelected ? 1.5 : 1,
+        ),
         boxShadow: AppColors.cardShadow,
       ),
       child: Material(
@@ -53,6 +62,7 @@ class ContactCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           onTap: onTap,
+          onLongPress: onLongPress,
           borderRadius: BorderRadius.circular(16),
           hoverColor: AppColors.brandBlue.withValues(alpha: 0.04),
           splashColor: AppColors.brandBlue.withValues(alpha: 0.06),
@@ -60,7 +70,32 @@ class ContactCard extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                _buildLeadingAvatar(),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _buildLeadingAvatar(),
+                    if (isSelected)
+                      Positioned(
+                        right: -3,
+                        bottom: -3,
+                        child: Container(
+                          width: 20,
+                          height: 20,
+                          decoration: BoxDecoration(
+                            color: AppColors.brandBlue,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.check,
+                            size: 11,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
                 const SizedBox(width: 12),
 
                 // Contact Information

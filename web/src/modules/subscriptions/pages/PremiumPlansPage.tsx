@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Pencil, Plus, Power, RefreshCw } from 'lucide-react';
+import { Check, Pencil, Plus, Power, RefreshCw, Trash2 } from 'lucide-react';
 import { useToast } from '../../../app/ToastContext';
 import {
   applyPlanFeaturesToSubscribers,
+  deleteSubscriptionPlan,
   fetchSubscriptionPlans,
   upsertSubscriptionPlan,
 } from '../services/subscriptionsApi';
@@ -65,7 +66,7 @@ export const PremiumPlansPage: React.FC = () => {
     setBatchLimit(String(p.limits.batch_limit ?? 25));
     setFeatures(p.features);
     setIsActive(p.isActive);
-    setApplyToExisting(false);
+    setApplyToExisting(true);
     setModalOpen(true);
   };
 
@@ -123,6 +124,20 @@ export const PremiumPlansPage: React.FC = () => {
       await load();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to update plan status.', true);
+    }
+  };
+
+  const handleDeletePlan = async (p: SubscriptionPlan) => {
+    const confirmed = window.confirm(
+      `Delete plan "${p.name}"?\n\nExisting active subscribers keep their current access & payment history until expiry, and new users will no longer see this plan.`,
+    );
+    if (!confirmed) return;
+    try {
+      await deleteSubscriptionPlan(p.id);
+      showToast(`Plan "${p.name}" deleted.`);
+      await load();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to delete plan.', true);
     }
   };
 
@@ -207,6 +222,17 @@ export const PremiumPlansPage: React.FC = () => {
                   onClick={() => handleToggleActive(p)}
                 >
                   <Power size={14} /> {p.isActive ? 'Deactivate' : 'Activate'}
+                </button>
+                <button
+                  className="btn btn-outline"
+                  title="Delete Plan"
+                  style={{
+                    padding: '8px 10px',
+                    color: 'var(--error)',
+                  }}
+                  onClick={() => handleDeletePlan(p)}
+                >
+                  <Trash2 size={14} />
                 </button>
               </div>
             </div>

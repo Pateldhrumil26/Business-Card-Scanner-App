@@ -70,12 +70,10 @@ export async function syncUserEntitlements(
   const defaultLimit = typeof limits?.monthly_scans === 'number' ? limits.monthly_scans : null;
   const allKnownFeatures = Array.from(
     new Set([
-      'advanced_ai_extraction',
       'batch_scanning',
       'advanced_excel_export',
       'premium_analytics',
       'advanced_contact_filters',
-      'dashboard_customization',
       'expo_finder_access',
       'expo_reminders_save',
       ...features,

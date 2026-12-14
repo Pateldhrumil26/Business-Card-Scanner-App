@@ -397,28 +397,41 @@ class _PremiumPlansScreenState extends State<PremiumPlansScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: subProvider.isProcessingPayment
-                                ? null
-                                : () => _startPurchase(plan),
-                            child: subProvider.isProcessingPayment
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2,
+                        if (price <= 0)
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton(
+                              onPressed: null,
+                              child: Text(
+                                currentSub?.isActive == true
+                                    ? 'Included Free Tier'
+                                    : 'Current Plan (Free)',
+                              ),
+                            ),
+                          )
+                        else
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: subProvider.isProcessingPayment
+                                  ? null
+                                  : () => _startPurchase(plan),
+                              child: subProvider.isProcessingPayment
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        color: Colors.white,
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Text(
+                                      isCurrent
+                                          ? 'Renew / Extend (${_billingCycle == 'annual' ? 'Annual' : 'Monthly'})'
+                                          : 'Upgrade Now • ₹${price.toStringAsFixed(0)}',
                                     ),
-                                  )
-                                : Text(
-                                    isCurrent
-                                        ? 'Renew / Extend (${_billingCycle == 'annual' ? 'Annual' : 'Monthly'})'
-                                        : 'Upgrade Now',
-                                  ),
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   );
@@ -457,9 +470,18 @@ class _PremiumPlansScreenState extends State<PremiumPlansScreen> {
   }
 
   String _formatFeatureName(String key) {
-    return key
-        .split('_')
-        .map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1)}')
-        .join(' ');
+    const labels = <String, String>{
+      'batch_scanning': 'Batch Card Scanning',
+      'advanced_excel_export': 'Advanced Excel (.xlsx) Export',
+      'premium_analytics': 'Premium Dashboard Analytics',
+      'advanced_contact_filters': 'Folders & Advanced Contact Filters',
+      'expo_finder_access': 'Live Business Expo Finder & Map',
+      'expo_reminders_save': 'Save Expos, Reminders & Calendar',
+    };
+    return labels[key] ??
+        key
+            .split('_')
+            .map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1)}')
+            .join(' ');
   }
 }

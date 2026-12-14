@@ -4,11 +4,6 @@ export const ALL_PREMIUM_FEATURES: Array<{
   description: string;
 }> = [
   {
-    key: 'advanced_ai_extraction',
-    label: 'Advanced AI Extraction',
-    description: 'High-accuracy Gemini AI parsing for multi-person and complex cards',
-  },
-  {
     key: 'batch_scanning',
     label: 'Batch Scanning',
     description: 'Scan and process multiple business cards in one session',
@@ -27,11 +22,6 @@ export const ALL_PREMIUM_FEATURES: Array<{
     key: 'advanced_contact_filters',
     label: 'Advanced Contact Filters',
     description: 'Filter and sort contacts by company, city, and date',
-  },
-  {
-    key: 'dashboard_customization',
-    label: 'Dashboard Customization',
-    description: 'Customize dashboard widgets and quick actions',
   },
   {
     key: 'expo_finder_access',
