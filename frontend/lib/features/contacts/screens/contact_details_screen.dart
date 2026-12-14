@@ -181,6 +181,7 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
       }
 
       final finalUrl = newImageUrl.isNotEmpty ? newImageUrl : file.path;
+      if (!mounted) return;
 
       // Update contact on Supabase
       final contactProvider = Provider.of<ContactProvider>(context, listen: false);

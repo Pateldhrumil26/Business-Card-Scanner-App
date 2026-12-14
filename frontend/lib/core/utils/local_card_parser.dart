@@ -9,16 +9,17 @@ class LocalCardParser {
         .toList();
 
     // Email
-    final emailMatch = RegExp(r'[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}')
-        .firstMatch(rawText);
+    final emailRegex = RegExp(r'[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}');
+    final emailMatch = emailRegex.firstMatch(rawText);
     final email = emailMatch?.group(0)?.toLowerCase() ?? '';
 
-    // Website
+    // Website (strip emails first so domains like sales@domain.in don't shadow www.domain.in)
+    final textWithoutEmails = rawText.replaceAll(emailRegex, ' ');
     final webMatch = RegExp(r'(?:https?:\/\/)?(?:www\.)?[a-zA-Z0-9\-]+\.[a-zA-Z]{2,}(?:\/\S*)?')
-        .allMatches(rawText)
+        .allMatches(textWithoutEmails)
         .map((m) => m.group(0) ?? '')
         .firstWhere(
-          (w) => !w.contains('@') && w.contains('.'),
+          (w) => w.contains('.'),
           orElse: () => '',
         );
 
