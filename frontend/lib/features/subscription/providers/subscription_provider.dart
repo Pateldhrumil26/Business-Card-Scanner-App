@@ -7,9 +7,31 @@ class SubscriptionProvider with ChangeNotifier {
   static const String featureBatchScanning = 'batch_scanning';
   static const String featureExcelExport = 'advanced_excel_export';
   static const String featurePremiumAnalytics = 'premium_analytics';
-  static const String featureAdvancedFilters = 'advanced_contact_filters';
   static const String featureExpoFinder = 'expo_finder_access';
   static const String featureExpoReminders = 'expo_reminders_save';
+
+  static const Set<String> validFeatureKeys = {
+    featureBatchScanning,
+    featureExcelExport,
+    featurePremiumAnalytics,
+    featureExpoFinder,
+    featureExpoReminders,
+  };
+
+  static String featureLabel(String key) {
+    const labels = <String, String>{
+      featureBatchScanning: 'Batch Card Scanning',
+      featureExcelExport: 'Advanced Excel (.xlsx) Export',
+      featurePremiumAnalytics: 'Premium Dashboard Analytics',
+      featureExpoFinder: 'Live Business Expo Detail',
+      featureExpoReminders: 'Save Expos, Reminders & Calendar',
+    };
+    return labels[key] ??
+        key
+            .split('_')
+            .map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1)}')
+            .join(' ');
+  }
 
   SupabaseClient get _supabase => SupabaseConfig.client;
 
@@ -31,7 +53,9 @@ class SubscriptionProvider with ChangeNotifier {
   bool get isProcessingPayment => _isProcessingPayment;
   String? get errorMessage => _errorMessage;
 
-  bool get hasActivePremium => _subscription?.isActive == true;
+  bool get hasActivePremium =>
+      _subscription?.isActive == true &&
+      _subscription!.planName.trim().toLowerCase() != 'free';
 
   void clear() {
     _subscription = null;
@@ -42,9 +66,30 @@ class SubscriptionProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  @visibleForTesting
+  void setTestState({
+    List<SubscriptionPlanModel>? plans,
+    UserSubscriptionModel? subscription,
+    List<UserEntitlementModel>? entitlements,
+    bool hasLoaded = true,
+  }) {
+    if (plans != null) _plans = plans;
+    _subscription = subscription;
+    if (entitlements != null) {
+      _entitlements = entitlements
+          .where((e) => validFeatureKeys.contains(e.featureKey))
+          .toList();
+    }
+    _hasLoaded = hasLoaded;
+    notifyListeners();
+  }
+
   bool hasFeature(String featureKey) {
-    // Before initial fetch completes, avoid falsely locking UI while loading.
-    if (!_hasLoaded) return true;
+    if (!_hasLoaded) return false;
+    final plan = currentPlanModel;
+    if (plan != null) {
+      return plan.features.contains(featureKey);
+    }
     return _entitlements.any((e) => e.featureKey == featureKey && e.isEnabled);
   }
 
@@ -55,12 +100,44 @@ class SubscriptionProvider with ChangeNotifier {
     return null;
   }
 
+  SubscriptionPlanModel? get currentPlanModel {
+    if (hasActivePremium && _subscription?.planId != null) {
+      for (final p in _plans) {
+        if (p.id == _subscription!.planId) return p;
+      }
+    }
+    for (final p in _plans) {
+      if (p.monthlyPrice == 0 && p.isActive) return p;
+    }
+    return null;
+  }
+
+  List<String> get activeFeatureKeys {
+    if (!_hasLoaded) return const [];
+    return validFeatureKeys.where(hasFeature).toList();
+  }
+
+  int get monthlyScanLimit {
+    final planVal = currentPlanModel?.limits['monthly_scans'];
+    if (planVal is num && planVal > 0) return planVal.toInt();
+    for (final e in _entitlements) {
+      if (e.featureKey != featureBatchScanning &&
+          e.usageLimit != null &&
+          e.usageLimit! > 0) {
+        return e.usageLimit!;
+      }
+    }
+    return hasActivePremium ? 500 : 15;
+  }
+
   int get batchScanLimit {
+    final planVal = currentPlanModel?.limits['batch_limit'];
+    if (planVal is num && planVal > 0) return planVal.toInt();
     final ent = entitlementFor(featureBatchScanning);
     if (ent?.usageLimit != null && ent!.usageLimit! > 0) {
       return ent.usageLimit!;
     }
-    return 25;
+    return hasActivePremium ? 25 : 1;
   }
 
   Map<String, String>? get _authHeaders {
@@ -111,14 +188,26 @@ class SubscriptionProvider with ChangeNotifier {
             : null;
         _entitlements = (data['entitlements'] as List? ?? const [])
             .map((e) => UserEntitlementModel.fromJson(Map<String, dynamic>.from(e)))
+            .where((e) => validFeatureKeys.contains(e.featureKey))
             .toList();
         _payments = (data['payments'] as List? ?? const [])
             .map((e) => UserPaymentModel.fromJson(Map<String, dynamic>.from(e)))
             .toList();
+        try {
+          final rows = await _supabase
+              .from('subscription_plans')
+              .select('*')
+              .eq('is_active', true)
+              .order('monthly_price', ascending: true);
+          _plans = (rows as List)
+              .map((e) => SubscriptionPlanModel.fromJson(Map<String, dynamic>.from(e)))
+              .toList();
+        } catch (_) {}
         _hasLoaded = true;
       }
     } catch (e) {
       _errorMessage = 'Failed to load subscription: $e';
+      _hasLoaded = true;
     } finally {
       _isLoading = false;
       notifyListeners();

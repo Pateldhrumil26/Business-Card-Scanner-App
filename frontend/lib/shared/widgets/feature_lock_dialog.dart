@@ -107,7 +107,7 @@ class _FeatureLockDialogBodyState extends State<_FeatureLockDialogBody> {
             ),
             const SizedBox(height: 6),
             Text(
-              widget.description,
+              '${widget.description}\n\nUpgrade to Starter (₹50/mo) or ScanX Pro (₹100/mo) to unlock this feature.',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 13,
@@ -144,7 +144,7 @@ class _FeatureLockDialogBodyState extends State<_FeatureLockDialogBody> {
                   );
                 },
                 icon: const Icon(LucideIcons.crown, size: 16),
-                label: const Text('View Plans & Unlock'),
+                label: const Text('Buy Plan & Unlock'),
               ),
             ),
             const SizedBox(height: 8),

@@ -237,14 +237,32 @@ class ExpoProvider with ChangeNotifier {
       final fetchedExpos = results[0] as List<ExpoModel>;
       final savedList = results[1] as List<SavedExpoModel>;
 
+      String dedupeKey(ExpoModel e) {
+        final normName = e.name
+            .replaceAll(RegExp(r'[–—-]+'), '-')
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .trim()
+            .toLowerCase();
+        final dateStr = e.startDate.toIso8601String().split('T').first;
+        final normCity = e.city.replaceAll(RegExp(r'\s+'), ' ').trim().toLowerCase();
+        return '$normName::$dateStr::$normCity';
+      }
+
       if (refresh) {
-        _expos
-          ..clear()
-          ..addAll(fetchedExpos);
+        final seenKeys = <String>{};
+        _expos.clear();
+        for (final item in fetchedExpos) {
+          final k = dedupeKey(item);
+          if (seenKeys.add(k)) {
+            _expos.add(item);
+          }
+        }
       } else {
         final existingIds = _expos.map((e) => e.id).toSet();
+        final existingKeys = _expos.map(dedupeKey).toSet();
         for (final item in fetchedExpos) {
-          if (!existingIds.contains(item.id)) {
+          final k = dedupeKey(item);
+          if (!existingIds.contains(item.id) && existingKeys.add(k)) {
             _expos.add(item);
           }
         }

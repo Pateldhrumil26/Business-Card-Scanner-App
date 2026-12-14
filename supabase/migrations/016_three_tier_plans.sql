@@ -46,7 +46,7 @@ SELECT
   'For freelancers, solo founders & regular event visitors.',
   50.00,
   499.00,
-  '["batch_scanning", "premium_analytics", "advanced_contact_filters", "expo_finder_access"]'::jsonb,
+  '["batch_scanning", "premium_analytics", "expo_finder_access"]'::jsonb,
   '{"monthly_scans": 100, "batch_limit": 10}'::jsonb,
   TRUE
 WHERE NOT EXISTS (
@@ -59,7 +59,7 @@ SET
   description = 'Full power for sales teams, exhibitors & heavy networkers.',
   monthly_price = 100.00,
   annual_price = 999.00,
-  features = '["batch_scanning", "advanced_excel_export", "premium_analytics", "advanced_contact_filters", "expo_finder_access", "expo_reminders_save"]'::jsonb,
+  features = '["batch_scanning", "advanced_excel_export", "premium_analytics", "expo_finder_access", "expo_reminders_save"]'::jsonb,
   limits = '{"monthly_scans": 500, "batch_limit": 25}'::jsonb,
   is_active = TRUE
 WHERE LOWER(name) = 'scanx pro';
@@ -78,9 +78,18 @@ SELECT
   'Full power for sales teams, exhibitors & heavy networkers.',
   100.00,
   999.00,
-  '["batch_scanning", "advanced_excel_export", "premium_analytics", "advanced_contact_filters", "expo_finder_access", "expo_reminders_save"]'::jsonb,
+  '["batch_scanning", "advanced_excel_export", "premium_analytics", "expo_finder_access", "expo_reminders_save"]'::jsonb,
   '{"monthly_scans": 500, "batch_limit": 25}'::jsonb,
   TRUE
 WHERE NOT EXISTS (
   SELECT 1 FROM public.subscription_plans WHERE LOWER(name) = 'scanx pro'
 );
+
+-- Normalize any legacy 'ScanX' snapshot names to 'ScanX Pro'
+UPDATE public.subscriptions
+SET plan_name_snapshot = 'ScanX Pro'
+WHERE LOWER(plan_name_snapshot) = 'scanx';
+
+UPDATE public.payments
+SET plan_name_snapshot = 'ScanX Pro'
+WHERE LOWER(plan_name_snapshot) = 'scanx';

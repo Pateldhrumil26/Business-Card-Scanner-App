@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarPlus, Gift, History, RefreshCw, Search, ShieldOff, ArrowRightLeft } from 'lucide-react';
+import { CalendarPlus, Gift, History, MoreVertical, RefreshCw, Search, ShieldOff, ArrowRightLeft } from 'lucide-react';
 import { useToast } from '../../../app/ToastContext';
 import { AppSelect } from '../../../shared/components/AppSelect';
 import { SkeletonTableRows } from '../../../shared/components/SkeletonLoader';
@@ -27,6 +27,14 @@ export const CustomerSubscriptionsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const close = () => setOpenMenuId(null);
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [openMenuId]);
 
   // Action modal state
   const [actionType, setActionType] = useState<'extend' | 'comp' | 'change' | 'revoke' | null>(null);
@@ -226,7 +234,7 @@ export const CustomerSubscriptionsPage: React.FC = () => {
                 </td>
               </tr>
             ) : (
-              filteredRows.map((r) => (
+              filteredRows.map((r, idx) => (
                 <tr key={r.subscriptionId} style={{ borderBottom: '1px solid var(--border-light)' }}>
                   <td style={{ padding: '12px 14px' }}>
                     <div style={{ fontWeight: 700 }}>{r.customerName}</div>
@@ -256,57 +264,162 @@ export const CustomerSubscriptionsPage: React.FC = () => {
                   </td>
                   <td style={{ padding: '12px 14px' }}>{formatDateShort(r.startDate)}</td>
                   <td style={{ padding: '12px 14px' }}>{formatDateShort(r.expiryDate)}</td>
-                  <td style={{ padding: '12px 14px' }}>
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <td style={{ padding: '12px 14px', position: 'relative' }}>
+                    <div
+                      onMouseDown={(e) => e.stopPropagation()}
+                      style={{ position: 'relative', display: 'inline-block' }}
+                    >
                       <button
+                        type="button"
                         className="btn btn-outline"
-                        style={{ padding: '5px 8px', fontSize: 11.5 }}
-                        title="Extend Premium"
-                        onClick={() => {
-                          setTargetRow(r);
-                          setReason('');
-                          setActionType('extend');
+                        style={{
+                          padding: '6px 8px',
+                          borderRadius: 10,
+                          minWidth: 34,
+                          justifyContent: 'center',
                         }}
+                        title="Actions"
+                        onClick={() =>
+                          setOpenMenuId((prev) =>
+                            prev === r.subscriptionId ? null : r.subscriptionId,
+                          )
+                        }
                       >
-                        <CalendarPlus size={13} /> Extend
+                        <MoreVertical size={16} />
                       </button>
-                      {r.subscriptionStatus === 'active' && (
-                        <button
-                          className="btn btn-outline"
-                          style={{ padding: '5px 8px', fontSize: 11.5 }}
-                          title="Change Plan"
-                          onClick={() => {
-                            setTargetRow(r);
-                            setSelectedPlanId(r.planId ?? plans[0]?.id ?? '');
-                            setReason('');
-                            setActionType('change');
+
+                      {openMenuId === r.subscriptionId && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            right: 0,
+                            ...(idx >= filteredRows.length - 2 && filteredRows.length > 2
+                              ? { bottom: 'calc(100% + 6px)' }
+                              : { top: 'calc(100% + 6px)' }),
+                            minWidth: 185,
+                            zIndex: 70,
+                            background: '#FFFFFF',
+                            border: '1px solid var(--border)',
+                            borderRadius: 12,
+                            padding: 6,
+                            boxShadow: '0 14px 32px rgba(15, 23, 42, 0.14)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 2,
                           }}
                         >
-                          <ArrowRightLeft size={13} /> Plan
-                        </button>
+                          <button
+                            type="button"
+                            style={{
+                              width: '100%',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 9,
+                              padding: '8px 10px',
+                              fontSize: 13,
+                              fontWeight: 600,
+                              border: 'none',
+                              borderRadius: 8,
+                              background: 'transparent',
+                              color: 'var(--text-primary)',
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                            }}
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              setTargetRow(r);
+                              setReason('');
+                              setActionType('extend');
+                            }}
+                          >
+                            <CalendarPlus size={14} /> Extend Subscription
+                          </button>
+
+                          {r.subscriptionStatus === 'active' && (
+                            <button
+                              type="button"
+                              style={{
+                                width: '100%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 9,
+                                padding: '8px 10px',
+                                fontSize: 13,
+                                fontWeight: 600,
+                                border: 'none',
+                                borderRadius: 8,
+                                background: 'transparent',
+                                color: 'var(--text-primary)',
+                                cursor: 'pointer',
+                                textAlign: 'left',
+                              }}
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setTargetRow(r);
+                                setSelectedPlanId(r.planId ?? plans[0]?.id ?? '');
+                                setReason('');
+                                setActionType('change');
+                              }}
+                            >
+                              <ArrowRightLeft size={14} /> Change Plan
+                            </button>
+                          )}
+
+                          {r.isManual && r.subscriptionStatus === 'active' && (
+                            <button
+                              type="button"
+                              style={{
+                                width: '100%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 9,
+                                padding: '8px 10px',
+                                fontSize: 13,
+                                fontWeight: 600,
+                                border: 'none',
+                                borderRadius: 8,
+                                background: 'transparent',
+                                color: 'var(--error)',
+                                cursor: 'pointer',
+                                textAlign: 'left',
+                              }}
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setTargetRow(r);
+                                setReason('');
+                                setActionType('revoke');
+                              }}
+                            >
+                              <ShieldOff size={14} /> Revoke Access
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            style={{
+                              width: '100%',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 9,
+                              padding: '8px 10px',
+                              fontSize: 13,
+                              fontWeight: 600,
+                              border: 'none',
+                              borderRadius: 8,
+                              background: 'transparent',
+                              color: 'var(--text-primary)',
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                            }}
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              openTimeline(r);
+                            }}
+                          >
+                            <History size={14} /> Timeline &amp; Payments
+                          </button>
+                        </div>
                       )}
-                      {r.isManual && r.subscriptionStatus === 'active' && (
-                        <button
-                          className="btn btn-outline"
-                          style={{ padding: '5px 8px', fontSize: 11.5, color: 'var(--error)' }}
-                          title="Revoke Manual Access"
-                          onClick={() => {
-                            setTargetRow(r);
-                            setReason('');
-                            setActionType('revoke');
-                          }}
-                        >
-                          <ShieldOff size={13} /> Revoke
-                        </button>
-                      )}
-                      <button
-                        className="btn btn-outline"
-                        style={{ padding: '5px 8px', fontSize: 11.5 }}
-                        title="Timeline & Payments"
-                        onClick={() => openTimeline(r)}
-                      >
-                        <History size={13} /> Timeline
-                      </button>
                     </div>
                   </td>
                 </tr>

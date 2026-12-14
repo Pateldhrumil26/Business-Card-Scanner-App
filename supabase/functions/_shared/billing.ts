@@ -73,7 +73,6 @@ export async function syncUserEntitlements(
       'batch_scanning',
       'advanced_excel_export',
       'premium_analytics',
-      'advanced_contact_filters',
       'expo_finder_access',
       'expo_reminders_save',
       ...features,
@@ -81,12 +80,17 @@ export async function syncUserEntitlements(
   );
 
   const featureSet = new Set(features);
+  const batchLimit = typeof limits?.batch_limit === 'number' ? limits.batch_limit : defaultLimit;
   const rows = allKnownFeatures.map((featureKey) => ({
     user_id: userId,
     feature_key: featureKey,
     is_enabled: featureSet.has(featureKey),
     usage_limit: featureSet.has(featureKey)
-      ? (typeof limits?.[featureKey] === 'number' ? Number(limits[featureKey]) : defaultLimit)
+      ? (featureKey === 'batch_scanning'
+          ? batchLimit
+          : typeof limits?.[featureKey] === 'number'
+          ? Number(limits[featureKey])
+          : defaultLimit)
       : 0,
     valid_until: validUntil,
     source: featureSet.has(featureKey) ? source : 'free',

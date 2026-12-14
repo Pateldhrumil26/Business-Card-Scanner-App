@@ -57,6 +57,8 @@ export const PremiumPlansPage: React.FC = () => {
     setModalOpen(true);
   };
 
+  const validFeatureKeys = new Set(ALL_PREMIUM_FEATURES.map((f) => f.key));
+
   const openEdit = (p: SubscriptionPlan) => {
     setEditingId(p.id);
     setName(p.name);
@@ -65,7 +67,7 @@ export const PremiumPlansPage: React.FC = () => {
     setAnnualPrice(String(p.annualPrice));
     setMonthlyScansLimit(String(p.limits.monthly_scans ?? 500));
     setBatchLimit(String(p.limits.batch_limit ?? 25));
-    setFeatures(p.features);
+    setFeatures(p.features.filter((k) => validFeatureKeys.has(k)));
     setIsActive(p.isActive);
     setApplyToExisting(true);
     setModalOpen(true);
@@ -94,7 +96,7 @@ export const PremiumPlansPage: React.FC = () => {
         description,
         monthlyPrice: mPrice,
         annualPrice: aPrice,
-        features,
+        features: features.filter((k) => validFeatureKeys.has(k)),
         limits: {
           monthly_scans: Math.max(0, Number(monthlyScansLimit) || 0),
           batch_limit: Math.max(1, Number(batchLimit) || 25),
@@ -198,14 +200,16 @@ export const PremiumPlansPage: React.FC = () => {
               </div>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {p.features.map((fk) => {
-                  const meta = ALL_PREMIUM_FEATURES.find((f) => f.key === fk);
-                  return (
-                    <span key={fk} className="badge badge-blue" style={{ gap: 4 }}>
-                      <Check size={12} /> {meta?.label ?? fk}
-                    </span>
-                  );
-                })}
+                {p.features
+                  .filter((fk) => validFeatureKeys.has(fk))
+                  .map((fk) => {
+                    const meta = ALL_PREMIUM_FEATURES.find((f) => f.key === fk);
+                    return (
+                      <span key={fk} className="badge badge-blue" style={{ gap: 4 }}>
+                        <Check size={12} /> {meta?.label ?? fk}
+                      </span>
+                    );
+                  })}
               </div>
 
               <div style={{ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: 8 }}>

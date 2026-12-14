@@ -738,7 +738,13 @@ export async function fetchExpoSources(forceRecheck = false): Promise<ExpoSource
 }
 
 function eventKey(name: string, startDate: string, city: string): string {
-  return `${name.trim().toLowerCase()}::${startDate.trim()}::${city.trim().toLowerCase()}`;
+  const normName = name
+    .replace(/[–—-]+/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  const normCity = city.replace(/\s+/g, ' ').trim().toLowerCase();
+  return `${normName}::${startDate.trim()}::${normCity}`;
 }
 
 function normalizeExpoBaseName(name: string): string {
@@ -1226,6 +1232,30 @@ export async function upsertAdminExpo(
       .eq('id', payload.id);
     if (error) throw new Error(error.message);
   } else {
+    // Prevent adding duplicate expos (same normalized name + start_date + city)
+    const { data: existingRows } = await supabase
+      .from('expos')
+      .select('id, name, start_date, city')
+      .eq('start_date', cleanPayload.start_date);
+    const targetKey = eventKey(
+      cleanPayload.name,
+      String(cleanPayload.start_date ?? ''),
+      cleanPayload.city,
+    );
+    const duplicate = (existingRows ?? []).find(
+      (r) =>
+        eventKey(
+          String(r.name ?? ''),
+          String(r.start_date ?? ''),
+          String(r.city ?? ''),
+        ) === targetKey,
+    );
+    if (duplicate) {
+      throw new Error(
+        `Duplicate expo: "${cleanPayload.name}" on ${cleanPayload.start_date} in ${cleanPayload.city || 'India'} already exists.`,
+      );
+    }
+
     const { error } = await supabase.from('expos').insert(cleanPayload);
     if (error) throw new Error(error.message);
   }

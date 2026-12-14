@@ -56,12 +56,24 @@ serve(async (req: Request) => {
         .limit(20),
     ]);
 
+    const validKeys = new Set([
+      'batch_scanning',
+      'advanced_excel_export',
+      'premium_analytics',
+      'expo_finder_access',
+      'expo_reminders_save',
+    ]);
     const activeSub = subRes.data && subRes.data.status === 'active' ? subRes.data : null;
-    let resolvedEntitlements = entRes.data ?? [];
+    const activePlanPrice = Number((activeSub?.subscription_plans as Record<string, unknown> | null)?.monthly_price ?? activeSub?.amount_paid ?? 0);
+    const isFreeTier = !activeSub || (activePlanPrice <= 0 && activeSub.is_manual !== true);
 
-    // When the user has no active paid subscription, fall back to the active
-    // Free (₹0) plan's features & limits so Admin edits to Free apply immediately.
-    if (!activeSub && resolvedEntitlements.length === 0) {
+    let resolvedEntitlements = (entRes.data ?? []).filter((e: Record<string, unknown>) =>
+      validKeys.has(String(e.feature_key ?? '')),
+    );
+
+    // When the user is on the Free tier (no active paid/manual subscription),
+    // always resolve entitlements from the active Free (₹0) plan.
+    if (isFreeTier) {
       const { data: freePlan } = await adminClient
         .from('subscription_plans')
         .select('features, limits')
@@ -73,7 +85,7 @@ serve(async (req: Request) => {
 
       if (freePlan) {
         const freeFeatures = Array.isArray(freePlan.features)
-          ? freePlan.features.map(String)
+          ? freePlan.features.map(String).filter((k) => validKeys.has(k))
           : [];
         const freeLimits = (freePlan.limits && typeof freePlan.limits === 'object')
           ? (freePlan.limits as Record<string, unknown>)
@@ -92,6 +104,8 @@ serve(async (req: Request) => {
           valid_until: null,
           source: 'free',
         }));
+      } else {
+        resolvedEntitlements = [];
       }
     }
 

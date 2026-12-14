@@ -98,7 +98,7 @@ export async function applyPlanFeaturesToSubscribers(planId: string): Promise<nu
 
 export async function fetchCustomerSubscriptions(): Promise<CustomerSubscriptionRow[]> {
   const [subsRes, profilesRes, paymentsRes] = await Promise.all([
-    supabase.from('subscriptions').select('*').order('created_at', { ascending: false }),
+    supabase.from('subscriptions').select('*, subscription_plans(name)').order('created_at', { ascending: false }),
     supabase.from('profiles').select('id, name, email, mobile'),
     supabase.from('payments').select('subscription_id, status').order('created_at', { ascending: false }),
   ]);
@@ -127,6 +127,11 @@ export async function fetchCustomerSubscriptions(): Promise<CustomerSubscription
     const uid = String(s.user_id);
     const prof = profileMap.get(uid);
     const isManual = Boolean(s.is_manual);
+    const joinedPlan = s.subscription_plans as Record<string, unknown> | null;
+    const rawPlanName = String(joinedPlan?.name ?? s.plan_name_snapshot ?? 'Free').trim();
+    const resolvedPlanName =
+      rawPlanName.toLowerCase() === 'scanx' ? 'ScanX Pro' : rawPlanName;
+    const isFreePlan = resolvedPlanName.toLowerCase() === 'free';
     return {
       subscriptionId: subId,
       userId: uid,
@@ -134,8 +139,8 @@ export async function fetchCustomerSubscriptions(): Promise<CustomerSubscription
       email: prof?.email || '',
       mobile: prof?.mobile || '',
       planId: s.plan_id ? String(s.plan_id) : null,
-      currentPlan: String(s.plan_name_snapshot || 'Premium Plan'),
-      amountPaid: Number(s.amount_paid ?? 0),
+      currentPlan: resolvedPlanName,
+      amountPaid: isFreePlan ? 0 : Number(s.amount_paid ?? 0),
       billingCycle: String(s.billing_cycle ?? 'monthly'),
       paymentStatus: isManual ? 'complimentary' : (payStatusBySubId.get(subId) ?? 'paid'),
       subscriptionStatus: String(s.status ?? 'active'),

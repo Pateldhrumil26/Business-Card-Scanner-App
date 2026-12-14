@@ -19,14 +19,9 @@ export const ALL_PREMIUM_FEATURES: Array<{
     description: 'Detailed scan & contact activity insights',
   },
   {
-    key: 'advanced_contact_filters',
-    label: 'Advanced Contact Filters',
-    description: 'Filter and sort contacts by company, city, and date',
-  },
-  {
     key: 'expo_finder_access',
-    label: 'Live Business Expo Finder',
-    description: 'Discover live Ongoing & Upcoming India business expos and map view',
+    label: 'Live Business Expo Detail',
+    description: 'View full expo schedule, venue, organiser info, registration links & Google Maps',
   },
   {
     key: 'expo_reminders_save',

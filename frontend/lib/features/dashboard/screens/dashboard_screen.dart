@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_icons.dart';
@@ -14,7 +13,6 @@ import 'package:frontend/features/contacts/widgets/contact_quick_detail_sheet.da
 import 'package:frontend/features/subscription/providers/subscription_provider.dart';
 import 'package:frontend/shared/animations/pressable_scale.dart';
 import 'package:frontend/shared/widgets/app_buttons.dart';
-import 'package:frontend/shared/widgets/feature_lock_dialog.dart';
 import 'package:frontend/shared/widgets/stat_card.dart';
 import 'package:frontend/features/contacts/screens/contact_list_screen.dart';
 import 'package:frontend/features/scanner/screens/ocr_processing_screen.dart';
@@ -109,10 +107,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
     final dashProvider = Provider.of<DashboardProvider>(context);
-    final subProvider = Provider.of<SubscriptionProvider>(context);
-    final analyticsUnlocked = subProvider.hasFeature(
-      SubscriptionProvider.featurePremiumAnalytics,
-    );
     final user = authProvider.user;
     final userName = (user?.name != null && user!.name.trim().isNotEmpty)
         ? user.name.trim()
@@ -373,76 +367,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 children: [
                   StatCard(
                     title: 'Cards Scanned',
-                    value: analyticsUnlocked
-                        ? dashProvider.stats.totalScannedCards.toString()
-                        : '•••',
-                    icon: analyticsUnlocked
-                        ? AppIcons.contacts
-                        : LucideIcons.lock,
-                    iconColor: analyticsUnlocked
-                        ? AppColors.brandBlue
-                        : AppColors.amber,
-                    iconBgColor: analyticsUnlocked
-                        ? AppColors.blueTint
-                        : AppColors.amberTint,
-                    onTap: analyticsUnlocked
-                        ? null
-                        : () => FeatureLockDialog.show(
-                              context,
-                              featureKey:
-                                  SubscriptionProvider.featurePremiumAnalytics,
-                              featureName: 'Premium Analytics',
-                              description:
-                                  'Detailed scan & contact activity insights.',
-                            ),
+                    value: dashProvider.stats.totalScannedCards.toString(),
+                    icon: AppIcons.contacts,
+                    iconColor: AppColors.brandBlue,
+                    iconBgColor: AppColors.blueTint,
                   ),
                   const SizedBox(width: 10),
                   StatCard(
                     title: 'Saved Contacts',
-                    value: analyticsUnlocked
-                        ? dashProvider.stats.totalContacts.toString()
-                        : '•••',
-                    icon: analyticsUnlocked ? AppIcons.users : LucideIcons.lock,
-                    iconColor:
-                        analyticsUnlocked ? AppColors.purple : AppColors.amber,
-                    iconBgColor: analyticsUnlocked
-                        ? AppColors.purpleTint
-                        : AppColors.amberTint,
-                    onTap: analyticsUnlocked
-                        ? _navigateToContacts
-                        : () => FeatureLockDialog.show(
-                              context,
-                              featureKey:
-                                  SubscriptionProvider.featurePremiumAnalytics,
-                              featureName: 'Premium Analytics',
-                              description:
-                                  'Detailed scan & contact activity insights.',
-                            ),
+                    value: dashProvider.stats.totalContacts.toString(),
+                    icon: AppIcons.users,
+                    iconColor: AppColors.purple,
+                    iconBgColor: AppColors.purpleTint,
+                    onTap: _navigateToContacts,
                   ),
                   const SizedBox(width: 10),
                   StatCard(
                     title: 'Companies',
-                    value: analyticsUnlocked
-                        ? dashProvider.stats.totalCompanies.toString()
-                        : '•••',
-                    icon: analyticsUnlocked
-                        ? AppIcons.building
-                        : LucideIcons.lock,
-                    iconColor:
-                        analyticsUnlocked ? AppColors.green : AppColors.amber,
-                    iconBgColor: analyticsUnlocked
-                        ? AppColors.greenTint
-                        : AppColors.amberTint,
-                    onTap: analyticsUnlocked
-                        ? null
-                        : () => FeatureLockDialog.show(
-                              context,
-                              featureKey:
-                                  SubscriptionProvider.featurePremiumAnalytics,
-                              featureName: 'Premium Analytics',
-                              description:
-                                  'Detailed scan & contact activity insights.',
-                            ),
+                    value: dashProvider.stats.totalCompanies.toString(),
+                    icon: AppIcons.building,
+                    iconColor: AppColors.green,
+                    iconBgColor: AppColors.greenTint,
                   ),
                 ],
               ),

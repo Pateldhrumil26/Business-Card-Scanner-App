@@ -370,7 +370,12 @@ class _PremiumPlansScreenState extends State<PremiumPlansScreen> {
                           ),
                         ],
                         const SizedBox(height: 14),
-                        ...plan.features.map(
+                        ...plan.features
+                            .where(
+                              (f) => SubscriptionProvider.validFeatureKeys
+                                  .contains(f),
+                            )
+                            .map(
                           (f) => Padding(
                             padding: const EdgeInsets.symmetric(vertical: 3),
                             child: Row(
@@ -468,18 +473,6 @@ class _PremiumPlansScreenState extends State<PremiumPlansScreen> {
   }
 
   String _formatFeatureName(String key) {
-    const labels = <String, String>{
-      'batch_scanning': 'Batch Card Scanning',
-      'advanced_excel_export': 'Advanced Excel (.xlsx) Export',
-      'premium_analytics': 'Premium Dashboard Analytics',
-      'advanced_contact_filters': 'Folders & Advanced Contact Filters',
-      'expo_finder_access': 'Live Business Expo Finder & Map',
-      'expo_reminders_save': 'Save Expos, Reminders & Calendar',
-    };
-    return labels[key] ??
-        key
-            .split('_')
-            .map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1)}')
-            .join(' ');
+    return SubscriptionProvider.featureLabel(key);
   }
 }

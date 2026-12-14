@@ -45,9 +45,10 @@ class _SubscriptionDetailsScreenState extends State<SubscriptionDetailsScreen> {
   Widget build(BuildContext context) {
     final subProvider = Provider.of<SubscriptionProvider>(context);
     final sub = subProvider.subscription;
-    final entitlements = subProvider.entitlements;
+    final activeFeatures = subProvider.activeFeatureKeys;
     final payments = subProvider.payments;
-    final status = sub?.status ?? 'free';
+    final isFree = !subProvider.hasActivePremium;
+    final status = isFree ? 'free' : (sub?.status ?? 'free');
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -77,7 +78,7 @@ class _SubscriptionDetailsScreenState extends State<SubscriptionDetailsScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          sub?.planName ?? 'Free Plan',
+                          isFree ? 'Free Plan' : (sub?.planName ?? 'Free Plan'),
                           style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
@@ -104,10 +105,22 @@ class _SubscriptionDetailsScreenState extends State<SubscriptionDetailsScreen> {
                     const SizedBox(height: 14),
                     _infoRow(
                       'Subscription Amount',
-                      sub != null ? '₹${sub.amountPaid.toStringAsFixed(0)} (${sub.billingCycle})' : '₹0 (Free)',
+                      isFree
+                          ? '₹0 (Free)'
+                          : '₹${sub!.amountPaid.toStringAsFixed(0)} (${sub.billingCycle})',
                     ),
-                    _infoRow('Purchase Date', _fmtDate(sub?.startDate)),
-                    _infoRow('Expiry Date', _fmtDate(sub?.expiryDate)),
+                    _infoRow(
+                      'Monthly Scans Limit',
+                      '${subProvider.monthlyScanLimit} scans / month',
+                    ),
+                    _infoRow(
+                      'Batch Scan Limit',
+                      '${subProvider.batchScanLimit} card(s) / batch',
+                    ),
+                    if (!isFree) ...[
+                      _infoRow('Purchase Date', _fmtDate(sub?.startDate)),
+                      _infoRow('Expiry Date', _fmtDate(sub?.expiryDate)),
+                    ],
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
@@ -118,7 +131,7 @@ class _SubscriptionDetailsScreenState extends State<SubscriptionDetailsScreen> {
                           );
                         },
                         icon: const Icon(Icons.workspace_premium_outlined, size: 18),
-                        label: Text(sub?.isActive == true ? 'Upgrade / Renew Plan' : 'Upgrade to Premium'),
+                        label: Text(!isFree ? 'Upgrade / Renew Plan' : 'Upgrade to Premium'),
                       ),
                     ),
                   ],
@@ -146,14 +159,14 @@ class _SubscriptionDetailsScreenState extends State<SubscriptionDetailsScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    if (entitlements.isEmpty)
+                    if (activeFeatures.isEmpty)
                       const Text(
-                        'You are on the Free plan. Upgrade to unlock AI batch scanning, advanced Excel exports, and analytics.',
-                        style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                        'You are on the Free plan. Upgrade to Starter (₹50/mo) or ScanX Pro (₹100/mo) to unlock Batch Scanning, Excel Export, Analytics, and Live Business Expo Detail.',
+                        style: TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.45),
                       )
                     else
-                      ...entitlements.map(
-                        (e) => Padding(
+                      ...activeFeatures.map(
+                        (featureKey) => Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Row(
                             children: [
@@ -161,18 +174,10 @@ class _SubscriptionDetailsScreenState extends State<SubscriptionDetailsScreen> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  e.featureKey
-                                      .split('_')
-                                      .map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1)}')
-                                      .join(' '),
+                                  SubscriptionProvider.featureLabel(featureKey),
                                   style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
                                 ),
                               ),
-                              if (e.usageLimit != null && e.usageLimit! > 0)
-                                Text(
-                                  'Limit: ${e.usageLimit}',
-                                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                                ),
                             ],
                           ),
                         ),

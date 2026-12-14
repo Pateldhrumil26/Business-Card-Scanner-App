@@ -15,7 +15,6 @@ import 'package:frontend/features/expo_finder/widgets/expo_map_view.dart';
 import 'package:frontend/features/expo_finder/widgets/expo_status_badge.dart';
 import 'package:frontend/features/expo_finder/screens/expo_details_screen.dart';
 import 'package:frontend/features/subscription/providers/subscription_provider.dart';
-import 'package:frontend/features/subscription/screens/premium_plans_screen.dart';
 import 'package:frontend/shared/widgets/feature_lock_dialog.dart';
 
 class ExpoFinderScreen extends StatefulWidget {
@@ -62,7 +61,22 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
     super.dispose();
   }
 
-  void _openDetails(ExpoModel expo) {
+  Future<void> _openDetails(ExpoModel expo) async {
+    final subProvider = context.read<SubscriptionProvider>();
+    if (!subProvider.hasLoaded) {
+      await subProvider.fetchMySubscription();
+      if (!mounted) return;
+    }
+    if (!subProvider.hasFeature(SubscriptionProvider.featureExpoFinder)) {
+      FeatureLockDialog.show(
+        context,
+        featureKey: SubscriptionProvider.featureExpoFinder,
+        featureName: 'Live Business Expo Detail',
+        description:
+            'View full expo schedule, venue address, organiser contact, registration links & Google Maps navigation.',
+      );
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => ExpoDetailsScreen(expo: expo)),
     );
@@ -277,9 +291,6 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
   Widget build(BuildContext context) {
     final provider = context.watch<ExpoProvider>();
     final subProvider = context.watch<SubscriptionProvider>();
-    final expoUnlocked = subProvider.hasFeature(
-      SubscriptionProvider.featureExpoFinder,
-    );
     final expoRemindersUnlocked = subProvider.hasFeature(
       SubscriptionProvider.featureExpoReminders,
     );
@@ -424,9 +435,7 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
           const SizedBox(width: 14),
         ],
       ),
-      body: !expoUnlocked
-          ? _buildExpoLockedView(subProvider)
-          : Column(
+      body: Column(
         children: [
           // Search Bar
           Padding(
@@ -627,87 +636,6 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
         ],
       ),
     ),
-    );
-  }
-
-  Widget _buildExpoLockedView(SubscriptionProvider subProvider) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.border),
-            boxShadow: AppColors.cardShadow,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: const BoxDecoration(
-                  color: AppColors.amberTint,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  LucideIcons.lock,
-                  size: 28,
-                  color: AppColors.amber,
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Live Business Expo Finder Locked',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Discover live Ongoing & Upcoming India business expos, interactive map pins, and exhibitor details with an active plan.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const PremiumPlansScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(LucideIcons.crown, size: 16),
-                  label: const Text('View Plans & Unlock'),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextButton.icon(
-                onPressed: subProvider.isLoading
-                    ? null
-                    : () => subProvider.fetchMySubscription(),
-                icon: const Icon(LucideIcons.refreshCw, size: 15),
-                label: Text(
-                  subProvider.isLoading ? 'Checking...' : 'Refresh Status',
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 

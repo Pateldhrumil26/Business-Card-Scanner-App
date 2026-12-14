@@ -27,8 +27,9 @@ export const PremiumFeaturesPage: React.FC = () => {
       setPlans(list);
       if (list.length > 0) {
         const current = list.find((p) => p.id === selectedPlanId) ?? list[0];
+        const validKeys = new Set(ALL_PREMIUM_FEATURES.map((f) => f.key));
         setSelectedPlanId(current.id);
-        setFeatures(current.features);
+        setFeatures(current.features.filter((k) => validKeys.has(k)));
         setMonthlyScans(String(current.limits.monthly_scans ?? 500));
         setBatchLimit(String(current.limits.batch_limit ?? 25));
       }
@@ -49,7 +50,8 @@ export const PremiumFeaturesPage: React.FC = () => {
     setSelectedPlanId(pid);
     const p = plans.find((x) => x.id === pid);
     if (p) {
-      setFeatures(p.features);
+      const validKeys = new Set(ALL_PREMIUM_FEATURES.map((f) => f.key));
+      setFeatures(p.features.filter((k) => validKeys.has(k)));
       setMonthlyScans(String(p.limits.monthly_scans ?? 500));
       setBatchLimit(String(p.limits.batch_limit ?? 25));
     }
@@ -65,9 +67,10 @@ export const PremiumFeaturesPage: React.FC = () => {
     if (!selectedPlan) return;
     setSaving(true);
     try {
+      const validKeys = new Set(ALL_PREMIUM_FEATURES.map((f) => f.key));
       await upsertSubscriptionPlan({
         ...selectedPlan,
-        features,
+        features: features.filter((k) => validKeys.has(k)),
         limits: {
           ...selectedPlan.limits,
           monthly_scans: Math.max(0, Number(monthlyScans) || 0),
@@ -156,10 +159,7 @@ export const PremiumFeaturesPage: React.FC = () => {
                 >
                   <div>
                     <div style={{ fontWeight: 700, fontSize: 14 }}>
-                      {f.label}{' '}
-                      <code style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 500 }}>
-                        ({f.key})
-                      </code>
+                      {f.label}
                     </div>
                     <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 2 }}>
                       {f.description}

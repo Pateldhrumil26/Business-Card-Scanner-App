@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:frontend/core/constants/app_colors.dart';
@@ -15,6 +16,7 @@ import 'package:frontend/features/expo_finder/providers/expo_provider.dart';
 import 'package:frontend/features/expo_finder/services/expo_service.dart';
 import 'package:frontend/features/expo_finder/widgets/expo_status_badge.dart';
 import 'package:frontend/features/subscription/providers/subscription_provider.dart';
+import 'package:frontend/features/subscription/screens/premium_plans_screen.dart';
 import 'package:frontend/shared/widgets/feature_lock_dialog.dart';
 
 class ExpoDetailsScreen extends StatelessWidget {
@@ -75,6 +77,10 @@ class ExpoDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ExpoProvider>();
+    final subProvider = context.watch<SubscriptionProvider>();
+    final detailUnlocked = subProvider.hasFeature(
+      SubscriptionProvider.featureExpoFinder,
+    );
     final isSaved = provider.isSaved(expo.id);
     final reminderOn = provider.isReminderEnabled(expo.id);
     final attended = provider.isAttended(expo.id);
@@ -143,7 +149,88 @@ class ExpoDetailsScreen extends StatelessWidget {
           const SizedBox(width: 12),
         ],
       ),
-      body: SingleChildScrollView(
+      body: !detailUnlocked
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.border),
+                    boxShadow: AppColors.cardShadow,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 60,
+                        height: 60,
+                        decoration: const BoxDecoration(
+                          color: AppColors.amberTint,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          LucideIcons.lock,
+                          size: 28,
+                          color: AppColors.amber,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Live Business Expo Detail Locked',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'View full expo schedule, venue address, organiser contact, registration links & Google Maps navigation.\n\nUpgrade to Starter (₹50/mo) or ScanX Pro (₹100/mo) to unlock this feature.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const PremiumPlansScreen(),
+                              ),
+                            );
+                          },
+                          icon: const Icon(LucideIcons.crown, size: 16),
+                          label: const Text('Buy Plan & Unlock'),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        onPressed: subProvider.isLoading
+                            ? null
+                            : () => subProvider.fetchMySubscription(),
+                        icon: const Icon(LucideIcons.refreshCw, size: 15),
+                        label: Text(
+                          subProvider.isLoading
+                              ? 'Checking...'
+                              : 'Refresh Status',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          : SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
