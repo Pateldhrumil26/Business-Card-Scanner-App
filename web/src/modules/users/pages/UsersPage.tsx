@@ -173,11 +173,19 @@ export const UsersPage: React.FC = () => {
 
   const handleResendSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resendUser || rPassword.length < 6) return;
+    const cleanPassword = rPassword.trim();
+    if (!resendUser || cleanPassword.length < 6) return;
     setMutating(true);
     try {
-      await resendUserCredentials(resendUser.id, rPassword);
-      showToast(`Login ID & new temporary password sent to ${resendUser.email}.`);
+      const result = await resendUserCredentials(resendUser.id, cleanPassword);
+      if (result.emailSent) {
+        showToast(`Login ID & new temporary password sent to ${resendUser.email}.`);
+      } else {
+        showToast(
+          `Password updated to "${cleanPassword}", but email failed to send: ${result.emailError ?? 'SMTP not configured'}.`,
+          true,
+        );
+      }
       setResendUser(null);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to send login email.', true);

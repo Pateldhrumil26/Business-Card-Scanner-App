@@ -76,6 +76,8 @@ export async function syncUserEntitlements(
       'premium_analytics',
       'advanced_contact_filters',
       'dashboard_customization',
+      'expo_finder_access',
+      'expo_reminders_save',
       ...features,
     ]),
   );

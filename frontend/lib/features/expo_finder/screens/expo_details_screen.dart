@@ -14,6 +14,8 @@ import 'package:frontend/features/expo_finder/models/expo_model.dart';
 import 'package:frontend/features/expo_finder/providers/expo_provider.dart';
 import 'package:frontend/features/expo_finder/services/expo_service.dart';
 import 'package:frontend/features/expo_finder/widgets/expo_status_badge.dart';
+import 'package:frontend/features/subscription/providers/subscription_provider.dart';
+import 'package:frontend/shared/widgets/feature_lock_dialog.dart';
 
 class ExpoDetailsScreen extends StatelessWidget {
   final ExpoModel expo;
@@ -259,6 +261,21 @@ class ExpoDetailsScreen extends StatelessWidget {
                                     ? AppColors.brandBlue
                                     : AppColors.textSecondary,
                                 onTap: () async {
+                                  final subProvider =
+                                      context.read<SubscriptionProvider>();
+                                  if (!subProvider.hasFeature(
+                                    SubscriptionProvider.featureExpoReminders,
+                                  )) {
+                                    FeatureLockDialog.show(
+                                      context,
+                                      featureKey: SubscriptionProvider
+                                          .featureExpoReminders,
+                                      featureName: 'Save Expos & Reminders',
+                                      description:
+                                          'Save expos, enable event reminders, and add dates to calendar.',
+                                    );
+                                    return;
+                                  }
                                   try {
                                     final nowSaved =
                                         await provider.toggleSave(expo);
@@ -295,6 +312,21 @@ class ExpoDetailsScreen extends StatelessWidget {
                                     ? AppColors.amber
                                     : AppColors.textSecondary,
                                 onTap: () async {
+                                  final subProvider =
+                                      context.read<SubscriptionProvider>();
+                                  if (!subProvider.hasFeature(
+                                    SubscriptionProvider.featureExpoReminders,
+                                  )) {
+                                    FeatureLockDialog.show(
+                                      context,
+                                      featureKey: SubscriptionProvider
+                                          .featureExpoReminders,
+                                      featureName: 'Save Expos & Reminders',
+                                      description:
+                                          'Save expos, enable event reminders, and add dates to calendar.',
+                                    );
+                                    return;
+                                  }
                                   try {
                                     final enabled =
                                         await provider.toggleReminder(expo);
@@ -326,10 +358,27 @@ class ExpoDetailsScreen extends StatelessWidget {
                                 label: 'Calendar',
                                 backgroundColor: AppColors.purpleTint,
                                 foregroundColor: AppColors.purple,
-                                onTap: () => Helpers.launchWeb(
-                                  context,
-                                  ExpoService.buildGoogleCalendarUrl(expo),
-                                ),
+                                onTap: () {
+                                  final subProvider =
+                                      context.read<SubscriptionProvider>();
+                                  if (!subProvider.hasFeature(
+                                    SubscriptionProvider.featureExpoReminders,
+                                  )) {
+                                    FeatureLockDialog.show(
+                                      context,
+                                      featureKey: SubscriptionProvider
+                                          .featureExpoReminders,
+                                      featureName: 'Save Expos & Reminders',
+                                      description:
+                                          'Save expos, enable event reminders, and add dates to calendar.',
+                                    );
+                                    return;
+                                  }
+                                  Helpers.launchWeb(
+                                    context,
+                                    ExpoService.buildGoogleCalendarUrl(expo),
+                                  );
+                                },
                               ),
                             ),
                             const SizedBox(width: 8),

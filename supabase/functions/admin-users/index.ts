@@ -351,7 +351,7 @@ serve(async (req: Request) => {
       const name = String(body.name ?? '').trim();
       const email = String(body.email ?? '').trim().toLowerCase();
       const mobile = String(body.mobile ?? '').trim();
-      const password = String(body.password ?? '');
+      const password = String(body.password ?? '').trim();
       const geminiApiKey = String(body.geminiApiKey ?? '').trim();
 
       if (!name || !email || password.length < 6) {
@@ -517,7 +517,7 @@ serve(async (req: Request) => {
     // ------------------------------------------------------------------------
     if (action === 'resend_credentials') {
       const userId = String(body.userId ?? '').trim();
-      const password = String(body.password ?? '');
+      const password = String(body.password ?? '').trim();
 
       if (!userId || password.length < 6) {
         return jsonResponse(

@@ -4,6 +4,15 @@ import 'package:frontend/core/config/supabase_config.dart';
 import 'package:frontend/features/subscription/models/subscription_models.dart';
 
 class SubscriptionProvider with ChangeNotifier {
+  static const String featureAdvancedAi = 'advanced_ai_extraction';
+  static const String featureBatchScanning = 'batch_scanning';
+  static const String featureExcelExport = 'advanced_excel_export';
+  static const String featurePremiumAnalytics = 'premium_analytics';
+  static const String featureAdvancedFilters = 'advanced_contact_filters';
+  static const String featureDashboardCustomization = 'dashboard_customization';
+  static const String featureExpoFinder = 'expo_finder_access';
+  static const String featureExpoReminders = 'expo_reminders_save';
+
   SupabaseClient get _supabase => SupabaseConfig.client;
 
   List<SubscriptionPlanModel> _plans = [];
@@ -11,6 +20,7 @@ class SubscriptionProvider with ChangeNotifier {
   List<UserEntitlementModel> _entitlements = [];
   List<UserPaymentModel> _payments = [];
   bool _isLoading = false;
+  bool _hasLoaded = false;
   bool _isProcessingPayment = false;
   String? _errorMessage;
 
@@ -19,13 +29,31 @@ class SubscriptionProvider with ChangeNotifier {
   List<UserEntitlementModel> get entitlements => _entitlements;
   List<UserPaymentModel> get payments => _payments;
   bool get isLoading => _isLoading;
+  bool get hasLoaded => _hasLoaded;
   bool get isProcessingPayment => _isProcessingPayment;
   String? get errorMessage => _errorMessage;
 
   bool get hasActivePremium => _subscription?.isActive == true;
 
   bool hasFeature(String featureKey) {
+    // Before initial fetch completes, avoid falsely locking UI while loading.
+    if (!_hasLoaded) return true;
     return _entitlements.any((e) => e.featureKey == featureKey && e.isEnabled);
+  }
+
+  UserEntitlementModel? entitlementFor(String featureKey) {
+    for (final e in _entitlements) {
+      if (e.featureKey == featureKey) return e;
+    }
+    return null;
+  }
+
+  int get batchScanLimit {
+    final ent = entitlementFor(featureBatchScanning);
+    if (ent?.usageLimit != null && ent!.usageLimit! > 0) {
+      return ent.usageLimit!;
+    }
+    return 25;
   }
 
   Map<String, String>? get _authHeaders {
@@ -80,6 +108,7 @@ class SubscriptionProvider with ChangeNotifier {
         _payments = (data['payments'] as List? ?? const [])
             .map((e) => UserPaymentModel.fromJson(Map<String, dynamic>.from(e)))
             .toList();
+        _hasLoaded = true;
       }
     } catch (e) {
       _errorMessage = 'Failed to load subscription: $e';

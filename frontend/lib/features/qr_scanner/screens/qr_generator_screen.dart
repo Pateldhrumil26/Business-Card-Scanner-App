@@ -383,6 +383,7 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
                         Expanded(
                           child: DropdownButtonFormField<String>(
                             value: _linkType,
+                            isExpanded: true,
                             decoration: const InputDecoration(
                               labelText: 'Access Mode',
                               border: OutlineInputBorder(),
@@ -399,6 +400,7 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
                         Expanded(
                           child: DropdownButtonFormField<String>(
                             value: _expiryOption,
+                            isExpanded: true,
                             decoration: const InputDecoration(
                               labelText: 'Expiry',
                               border: OutlineInputBorder(),

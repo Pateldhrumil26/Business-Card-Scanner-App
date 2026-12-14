@@ -920,6 +920,7 @@ class _AdminExpoFormScreenState extends State<_AdminExpoFormScreen> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: _industry,
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Industry *'),
                     items: industries
                         .map((i) => DropdownMenuItem(value: i, child: Text(i)))
@@ -1001,6 +1002,7 @@ class _AdminExpoFormScreenState extends State<_AdminExpoFormScreen> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: _timezone,
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Event Timezone *',
                     ),
@@ -1105,6 +1107,7 @@ class _AdminExpoFormScreenState extends State<_AdminExpoFormScreen> {
                 children: [
                   DropdownButtonFormField<ExpoRegistrationStatus>(
                     initialValue: _visitorRegStatus,
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Visitor Registration Status',
                     ),
@@ -1129,6 +1132,7 @@ class _AdminExpoFormScreenState extends State<_AdminExpoFormScreen> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<ExpoRegistrationStatus>(
                     initialValue: _exhibitorRegStatus,
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Exhibitor Registration Status',
                     ),
@@ -1218,6 +1222,7 @@ class _AdminExpoFormScreenState extends State<_AdminExpoFormScreen> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<ExpoVerificationStatus>(
                     initialValue: _verificationStatus,
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Verification Status',
                     ),

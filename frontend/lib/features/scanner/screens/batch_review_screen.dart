@@ -1595,6 +1595,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
                       folders.contains(_selectedFolder) ? _selectedFolder : '';
                   return DropdownButtonFormField<String>(
                     value: currentVal,
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Save All to Folder (Optional)',
                       prefixIcon: Icon(Icons.folder_outlined, size: 18),

@@ -537,6 +537,7 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
                         Expanded(
                           child: DropdownButtonFormField<String>(
                             value: dropdownVal,
+                            isExpanded: true,
                             decoration: const InputDecoration(
                               labelText: 'Folder / Event (Optional)',
                               prefixIcon: Icon(Icons.folder_outlined),

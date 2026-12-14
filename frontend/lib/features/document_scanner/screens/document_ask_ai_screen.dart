@@ -72,6 +72,7 @@ class _DocumentAskAiScreenState extends State<DocumentAskAiScreen> {
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       value: _targetLang,
+                      isExpanded: true,
                       decoration: const InputDecoration(
                         border: OutlineInputBorder(),
                         isDense: true,

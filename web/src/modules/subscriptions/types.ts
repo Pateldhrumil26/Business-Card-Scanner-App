@@ -33,6 +33,16 @@ export const ALL_PREMIUM_FEATURES: Array<{
     label: 'Dashboard Customization',
     description: 'Customize dashboard widgets and quick actions',
   },
+  {
+    key: 'expo_finder_access',
+    label: 'Live Business Expo Finder',
+    description: 'Discover live Ongoing & Upcoming India business expos and map view',
+  },
+  {
+    key: 'expo_reminders_save',
+    label: 'Save Expos & Reminders',
+    description: 'Save expos, enable event reminders, and add dates to calendar',
+  },
 ];
 
 export interface SubscriptionPlan {

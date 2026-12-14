@@ -159,18 +159,22 @@ export async function toggleUserStatus(userId: string, isActive: boolean): Promi
   }
 }
 
-export async function resendUserCredentials(userId: string, password: string): Promise<void> {
+export async function resendUserCredentials(
+  userId: string,
+  password: string,
+): Promise<{ emailSent: boolean; emailError?: string }> {
   const headers = await getAuthHeaders();
   const { data, error } = await supabase.functions.invoke('admin-users', {
     headers,
-    body: { action: 'resend_credentials', userId, password },
+    body: { action: 'resend_credentials', userId, password: password.trim() },
   });
   if (error) throw new Error(error.message || 'Failed to resend login email.');
   const res = (data ?? {}) as Record<string, unknown>;
   if (res.success !== true) {
     throw new Error(String(res.message ?? 'Failed to resend login email.'));
   }
-  if (res.emailSent !== true) {
-    throw new Error(String(res.emailError ?? 'Email could not be sent.'));
-  }
+  return {
+    emailSent: res.emailSent === true,
+    emailError: res.emailError ? String(res.emailError) : undefined,
+  };
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_icons.dart';
@@ -10,9 +11,11 @@ import 'package:frontend/features/contacts/providers/contact_provider.dart';
 import 'package:frontend/features/contacts/widgets/contact_card.dart';
 import 'package:frontend/features/contacts/widgets/contact_quick_detail_sheet.dart';
 import 'package:frontend/features/scanner/screens/ocr_processing_screen.dart';
+import 'package:frontend/features/subscription/providers/subscription_provider.dart';
 import 'package:frontend/shared/animations/pressable_scale.dart';
 import 'package:frontend/shared/widgets/app_buttons.dart';
 import 'package:frontend/shared/widgets/empty_state.dart';
+import 'package:frontend/shared/widgets/feature_lock_dialog.dart';
 
 class ContactListScreen extends StatefulWidget {
   const ContactListScreen({super.key});
@@ -167,6 +170,13 @@ class _ContactListScreenState extends State<ContactListScreen> {
   @override
   Widget build(BuildContext context) {
     final contactProvider = Provider.of<ContactProvider>(context);
+    final subProvider = Provider.of<SubscriptionProvider>(context);
+    final excelUnlocked = subProvider.hasFeature(
+      SubscriptionProvider.featureExcelExport,
+    );
+    final filtersUnlocked = subProvider.hasFeature(
+      SubscriptionProvider.featureAdvancedFilters,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -203,38 +213,86 @@ class _ContactListScreenState extends State<ContactListScreen> {
         actions: [
           Center(
             child: AppPillButton(
-              icon: AppIcons.folderPlus,
+              icon: filtersUnlocked ? AppIcons.folderPlus : LucideIcons.lock,
               label: 'Folder',
-              onTap: _showCreateFolderDialog,
+              backgroundColor: filtersUnlocked
+                  ? AppColors.surfaceVariant
+                  : AppColors.amberTint,
+              foregroundColor:
+                  filtersUnlocked ? AppColors.textPrimary : AppColors.amber,
+              onTap: () {
+                if (!filtersUnlocked) {
+                  FeatureLockDialog.show(
+                    context,
+                    featureKey: SubscriptionProvider.featureAdvancedFilters,
+                    featureName: 'Advanced Contact Filters',
+                    description:
+                        'Organize, filter, and sort contacts by folder, company, and date.',
+                  );
+                  return;
+                }
+                _showCreateFolderDialog();
+              },
             ),
           ),
           const SizedBox(width: 6),
           Center(
             child: AppPillButton(
-              icon: AppIcons.download,
+              icon: excelUnlocked ? AppIcons.download : LucideIcons.lock,
               label: '.xlsx',
               isLoading: _isExporting,
-              backgroundColor: AppColors.blueTint,
-              foregroundColor: AppColors.accent,
-              onTap: _exportCsv,
+              backgroundColor:
+                  excelUnlocked ? AppColors.blueTint : AppColors.amberTint,
+              foregroundColor:
+                  excelUnlocked ? AppColors.accent : AppColors.amber,
+              onTap: () {
+                if (!excelUnlocked) {
+                  FeatureLockDialog.show(
+                    context,
+                    featureKey: SubscriptionProvider.featureExcelExport,
+                    featureName: 'Advanced Excel Export',
+                    description:
+                        'Export formatted .xlsx spreadsheets for Contacts CRM.',
+                  );
+                  return;
+                }
+                _exportCsv();
+              },
             ),
           ),
-          PopupMenuButton<String>(
-            icon: const Icon(
-              AppIcons.sort,
-              size: 18,
-              color: AppColors.textPrimary,
+          if (filtersUnlocked)
+            PopupMenuButton<String>(
+              icon: const Icon(
+                AppIcons.sort,
+                size: 18,
+                color: AppColors.textPrimary,
+              ),
+              tooltip: 'Sort By',
+              initialValue: contactProvider.sortBy,
+              onSelected: contactProvider.setSortBy,
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'newest', child: Text('Newest First')),
+                PopupMenuItem(value: 'oldest', child: Text('Oldest First')),
+                PopupMenuItem(value: 'name-asc', child: Text('Name (A-Z)')),
+                PopupMenuItem(value: 'company-asc', child: Text('Company (A-Z)')),
+              ],
+            )
+          else
+            IconButton(
+              icon: const Icon(
+                LucideIcons.lock,
+                size: 17,
+                color: AppColors.amber,
+              ),
+              tooltip: 'Sort Locked',
+              onPressed: () => FeatureLockDialog.show(
+                context,
+                featureKey: SubscriptionProvider.featureAdvancedFilters,
+                featureName: 'Advanced Contact Filters',
+                description:
+                    'Filter and sort contacts by folder, company, and date.',
+              ),
             ),
-            tooltip: 'Sort By',
-            initialValue: contactProvider.sortBy,
-            onSelected: contactProvider.setSortBy,
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'newest', child: Text('Newest First')),
-              PopupMenuItem(value: 'oldest', child: Text('Oldest First')),
-              PopupMenuItem(value: 'name-asc', child: Text('Name (A-Z)')),
-              PopupMenuItem(value: 'company-asc', child: Text('Company (A-Z)')),
-            ],
-          ),
         ],
       ),
       body: Column(

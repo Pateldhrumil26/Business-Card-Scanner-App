@@ -7,9 +7,11 @@ import 'package:frontend/core/utils/document_scanner_helper.dart';
 import 'package:frontend/core/utils/helpers.dart';
 import 'package:frontend/features/expo_finder/providers/expo_provider.dart';
 import 'package:frontend/features/expo_finder/screens/expo_finder_screen.dart';
+import 'package:frontend/features/subscription/providers/subscription_provider.dart';
 import 'package:frontend/shared/animations/pressable_scale.dart';
 import 'package:frontend/shared/animations/screen_entry_animation.dart';
 import 'package:frontend/shared/widgets/app_buttons.dart';
+import 'package:frontend/shared/widgets/feature_lock_dialog.dart';
 import 'package:frontend/features/contacts/screens/contact_list_screen.dart';
 import 'package:frontend/features/dashboard/screens/dashboard_screen.dart';
 import 'package:frontend/features/profile/screens/profile_screen.dart';
@@ -33,6 +35,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex == 2 ? 0 : widget.initialIndex;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<SubscriptionProvider>().fetchMySubscription();
+      }
+    });
   }
 
   void _onTabSelected(int index) {
@@ -115,38 +122,71 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               const SizedBox(height: 16),
 
               // 2-Card Visual Grid (Business Card + Batch Cards; Docs & QR hidden)
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildQuickScanOption(
-                      icon: LucideIcons.idCard,
-                      iconBg: AppColors.blueTint,
-                      iconColor: AppColors.brandBlue,
-                      hoverColor: AppColors.blueTint,
-                      title: 'Business Card',
-                      subtitle: 'Single card scan',
-                      onTap: () {
-                        Navigator.of(ctx).pop();
-                        _startNativeDocumentScan(isBatch: false);
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildQuickScanOption(
-                      icon: LucideIcons.layers,
-                      iconBg: AppColors.purpleTint,
-                      iconColor: AppColors.purple,
-                      hoverColor: AppColors.purpleTint,
-                      title: 'Batch Cards',
-                      subtitle: 'Scan multiple cards in sequence',
-                      onTap: () {
-                        Navigator.of(ctx).pop();
-                        _startNativeDocumentScan(isBatch: true);
-                      },
-                    ),
-                  ),
-                ],
+              Builder(
+                builder: (sheetCtx) {
+                  final subProvider = sheetCtx.watch<SubscriptionProvider>();
+                  final batchUnlocked = subProvider.hasFeature(
+                    SubscriptionProvider.featureBatchScanning,
+                  );
+                  final aiUnlocked = subProvider.hasFeature(
+                    SubscriptionProvider.featureAdvancedAi,
+                  );
+
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: _buildQuickScanOption(
+                          icon: LucideIcons.idCard,
+                          iconBg: AppColors.blueTint,
+                          iconColor: AppColors.brandBlue,
+                          hoverColor: AppColors.blueTint,
+                          title: 'Business Card',
+                          subtitle: aiUnlocked
+                              ? 'AI-powered single card scan'
+                              : 'Standard single card OCR',
+                          isLocked: false,
+                          onTap: () {
+                            Navigator.of(ctx).pop();
+                            _startNativeDocumentScan(isBatch: false);
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildQuickScanOption(
+                          icon: LucideIcons.layers,
+                          iconBg: batchUnlocked
+                              ? AppColors.purpleTint
+                              : AppColors.surfaceVariant,
+                          iconColor: batchUnlocked
+                              ? AppColors.purple
+                              : AppColors.textMuted,
+                          hoverColor: AppColors.purpleTint,
+                          title: 'Batch Cards',
+                          subtitle: batchUnlocked
+                              ? 'Scan up to ${subProvider.batchScanLimit} cards'
+                              : 'Locked • Upgrade to unlock',
+                          isLocked: !batchUnlocked,
+                          onTap: () {
+                            Navigator.of(ctx).pop();
+                            if (!batchUnlocked) {
+                              FeatureLockDialog.show(
+                                context,
+                                featureKey:
+                                    SubscriptionProvider.featureBatchScanning,
+                                featureName: 'Batch Scanning',
+                                description:
+                                    'Scan and process multiple business cards in one session.',
+                              );
+                              return;
+                            }
+                            _startNativeDocumentScan(isBatch: true);
+                          },
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ],
           ),
@@ -163,6 +203,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     required String title,
     required String subtitle,
     required VoidCallback onTap,
+    bool isLocked = false,
   }) {
     return PressableScale(
       onTap: onTap,
@@ -179,20 +220,59 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(
+                color: isLocked
+                    ? AppColors.amber.withValues(alpha: 0.45)
+                    : AppColors.border,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: iconBg,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(icon, color: iconColor, size: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: iconBg,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(icon, color: iconColor, size: 20),
+                    ),
+                    if (isLocked)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.amberTint,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              LucideIcons.lock,
+                              size: 11,
+                              color: AppColors.amber,
+                            ),
+                            SizedBox(width: 3),
+                            Text(
+                              'PRO',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.amber,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 Text(
