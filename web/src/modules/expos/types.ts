@@ -45,13 +45,15 @@ export interface ExpoRecord {
 
 export const INDIA_INDUSTRIES = [
   'Manufacturing & Engineering',
-  'Textiles & Apparel',
-  'Healthcare & Pharma',
-  'Food & Hospitality',
+  'LED & Lighting',
   'Energy & Electrical',
   'Technology & AI',
+  'Healthcare & Pharma',
   'Industrial Automation',
+  'Textiles & Apparel',
+  'Food & Hospitality',
   'Construction & Real Estate',
+  'Automotive & Mobility',
   'Finance & Fintech',
   'General Business',
 ];

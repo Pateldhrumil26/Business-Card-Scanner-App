@@ -90,15 +90,46 @@ export const UserDetailsPage: React.FC = () => {
 
       {user && (
         <div className="card" style={{ padding: 18, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14 }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 18, fontWeight: 800 }}>{user.name || 'User'}</span>
-              <span className={`badge ${user.isActive ? 'badge-success' : 'badge-error'}`}>
-                {user.isActive ? 'Active' : 'Inactive'}
-              </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div
+              style={{
+                width: 52,
+                height: 52,
+                borderRadius: '50%',
+                background: 'var(--surface-variant)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 800,
+                fontSize: 18,
+                color: 'var(--primary)',
+                flexShrink: 0,
+                overflow: 'hidden',
+              }}
+            >
+              {user.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.name || 'User'}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).style.display = 'none';
+                  }}
+                />
+              ) : (
+                (user.name || user.email || 'U').charAt(0).toUpperCase()
+              )}
             </div>
-            <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', marginTop: 4 }}>{user.email}</div>
-            {user.mobile && <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{user.mobile}</div>}
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 18, fontWeight: 800 }}>{user.name || 'User'}</span>
+                <span className={`badge ${user.isActive ? 'badge-success' : 'badge-error'}`}>
+                  {user.isActive ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+              <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', marginTop: 4 }}>{user.email}</div>
+              {user.mobile && <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{user.mobile}</div>}
+            </div>
           </div>
           <div style={{ display: 'flex', gap: 20, alignItems: 'center' }}>
             <div style={{ textAlign: 'center' }}>

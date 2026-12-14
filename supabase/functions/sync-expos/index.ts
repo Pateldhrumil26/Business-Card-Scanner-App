@@ -27,15 +27,17 @@ const CITY_COORDS: Record<string, { state: string; lat: number; lng: number }> =
 };
 
 const INDUSTRY_KEYWORDS: Array<[string, string[]]> = [
-  ["Manufacturing & Engineering", ["machinery", "engineering", "manufacturing", "plast", "plastic", "cement", "print", "pack", "corrupack", "pu tech", "boiler", "metal", "tool", "engiexpo", "imtex", "himtex"]],
-  ["Textiles & Apparel", ["textile", "garment", "apparel", "fabric", "yarn", "weaving", "sitex"]],
-  ["Healthcare & Pharma", ["pharma", "medical", "medtech", "healthcare", "hospital", "biotech", "dental", "cphi", "endo", "med expo"]],
-  ["Food & Hospitality", ["food", "indusfood", "hospitality", "bakery", "dairy", "beverage", "aahar", "agri"]],
-  ["Energy & Electrical", ["solar", "power", "electrical", "energy", "battery", "elecrama", "waste 2 wealth", "waste2wealth"]],
-  ["Finance & Fintech", ["finance", "fintech", "trading", "investment", "finbridge", "banking"]],
-  ["Technology & AI", ["software", "cyber", "cloud", "electronics", "startup", "ai ", "tech expo"]],
-  ["Industrial Automation", ["automation", "robotics", "cnc", "laser", "metrology"]],
-  ["Construction & Real Estate", ["construction", "building", "ceramic", "architecture", "infra", "design show"]],
+  ["LED & Lighting", ["led ", "led expo", "lighting", "luminaire", "illumination", "lamp", "light india"]],
+  ["Manufacturing & Engineering", ["machinery", "engineering", "manufacturing", "plast", "plastic", "polymer", "rubber", "cement", "print", "pack", "corrupack", "pu tech", "boiler", "metal", "steel", "foundry", "tool", "engiexpo", "imtex", "himtex", "chemical", "chemtech", "glass", "hardware", "wood"]],
+  ["Textiles & Apparel", ["textile", "garment", "apparel", "fabric", "yarn", "weaving", "sitex", "fashion", "leather", "footwear", "handloom"]],
+  ["Healthcare & Pharma", ["pharma", "medical", "medtech", "healthcare", "hospital", "biotech", "dental", "cphi", "endo", "med expo", "diagnostic", "surgical", "lab "]],
+  ["Food & Hospitality", ["food", "indusfood", "hospitality", "bakery", "dairy", "beverage", "aahar", "agri", "agriculture", "hotel", "horeca", "organic"]],
+  ["Energy & Electrical", ["solar", "power", "electrical", "energy", "battery", "elecrama", "renewable", "switchgear", "cable", "wire", "waste 2 wealth", "waste2wealth"]],
+  ["Automotive & Mobility", ["automotive", "automobile", "auto expo", "ev expo", "electric vehicle", "tyre", "logistics", "warehouse", "supply chain", "transport"]],
+  ["Finance & Fintech", ["finance", "fintech", "trading", "investment", "finbridge", "banking", "insurance"]],
+  ["Technology & AI", ["software", "cyber", "cloud", "electronics", "semiconductor", "startup", "ai ", "tech expo", "iot", "telecom", "digital", "saas", "convergence"]],
+  ["Industrial Automation", ["automation", "robotics", "cnc", "laser", "metrology", "pneumatic", "hydraulic", "instrumentation"]],
+  ["Construction & Real Estate", ["construction", "building", "ceramic", "architecture", "infra", "infrastructure", "design show", "interior", "furniture", "real estate"]],
 ];
 
 const NON_B2B_FILTER = /bhakti|hyrox|marathon|concert|music fest|santopia|religious/i;

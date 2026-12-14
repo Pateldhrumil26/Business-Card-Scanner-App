@@ -311,9 +311,21 @@ export const UsersPage: React.FC = () => {
                       fontWeight: 800,
                       color: 'var(--primary)',
                       flexShrink: 0,
+                      overflow: 'hidden',
                     }}
                   >
-                    {(u.name || u.email || 'U').charAt(0).toUpperCase()}
+                    {u.avatarUrl ? (
+                      <img
+                        src={u.avatarUrl}
+                        alt={u.name || 'User'}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      (u.name || u.email || 'U').charAt(0).toUpperCase()
+                    )}
                   </div>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

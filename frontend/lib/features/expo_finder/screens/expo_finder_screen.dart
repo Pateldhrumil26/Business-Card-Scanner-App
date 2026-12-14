@@ -275,10 +275,28 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
     final featured = provider.featuredExpos;
     final reminders = provider.activeReminderAlerts;
 
-    return Scaffold(
+    return PopScope(
+      canPop: !provider.isMapView,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && provider.isMapView) {
+          provider.toggleViewMode();
+        }
+      },
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         automaticallyImplyLeading: false,
+        leading: provider.isMapView
+            ? Center(
+                child: AppHeaderIconButton(
+                  icon: LucideIcons.arrowLeft,
+                  size: 34,
+                  iconSize: 17,
+                  tooltip: 'Back to Expos List',
+                  onTap: provider.toggleViewMode,
+                ),
+              )
+            : null,
         backgroundColor: AppColors.surface,
         toolbarHeight: 66,
         bottom: PreferredSize(
@@ -582,6 +600,7 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
           ),
         ],
       ),
+    ),
     );
   }
 

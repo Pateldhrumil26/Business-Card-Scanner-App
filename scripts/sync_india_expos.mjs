@@ -62,14 +62,17 @@ const INDIAN_EXPO_CITIES = [
 ];
 
 const INDUSTRY_KEYWORDS = [
-  ["Manufacturing & Engineering", ["machinery", "engineering", "manufacturing", "plast", "plastic", "metal", "tool", "engiexpo", "imtex", "himtex"]],
-  ["Textiles & Apparel", ["textile", "garment", "apparel", "fabric", "yarn", "weaving", "sitex"]],
-  ["Healthcare & Pharma", ["pharma", "medical", "healthcare", "hospital", "biotech", "dental", "cphi"]],
-  ["Food & Hospitality", ["food", "hospitality", "bakery", "dairy", "beverage", "aahar", "agri"]],
-  ["Energy & Electrical", ["solar", "power", "electrical", "energy", "battery", "elecrama"]],
-  ["Technology & AI", ["software", "cyber", "cloud", "electronics", "startup"]],
-  ["Industrial Automation", ["automation", "robotics", "cnc", "laser", "metrology"]],
-  ["Construction & Real Estate", ["construction", "building", "ceramic", "architecture", "infra"]],
+  ["LED & Lighting", ["led ", "led expo", "lighting", "luminaire", "illumination", "lamp", "light india"]],
+  ["Manufacturing & Engineering", ["machinery", "engineering", "manufacturing", "plast", "plastic", "polymer", "rubber", "cement", "print", "pack", "corrupack", "boiler", "metal", "steel", "foundry", "tool", "engiexpo", "imtex", "himtex", "chemical", "chemtech", "glass", "hardware", "wood"]],
+  ["Textiles & Apparel", ["textile", "garment", "apparel", "fabric", "yarn", "weaving", "sitex", "fashion", "leather", "footwear", "handloom"]],
+  ["Healthcare & Pharma", ["pharma", "medical", "medtech", "healthcare", "hospital", "biotech", "dental", "cphi", "diagnostic", "surgical"]],
+  ["Food & Hospitality", ["food", "indusfood", "hospitality", "bakery", "dairy", "beverage", "aahar", "agri", "agriculture", "hotel", "horeca", "organic"]],
+  ["Energy & Electrical", ["solar", "power", "electrical", "energy", "battery", "elecrama", "renewable", "switchgear", "cable", "wire"]],
+  ["Automotive & Mobility", ["automotive", "automobile", "auto expo", "ev expo", "electric vehicle", "tyre", "logistics", "warehouse", "supply chain", "transport"]],
+  ["Finance & Fintech", ["finance", "fintech", "trading", "investment", "finbridge", "banking", "insurance"]],
+  ["Technology & AI", ["software", "cyber", "cloud", "electronics", "semiconductor", "startup", "ai ", "tech expo", "iot", "telecom", "digital", "saas", "convergence"]],
+  ["Industrial Automation", ["automation", "robotics", "cnc", "laser", "metrology", "pneumatic", "hydraulic", "instrumentation"]],
+  ["Construction & Real Estate", ["construction", "building", "ceramic", "architecture", "infra", "infrastructure", "design show", "interior", "furniture", "real estate"]],
 ];
 
 // Official Indian exhibition sources & live venue calendars inspected when no --url is given

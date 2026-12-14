@@ -42,17 +42,23 @@ export async function fetchUsers(params: {
   if (mappedUsers.length > 0) {
     try {
       const ids = mappedUsers.map((u) => u.id);
-      const { data: keyRows } = await supabase
+      const { data: profileRows } = await supabase
         .from('profiles')
-        .select('id, gemini_api_key')
+        .select('id, gemini_api_key, avatar_url')
         .in('id', ids);
       const keyMap = new Map<string, string>();
-      for (const kr of (keyRows ?? []) as Array<Record<string, unknown>>) {
-        keyMap.set(String(kr.id), String(kr.gemini_api_key ?? ''));
+      const avatarMap = new Map<string, string>();
+      for (const kr of (profileRows ?? []) as Array<Record<string, unknown>>) {
+        const id = String(kr.id);
+        keyMap.set(id, String(kr.gemini_api_key ?? ''));
+        avatarMap.set(id, String(kr.avatar_url ?? ''));
       }
       for (const u of mappedUsers) {
         if (!u.geminiApiKey && keyMap.has(u.id)) {
           u.geminiApiKey = keyMap.get(u.id) ?? '';
+        }
+        if (!u.avatarUrl && avatarMap.has(u.id)) {
+          u.avatarUrl = avatarMap.get(u.id) ?? '';
         }
       }
     } catch {

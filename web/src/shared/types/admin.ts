@@ -25,6 +25,7 @@ export interface AdminUserSummary {
   mobile: string;
   role: string;
   isActive: boolean;
+  avatarUrl: string;
   geminiApiKey: string;
   totalCards: number;
   totalContacts: number;
@@ -96,6 +97,7 @@ export function mapUserSummaryRow(row: Record<string, unknown>): AdminUserSummar
     mobile: String(row.mobile ?? ''),
     role: String(row.role ?? 'user'),
     isActive: Boolean(row.isActive ?? row.is_active ?? true),
+    avatarUrl: String(row.avatarUrl ?? row.avatar_url ?? ''),
     geminiApiKey: String(row.geminiApiKey ?? row.gemini_api_key ?? ''),
     totalCards: Number(row.totalCards ?? row.total_cards ?? 0),
     totalContacts: Number(row.totalContacts ?? row.total_contacts ?? 0),

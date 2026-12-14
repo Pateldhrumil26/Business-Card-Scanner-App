@@ -259,15 +259,17 @@ function isDirectoryListingUrl(url: string): boolean {
 function classifyIndustry(text: string): string {
   const lower = text.toLowerCase();
   const rules: Array<[string, string[]]> = [
-    ['Manufacturing & Engineering', ['machinery', 'engineering', 'manufacturing', 'plast', 'cement', 'print', 'pack', 'metal', 'tool', 'engi', 'd2c', 'msme']],
-    ['Textiles & Apparel', ['textile', 'garment', 'apparel', 'fabric', 'yarn', 'sitex']],
-    ['Healthcare & Pharma', ['pharma', 'medical', 'medtech', 'healthcare', 'hospital', 'cphi']],
-    ['Food & Hospitality', ['food', 'indusfood', 'hospitality', 'bakery', 'dairy', 'aahar', 'agri']],
-    ['Energy & Electrical', ['solar', 'power', 'electrical', 'energy', 'battery', 'elecrama']],
-    ['Finance & Fintech', ['finance', 'fintech', 'trading', 'investment', 'finbridge']],
-    ['Technology & AI', ['software', 'cyber', 'cloud', 'electronics', 'startup', 'tech', 'ai ']],
-    ['Industrial Automation', ['automation', 'robotics', 'cnc', 'laser']],
-    ['Construction & Real Estate', ['construction', 'building', 'ceramic', 'architecture', 'infra']],
+    ['LED & Lighting', ['led ', 'led expo', 'lighting', 'luminaire', 'illumination', 'lamp', 'light india']],
+    ['Manufacturing & Engineering', ['machinery', 'engineering', 'manufacturing', 'plast', 'polymer', 'rubber', 'cement', 'print', 'pack', 'corrupack', 'boiler', 'metal', 'steel', 'foundry', 'tool', 'engi', 'imtex', 'himtex', 'd2c', 'msme', 'chemical', 'chemtech', 'glass', 'hardware', 'wood']],
+    ['Textiles & Apparel', ['textile', 'garment', 'apparel', 'fabric', 'yarn', 'weaving', 'sitex', 'fashion', 'leather', 'footwear', 'handloom']],
+    ['Healthcare & Pharma', ['pharma', 'medical', 'medtech', 'healthcare', 'hospital', 'biotech', 'dental', 'cphi', 'endo', 'med expo', 'diagnostic', 'surgical', 'lab ']],
+    ['Food & Hospitality', ['food', 'indusfood', 'hospitality', 'bakery', 'dairy', 'beverage', 'aahar', 'agri', 'agriculture', 'hotel', 'horeca', 'organic']],
+    ['Energy & Electrical', ['solar', 'power', 'electrical', 'energy', 'battery', 'elecrama', 'renewable', 'switchgear', 'cable', 'wire', 'waste 2 wealth', 'waste2wealth']],
+    ['Automotive & Mobility', ['automotive', 'automobile', 'auto expo', 'ev expo', 'electric vehicle', 'tyre', 'logistics', 'warehouse', 'supply chain', 'transport']],
+    ['Finance & Fintech', ['finance', 'fintech', 'trading', 'investment', 'finbridge', 'banking', 'insurance']],
+    ['Technology & AI', ['software', 'cyber', 'cloud', 'electronics', 'semiconductor', 'startup', 'tech', 'ai ', 'iot', 'telecom', 'digital', 'saas', 'convergence']],
+    ['Industrial Automation', ['automation', 'robotics', 'cnc', 'laser', 'metrology', 'pneumatic', 'hydraulic', 'instrumentation']],
+    ['Construction & Real Estate', ['construction', 'building', 'ceramic', 'architecture', 'infra', 'infrastructure', 'design show', 'interior', 'furniture', 'real estate']],
   ];
   for (const [ind, words] of rules) {
     if (words.some((w) => lower.includes(w))) return ind;

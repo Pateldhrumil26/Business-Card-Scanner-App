@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/utils/helpers.dart';
@@ -6,9 +8,8 @@ import 'package:frontend/features/expo_finder/models/expo_model.dart';
 import 'package:frontend/features/expo_finder/services/expo_service.dart';
 import 'package:frontend/features/expo_finder/widgets/expo_status_badge.dart';
 
-/// Interactive India Venue Map View plotting Indian business expos by latitude/longitude
-/// across India's geographic bounding box (6.5°N–37.0°N, 68.0°E–97.5°E),
-/// paired with one-tap Google Maps navigation.
+/// Interactive India Map View plotting Indian business expos by latitude/longitude
+/// on real zoomable street/city map tiles, paired with Google Maps navigation.
 class ExpoMapView extends StatefulWidget {
   final List<ExpoModel> expos;
   final ValueChanged<ExpoModel> onOpenDetails;
@@ -24,12 +25,11 @@ class ExpoMapView extends StatefulWidget {
 }
 
 class _ExpoMapViewState extends State<ExpoMapView> {
-  ExpoModel? _selectedExpo;
+  static const LatLng _indiaCenter = LatLng(22.5, 79.0);
+  static const double _indiaZoom = 4.4;
 
-  static const double _minLat = 6.5;
-  static const double _maxLat = 37.0;
-  static const double _minLng = 68.0;
-  static const double _maxLng = 97.5;
+  final MapController _mapController = MapController();
+  ExpoModel? _selectedExpo;
 
   @override
   void initState() {
@@ -48,6 +48,12 @@ class _ExpoMapViewState extends State<ExpoMapView> {
     }
   }
 
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
+
   Color _pinColor(ExpoLiveStatus status) {
     switch (status) {
       case ExpoLiveStatus.ongoing:
@@ -59,16 +65,197 @@ class _ExpoMapViewState extends State<ExpoMapView> {
     }
   }
 
+  static const Map<String, LatLng> _indianCityCoords = {
+    'ahmedabad': LatLng(23.0225, 72.5714),
+    'surat': LatLng(21.1702, 72.8311),
+    'vadodara': LatLng(22.3072, 73.1812),
+    'rajkot': LatLng(22.3039, 70.8022),
+    'mumbai': LatLng(19.0760, 72.8777),
+    'pune': LatLng(18.5204, 73.8567),
+    'nagpur': LatLng(21.1458, 79.0882),
+    'new delhi': LatLng(28.6139, 77.2090),
+    'delhi': LatLng(28.6139, 77.2090),
+    'greater noida': LatLng(28.4744, 77.5040),
+    'noida': LatLng(28.5355, 77.3910),
+    'gurugram': LatLng(28.4595, 77.0266),
+    'gurgaon': LatLng(28.4595, 77.0266),
+    'faridabad': LatLng(28.4089, 77.3178),
+    'bengaluru': LatLng(12.9716, 77.5946),
+    'bangalore': LatLng(12.9716, 77.5946),
+    'hyderabad': LatLng(17.3850, 78.4867),
+    'chennai': LatLng(13.0827, 80.2707),
+    'coimbatore': LatLng(11.0168, 76.9558),
+    'kolkata': LatLng(22.5726, 88.3639),
+    'jaipur': LatLng(26.9124, 75.7873),
+    'indore': LatLng(22.7196, 75.8577),
+    'kochi': LatLng(9.9312, 76.2673),
+    'goa': LatLng(15.2993, 74.1240),
+    'chandigarh': LatLng(30.7333, 76.7794),
+    'lucknow': LatLng(26.8467, 80.9462),
+    'bhopal': LatLng(23.2599, 77.4126),
+  };
+
+  List<({ExpoModel expo, LatLng point})> _buildResolvedPins() {
+    final cityCounts = <String, int>{};
+    final out = <({ExpoModel expo, LatLng point})>[];
+
+    for (final expo in widget.expos) {
+      LatLng? base;
+      if (expo.hasCoordinates) {
+        base = LatLng(expo.latitude!, expo.longitude!);
+      } else {
+        final hay = '${expo.city} ${expo.venueName} ${expo.state} ${expo.name}'.toLowerCase();
+        for (final entry in _indianCityCoords.entries) {
+          if (hay.contains(entry.key)) {
+            base = entry.value;
+            break;
+          }
+        }
+        base ??= _indiaCenter;
+      }
+
+      final key = '${base.latitude.toStringAsFixed(2)},${base.longitude.toStringAsFixed(2)}';
+      final idx = cityCounts[key] ?? 0;
+      cityCounts[key] = idx + 1;
+
+      // Slight spiral offset when multiple expos share the exact same city center
+      final latOffset = idx == 0 ? 0.0 : ((idx % 2 == 0 ? 1 : -1) * 0.025 * ((idx + 1) ~/ 2));
+      final lngOffset = idx == 0 ? 0.0 : ((idx % 3 == 0 ? -1 : 1) * 0.025 * ((idx + 1) ~/ 2));
+      out.add((
+        expo: expo,
+        point: LatLng(base.latitude + latOffset, base.longitude + lngOffset),
+      ));
+    }
+    return out;
+  }
+
+  void _selectExpo(ExpoModel expo, LatLng point, {bool showSheet = true}) {
+    setState(() => _selectedExpo = expo);
+    final currentZoom = _mapController.camera.zoom;
+    _mapController.move(point, currentZoom < 7.0 ? 8.5 : currentZoom);
+    if (showSheet) {
+      _showPinBottomSheet(expo);
+    }
+  }
+
+  void _showPinBottomSheet(ExpoModel expo) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      barrierColor: const Color(0x550F172A),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD1D5DB),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  ExpoStatusBadge(status: expo.liveStatus, compact: true),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${expo.formattedDateRange} (IST)',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                expo.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                expo.fullVenueAddress,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => Helpers.launchWeb(
+                        context,
+                        ExpoService.buildGoogleMapsUrl(expo),
+                      ),
+                      icon: const Icon(LucideIcons.mapPin, size: 14),
+                      label: const Text('Google Maps', style: TextStyle(fontSize: 12)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        widget.onOpenDetails(expo);
+                      },
+                      icon: const Icon(LucideIcons.eye, size: 14),
+                      label: const Text('Expo Details', style: TextStyle(fontSize: 12)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _resetIndiaView() {
+    _mapController.move(_indiaCenter, _indiaZoom);
+  }
+
+  void _zoomBy(double delta) {
+    final cam = _mapController.camera;
+    final nextZoom = (cam.zoom + delta).clamp(3.5, 17.5);
+    _mapController.move(cam.center, nextZoom);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final pinned = widget.expos.where((e) => e.hasCoordinates).toList();
+    final pinned = _buildResolvedPins();
     final active = _selectedExpo;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       child: Column(
         children: [
-          // Interactive India Venue Coordinate Map Canvas
+          // Real Interactive Map with Street/City Tiles & Venue Pins
           Expanded(
             child: Container(
               width: double.infinity,
@@ -81,67 +268,77 @@ class _ExpoMapViewState extends State<ExpoMapView> {
               clipBehavior: Clip.antiAlias,
               child: Stack(
                 children: [
-                  InteractiveViewer(
-                    minScale: 1.0,
-                    maxScale: 3.5,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final w = constraints.maxWidth;
-                        final h = constraints.maxHeight;
-                        return Stack(
-                          children: [
-                            CustomPaint(
-                              size: Size(w, h),
-                              painter: _IndiaMapGridPainter(),
-                            ),
-                            ...pinned.map((expo) {
-                              final lat = expo.latitude!.clamp(_minLat, _maxLat);
-                              final lng = expo.longitude!.clamp(_minLng, _maxLng);
-                              final x =
-                                  ((lng - _minLng) / (_maxLng - _minLng)) * w;
-                              final y =
-                                  ((_maxLat - lat) / (_maxLat - _minLat)) * h;
-                              final isSelected = active?.id == expo.id;
-                              final color = _pinColor(expo.liveStatus);
+                  FlutterMap(
+                    mapController: _mapController,
+                    options: MapOptions(
+                      initialCenter: _indiaCenter,
+                      initialZoom: _indiaZoom,
+                      minZoom: 3.5,
+                      maxZoom: 18.0,
+                      interactionOptions: const InteractionOptions(
+                        flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                      ),
+                    ),
+                    children: [
+                      TileLayer(
+                        urlTemplate:
+                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        userAgentPackageName:
+                            'com.businesscard.scanner.frontend',
+                      ),
+                      MarkerLayer(
+                        markers: pinned.map((entry) {
+                          final expo = entry.expo;
+                          final point = entry.point;
+                          final isSelected = active?.id == expo.id;
+                          final color = _pinColor(expo.liveStatus);
 
-                              return Positioned(
-                                left: (x - 24).clamp(6.0, w - 88),
-                                top: (y - 16).clamp(6.0, h - 36),
-                                child: GestureDetector(
-                                  onTap: () =>
-                                      setState(() => _selectedExpo = expo),
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 160),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 4.5,
+                          return Marker(
+                            point: point,
+                            width: 132,
+                            height: 36,
+                            child: GestureDetector(
+                              onTap: () => _selectExpo(expo, point),
+                              child: Center(
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 180),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected ? color : Colors.white,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: color,
+                                      width: isSelected ? 2 : 1.5,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: isSelected
-                                          ? const Color(0xFF0F172A)
-                                          : Colors.white,
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(
-                                        color: color,
-                                        width: isSelected ? 2 : 1.4,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black
+                                            .withValues(alpha: 0.16),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
                                       ),
-                                      boxShadow: AppColors.cardShadow,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          LucideIcons.mapPin,
-                                          size: 12,
-                                          color: isSelected
-                                              ? Colors.white
-                                              : color,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
+                                    ],
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        LucideIcons.mapPin,
+                                        size: 12,
+                                        color:
+                                            isSelected ? Colors.white : color,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
                                           expo.city.isNotEmpty
                                               ? expo.city
-                                              : 'India',
+                                              : expo.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.w700,
@@ -150,16 +347,16 @@ class _ExpoMapViewState extends State<ExpoMapView> {
                                                 : AppColors.textPrimary,
                                           ),
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              );
-                            }),
-                          ],
-                        );
-                      },
-                    ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
                   ),
 
                   // India Map Title & Legend Pill
@@ -175,6 +372,7 @@ class _ExpoMapViewState extends State<ExpoMapView> {
                         color: Colors.white.withValues(alpha: 0.94),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: AppColors.border),
+                        boxShadow: AppColors.cardShadow,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -198,137 +396,66 @@ class _ExpoMapViewState extends State<ExpoMapView> {
                       ),
                     ),
                   ),
+
+                  // Zoom In / Zoom Out / Reset India Controls
+                  Positioned(
+                    right: 10,
+                    bottom: 10,
+                    child: Column(
+                      children: [
+                        _mapControlButton(
+                          icon: LucideIcons.plus,
+                          tooltip: 'Zoom In',
+                          onTap: () => _zoomBy(1.2),
+                        ),
+                        const SizedBox(height: 6),
+                        _mapControlButton(
+                          icon: LucideIcons.minus,
+                          tooltip: 'Zoom Out',
+                          onTap: () => _zoomBy(-1.2),
+                        ),
+                        const SizedBox(height: 6),
+                        _mapControlButton(
+                          icon: LucideIcons.locateFixed,
+                          tooltip: 'Reset India View',
+                          onTap: _resetIndiaView,
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
 
-          // Selected Pin Preview Card + Google Maps Launch
-          if (active != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-                boxShadow: AppColors.cardShadow,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      ExpoStatusBadge(status: active.liveStatus, compact: true),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '${active.formattedDateRange} (IST)',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    active.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    active.fullVenueAddress,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => Helpers.launchWeb(
-                            context,
-                            ExpoService.buildGoogleMapsUrl(active),
-                          ),
-                          icon: const Icon(LucideIcons.mapPin, size: 14),
-                          label: const Text(
-                            'Google Maps',
-                            style: TextStyle(fontSize: 12),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () => widget.onOpenDetails(active),
-                          icon: const Icon(LucideIcons.eye, size: 14),
-                          label: const Text(
-                            'Expo Details',
-                            style: TextStyle(fontSize: 12),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-
-          // Quick horizontal Indian city selector
-          if (widget.expos.length > 1) ...[
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 32,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: widget.expos.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 6),
-                itemBuilder: (_, idx) {
-                  final item = widget.expos[idx];
-                  final sel = item.id == active?.id;
-                  return GestureDetector(
-                    onTap: () => setState(() => _selectedExpo = item),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 11),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: sel ? AppColors.brandBlue : AppColors.surface,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: sel ? AppColors.brandBlue : AppColors.border,
-                        ),
-                      ),
-                      child: Text(
-                        item.city.isNotEmpty ? item.city : item.name,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: sel ? Colors.white : AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
         ],
+      ),
+    );
+  }
+
+  Widget _mapControlButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.95),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: const BorderSide(color: AppColors.border),
+        ),
+        elevation: 2,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox(
+            width: 34,
+            height: 34,
+            child: Icon(icon, size: 16, color: AppColors.textPrimary),
+          ),
+        ),
       ),
     );
   }
@@ -354,75 +481,4 @@ class _ExpoMapViewState extends State<ExpoMapView> {
       ],
     );
   }
-}
-
-class _IndiaMapGridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final gridPaint = Paint()
-      ..color = const Color(0xFFBFDBFE).withValues(alpha: 0.50)
-      ..strokeWidth = 1.0;
-
-    for (int i = 1; i < 6; i++) {
-      final y = (size.height / 6) * i;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-    }
-    for (int i = 1; i < 6; i++) {
-      final x = (size.width / 6) * i;
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
-    }
-
-    // Stylized India polygon mapped to (68°E..97.5°E, 6.5°N..37°N)
-    Offset pt(double lat, double lng) {
-      final x = ((lng - 68.0) / (97.5 - 68.0)) * size.width;
-      final y = ((37.0 - lat) / (37.0 - 6.5)) * size.height;
-      return Offset(x, y);
-    }
-
-    final indiaOutline = [
-      pt(35.5, 74.5), // North J&K / Ladakh
-      pt(34.5, 78.5),
-      pt(31.0, 79.5), // Uttarakhand
-      pt(28.5, 81.0), // UP / Nepal border
-      pt(27.0, 88.5), // Sikkim
-      pt(28.2, 96.5), // Arunachal East
-      pt(24.0, 94.0), // Northeast
-      pt(22.0, 88.5), // West Bengal coast
-      pt(19.8, 85.8), // Odisha
-      pt(16.5, 82.2), // Andhra coast
-      pt(13.0, 80.3), // Chennai
-      pt(8.1, 77.5),  // Kanyakumari
-      pt(10.0, 76.2), // Kerala
-      pt(15.4, 73.8), // Goa
-      pt(19.0, 72.8), // Mumbai
-      pt(21.1, 72.7), // Surat
-      pt(20.8, 70.4), // Saurashtra
-      pt(22.8, 69.0), // Kutch
-      pt(24.5, 71.0), // Rajasthan West
-      pt(27.5, 70.5), // Jaisalmer
-      pt(30.5, 74.0), // Punjab
-      pt(33.5, 74.0),
-    ];
-
-    final path = Path()..moveTo(indiaOutline.first.dx, indiaOutline.first.dy);
-    for (int i = 1; i < indiaOutline.length; i++) {
-      path.lineTo(indiaOutline[i].dx, indiaOutline[i].dy);
-    }
-    path.close();
-
-    final fillPaint = Paint()
-      ..color = const Color(0xFFDBEAFE)
-      ..style = PaintingStyle.fill;
-
-    final borderPaint = Paint()
-      ..color = const Color(0xFF93C5FD)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
-
-    canvas.drawPath(path, fillPaint);
-    canvas.drawPath(path, borderPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
