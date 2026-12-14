@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { CreditCard, Download, RefreshCw, Search } from 'lucide-react';
 import { useToast } from '../../../app/ToastContext';
+import { AppSelect } from '../../../shared/components/AppSelect';
+import { SkeletonCardList } from '../../../shared/components/SkeletonLoader';
 import { CardDetailModal } from '../../../shared/components/CardDetailModal';
 import {
   AdminDateRangePreset,
@@ -148,54 +150,53 @@ export const ScannedCardsPage: React.FC = () => {
           />
         </form>
 
-        <select
-          className="input"
-          style={{ width: 200 }}
+        <AppSelect
+          style={{ width: 205 }}
           value={selectedUserId}
-          onChange={(e) => {
-            setSelectedUserId(e.target.value);
+          onChange={(val) => {
+            setSelectedUserId(val);
             setPage(1);
           }}
-        >
-          <option value="">All Users</option>
-          {usersDropdown.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.name || u.email}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '', label: 'All Users' },
+            ...usersDropdown.map((u) => ({
+              value: u.id,
+              label: u.name || u.email,
+            })),
+          ]}
+        />
 
-        <select
-          className="input"
-          style={{ width: 150 }}
+        <AppSelect
+          style={{ width: 155 }}
           value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
+          onChange={(val) => {
+            setStatusFilter(val);
             setPage(1);
           }}
-        >
-          <option value="all">All Status</option>
-          <option value="completed">Completed</option>
-          <option value="processing">Processing</option>
-          <option value="failed">Failed</option>
-        </select>
+          options={[
+            { value: 'all', label: 'All Status' },
+            { value: 'completed', label: 'Completed' },
+            { value: 'processing', label: 'Processing' },
+            { value: 'failed', label: 'Failed' },
+          ]}
+        />
 
-        <select
-          className="input"
-          style={{ width: 165 }}
+        <AppSelect
+          style={{ width: 170 }}
           value={datePreset}
-          onChange={(e) => {
-            setDatePreset(e.target.value as AdminDateRangePreset);
+          onChange={(val) => {
+            setDatePreset(val as AdminDateRangePreset);
             setPage(1);
           }}
-        >
-          <option value="all">All Time</option>
-          <option value="today">Today</option>
-          <option value="yesterday">Yesterday</option>
-          <option value="last7Days">Last 7 Days</option>
-          <option value="last30Days">Last 30 Days</option>
-          <option value="custom">Custom Range</option>
-        </select>
+          options={[
+            { value: 'all', label: 'All Time' },
+            { value: 'today', label: 'Today' },
+            { value: 'yesterday', label: 'Yesterday' },
+            { value: 'last7Days', label: 'Last 7 Days' },
+            { value: 'last30Days', label: 'Last 30 Days' },
+            { value: 'custom', label: 'Custom Range' },
+          ]}
+        />
 
         {datePreset === 'custom' && (
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -209,9 +210,7 @@ export const ScannedCardsPage: React.FC = () => {
       {/* Cards List */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {loading ? (
-          <div className="card" style={{ padding: 32, textAlign: 'center', color: 'var(--text-secondary)' }}>
-            Loading scanned cards...
-          </div>
+          <SkeletonCardList count={4} showAvatar={false} />
         ) : cards.length === 0 ? (
           <div className="card" style={{ padding: 32, textAlign: 'center', color: 'var(--text-secondary)' }}>
             No scanned cards found.

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw, Search } from 'lucide-react';
 import { useToast } from '../../../app/ToastContext';
+import { AppSelect } from '../../../shared/components/AppSelect';
+import { SkeletonTableRows } from '../../../shared/components/SkeletonLoader';
 import { formatDateTime } from '../../../shared/utils/exportExcel';
 import { fetchPaymentHistory, fetchSubscriptionPlans } from '../services/subscriptionsApi';
 import { PaymentRecord, SubscriptionPlan } from '../types';
@@ -77,22 +79,28 @@ export const PaymentHistoryPage: React.FC = () => {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <select className="input" style={{ width: 150 }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="all">All Statuses</option>
-          <option value="paid">Paid</option>
-          <option value="created">Created</option>
-          <option value="pending">Pending</option>
-          <option value="failed">Failed</option>
-          <option value="refunded">Refunded</option>
-        </select>
-        <select className="input" style={{ width: 170 }} value={planFilter} onChange={(e) => setPlanFilter(e.target.value)}>
-          <option value="all">All Plans</option>
-          {plans.map((pl) => (
-            <option key={pl.id} value={pl.id}>
-              {pl.name}
-            </option>
-          ))}
-        </select>
+        <AppSelect
+          style={{ width: 155 }}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: 'all', label: 'All Statuses' },
+            { value: 'paid', label: 'Paid' },
+            { value: 'created', label: 'Created' },
+            { value: 'pending', label: 'Pending' },
+            { value: 'failed', label: 'Failed' },
+            { value: 'refunded', label: 'Refunded' },
+          ]}
+        />
+        <AppSelect
+          style={{ width: 175 }}
+          value={planFilter}
+          onChange={setPlanFilter}
+          options={[
+            { value: 'all', label: 'All Plans' },
+            ...plans.map((pl) => ({ value: pl.id, label: pl.name })),
+          ]}
+        />
         <input type="date" className="input" style={{ width: 160 }} value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} />
       </div>
 
@@ -112,11 +120,7 @@ export const PaymentHistoryPage: React.FC = () => {
           </thead>
           <tbody>
             {loading ? (
-              <tr>
-                <td colSpan={8} style={{ padding: 28, textAlign: 'center', color: 'var(--text-secondary)' }}>
-                  Loading payments...
-                </td>
-              </tr>
+              <SkeletonTableRows rows={5} cols={8} />
             ) : filtered.length === 0 ? (
               <tr>
                 <td colSpan={8} style={{ padding: 28, textAlign: 'center', color: 'var(--text-secondary)' }}>

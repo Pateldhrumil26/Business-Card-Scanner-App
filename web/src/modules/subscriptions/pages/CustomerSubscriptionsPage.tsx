@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { CalendarPlus, Gift, History, RefreshCw, Search, ShieldOff, ArrowRightLeft } from 'lucide-react';
 import { useToast } from '../../../app/ToastContext';
+import { AppSelect } from '../../../shared/components/AppSelect';
+import { SkeletonTableRows } from '../../../shared/components/SkeletonLoader';
 import { AdminUserSummary } from '../../../shared/types/admin';
 import { formatDateShort, formatDateTime } from '../../../shared/utils/exportExcel';
 import { fetchAllUsersDropdown } from '../../users/services/usersApi';
@@ -183,13 +185,18 @@ export const CustomerSubscriptionsPage: React.FC = () => {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <select className="input" style={{ width: 170 }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="all">All Statuses</option>
-          <option value="active">Active</option>
-          <option value="expired">Expired</option>
-          <option value="cancelled">Cancelled</option>
-          <option value="pending">Pending</option>
-        </select>
+        <AppSelect
+          style={{ width: 175 }}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: 'all', label: 'All Statuses' },
+            { value: 'active', label: 'Active' },
+            { value: 'expired', label: 'Expired' },
+            { value: 'cancelled', label: 'Cancelled' },
+            { value: 'pending', label: 'Pending' },
+          ]}
+        />
       </div>
 
       {/* Table */}
@@ -211,11 +218,7 @@ export const CustomerSubscriptionsPage: React.FC = () => {
           </thead>
           <tbody>
             {loading ? (
-              <tr>
-                <td colSpan={10} style={{ padding: 28, textAlign: 'center', color: 'var(--text-secondary)' }}>
-                  Loading subscriptions...
-                </td>
-              </tr>
+              <SkeletonTableRows rows={5} cols={10} />
             ) : filteredRows.length === 0 ? (
               <tr>
                 <td colSpan={10} style={{ padding: 28, textAlign: 'center', color: 'var(--text-secondary)' }}>
@@ -328,30 +331,44 @@ export const CustomerSubscriptionsPage: React.FC = () => {
             </h3>
             <form onSubmit={handleActionSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {actionType === 'comp' && !targetRow && (
-                <select className="input" value={selectedUserId} onChange={(e) => setSelectedUserId(e.target.value)} required>
-                  {allUsers.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name || u.email} ({u.email})
-                    </option>
-                  ))}
-                </select>
+                <AppSelect
+                  style={{ width: '100%' }}
+                  value={selectedUserId}
+                  onChange={setSelectedUserId}
+                  placeholder="Select customer..."
+                  options={allUsers.map((u) => ({
+                    value: u.id,
+                    label: u.name || u.email,
+                    subtitle: u.email,
+                  }))}
+                />
               )}
 
               {(actionType === 'comp' || actionType === 'change') && (
-                <select className="input" value={selectedPlanId} onChange={(e) => setSelectedPlanId(e.target.value)} required>
-                  {plans.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
+                <AppSelect
+                  style={{ width: '100%' }}
+                  value={selectedPlanId}
+                  onChange={setSelectedPlanId}
+                  placeholder="Select plan..."
+                  options={plans.map((p) => ({
+                    value: p.id,
+                    label: p.name,
+                    badge: `₹${p.monthlyPrice}/mo`,
+                    badgeVariant: 'blue',
+                  }))}
+                />
               )}
 
               {(actionType === 'extend' || actionType === 'comp') && (
-                <select className="input" value={cycle} onChange={(e) => setCycle(e.target.value as 'monthly' | 'annual')}>
-                  <option value="monthly">Add 1 Calendar Month</option>
-                  <option value="annual">Add 1 Calendar Year</option>
-                </select>
+                <AppSelect
+                  style={{ width: '100%' }}
+                  value={cycle}
+                  onChange={(val) => setCycle(val as 'monthly' | 'annual')}
+                  options={[
+                    { value: 'monthly', label: 'Add 1 Calendar Month' },
+                    { value: 'annual', label: 'Add 1 Calendar Year' },
+                  ]}
+                />
               )}
 
               <input

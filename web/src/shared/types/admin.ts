@@ -27,6 +27,8 @@ export interface AdminUserSummary {
   isActive: boolean;
   avatarUrl: string;
   geminiApiKey: string;
+  planName: string;
+  planStatus: string;
   totalCards: number;
   totalContacts: number;
   createdAt: string | null;
@@ -99,6 +101,8 @@ export function mapUserSummaryRow(row: Record<string, unknown>): AdminUserSummar
     isActive: Boolean(row.isActive ?? row.is_active ?? true),
     avatarUrl: String(row.avatarUrl ?? row.avatar_url ?? ''),
     geminiApiKey: String(row.geminiApiKey ?? row.gemini_api_key ?? ''),
+    planName: String(row.planName ?? row.plan_name ?? 'Free'),
+    planStatus: String(row.planStatus ?? row.plan_status ?? 'free'),
     totalCards: Number(row.totalCards ?? row.total_cards ?? 0),
     totalContacts: Number(row.totalContacts ?? row.total_contacts ?? 0),
     createdAt: row.createdAt

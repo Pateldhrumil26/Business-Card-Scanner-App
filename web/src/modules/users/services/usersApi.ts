@@ -42,23 +42,49 @@ export async function fetchUsers(params: {
   if (mappedUsers.length > 0) {
     try {
       const ids = mappedUsers.map((u) => u.id);
-      const { data: profileRows } = await supabase
-        .from('profiles')
-        .select('id, gemini_api_key, avatar_url')
-        .in('id', ids);
+      const [profileRes, subsRes] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('id, gemini_api_key, avatar_url')
+          .in('id', ids),
+        supabase
+          .from('subscriptions')
+          .select('user_id, plan_name_snapshot, status, created_at, subscription_plans(name)')
+          .in('user_id', ids)
+          .eq('status', 'active')
+          .order('created_at', { ascending: false }),
+      ]);
+
       const keyMap = new Map<string, string>();
       const avatarMap = new Map<string, string>();
-      for (const kr of (profileRows ?? []) as Array<Record<string, unknown>>) {
+      for (const kr of (profileRes.data ?? []) as Array<Record<string, unknown>>) {
         const id = String(kr.id);
         keyMap.set(id, String(kr.gemini_api_key ?? ''));
         avatarMap.set(id, String(kr.avatar_url ?? ''));
       }
+
+      const planMap = new Map<string, { name: string; status: string }>();
+      for (const sr of (subsRes.data ?? []) as Array<Record<string, unknown>>) {
+        const uid = String(sr.user_id ?? '');
+        if (!uid || planMap.has(uid)) continue;
+        const joined = sr.subscription_plans as Record<string, unknown> | null;
+        const pName = String(joined?.name ?? sr.plan_name_snapshot ?? '').trim();
+        if (pName) {
+          planMap.set(uid, { name: pName, status: String(sr.status ?? 'active') });
+        }
+      }
+
       for (const u of mappedUsers) {
         if (!u.geminiApiKey && keyMap.has(u.id)) {
           u.geminiApiKey = keyMap.get(u.id) ?? '';
         }
         if (!u.avatarUrl && avatarMap.has(u.id)) {
           u.avatarUrl = avatarMap.get(u.id) ?? '';
+        }
+        const sub = planMap.get(u.id);
+        if (sub) {
+          u.planName = sub.name;
+          u.planStatus = sub.status;
         }
       }
     } catch {

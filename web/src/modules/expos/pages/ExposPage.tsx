@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Calendar, Eye, EyeOff, Globe, MapPin, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { useToast } from '../../../app/ToastContext';
+import { AppSelect } from '../../../shared/components/AppSelect';
+import { SkeletonCardList } from '../../../shared/components/SkeletonLoader';
 import {
   deleteExpoRecord,
   fetchAdminExpos,
@@ -168,7 +170,7 @@ export const ExposPage: React.FC = () => {
 
       <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {loading && expos.length === 0 ? (
-          <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-secondary)' }}>Loading expos...</div>
+          <SkeletonCardList count={4} showAvatar={false} />
         ) : filtered.length === 0 ? (
           <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-secondary)' }}>No matching expos found.</div>
         ) : (
@@ -278,15 +280,12 @@ export const ExposPage: React.FC = () => {
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
                 required
               />
-              <select
-                className="input"
+              <AppSelect
+                style={{ width: '100%' }}
                 value={form.industry ?? INDIA_INDUSTRIES[0]}
-                onChange={(e) => setForm((p) => ({ ...p, industry: e.target.value }))}
-              >
-                {INDIA_INDUSTRIES.map((i) => (
-                  <option key={i} value={i}>{i}</option>
-                ))}
-              </select>
+                onChange={(val) => setForm((p) => ({ ...p, industry: val }))}
+                options={INDIA_INDUSTRIES.map((i) => ({ value: i, label: i }))}
+              />
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 600 }}>Start Date *</label>

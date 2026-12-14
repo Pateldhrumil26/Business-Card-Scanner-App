@@ -7,6 +7,7 @@ import 'package:frontend/core/utils/helpers.dart';
 import 'package:frontend/features/subscription/models/subscription_models.dart';
 import 'package:frontend/features/auth/providers/auth_provider.dart';
 import 'package:frontend/features/subscription/providers/subscription_provider.dart';
+import 'package:frontend/shared/widgets/app_skeleton.dart';
 import 'package:frontend/features/subscription/screens/razorpay_web_stub.dart'
     if (dart.library.js_interop) 'razorpay_web_impl.dart';
 
@@ -232,10 +233,7 @@ class _PremiumPlansScreenState extends State<PremiumPlansScreen> {
               const SizedBox(height: 16),
 
               if (subProvider.isLoading && plans.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 48),
-                  child: Center(child: CircularProgressIndicator()),
-                )
+                const AppPlansSkeleton()
               else if (plans.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(24),

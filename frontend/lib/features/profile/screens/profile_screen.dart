@@ -4,6 +4,7 @@ import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_icons.dart';
 import 'package:frontend/core/utils/helpers.dart';
 import 'package:frontend/features/auth/providers/auth_provider.dart';
+import 'package:frontend/features/subscription/providers/subscription_provider.dart';
 import 'package:frontend/shared/animations/pressable_scale.dart';
 import 'package:frontend/shared/widgets/app_buttons.dart';
 import 'package:frontend/features/auth/screens/login_screen.dart';
@@ -41,6 +42,7 @@ class ProfileScreen extends StatelessWidget {
     );
 
     if (confirmed == true && context.mounted) {
+      context.read<SubscriptionProvider>().clear();
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       await authProvider.logout();
 
@@ -204,7 +206,15 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
+    final subProvider = Provider.of<SubscriptionProvider>(context);
     final user = authProvider.user;
+    final hasActivePlan = subProvider.hasActivePremium;
+    final activePlanName =
+        (subProvider.subscription?.planName ?? '').trim().isNotEmpty
+            ? subProvider.subscription!.planName.trim()
+            : 'Free';
+    final planBadgeLabel =
+        hasActivePlan ? '${activePlanName.toUpperCase()} PLAN' : 'FREE PLAN';
     final hasAvatar =
         user?.avatarUrl != null && user!.avatarUrl!.trim().isNotEmpty;
 
@@ -300,15 +310,19 @@ class ProfileScreen extends StatelessWidget {
                                 vertical: 2.5,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.blueTint,
+                                color: hasActivePlan
+                                    ? AppColors.blueTint
+                                    : AppColors.surfaceVariant,
                                 borderRadius: BorderRadius.circular(999),
                               ),
-                              child: const Text(
-                                'PRO PLAN',
+                              child: Text(
+                                planBadgeLabel,
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.accent,
+                                  color: hasActivePlan
+                                      ? AppColors.accent
+                                      : AppColors.textSecondary,
                                 ),
                               ),
                             ),
@@ -368,22 +382,26 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'ScanX Pro Membership',
-                            style: TextStyle(
+                            hasActivePlan
+                                ? '$activePlanName Membership'
+                                : 'Upgrade to ScanX Pro',
+                            style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
-                            'Unlimited AI OCR, Batch Scan & Excel Export',
-                            style: TextStyle(
+                            hasActivePlan
+                                ? 'Active subscription • Manage plan & billing'
+                                : 'Unlock Batch Scan, Excel Export & Expo Alerts',
+                            style: const TextStyle(
                               fontSize: 11,
                               color: Color(0xFFDBEAFE),
                             ),
@@ -409,9 +427,9 @@ class ProfileScreen extends StatelessWidget {
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Text(
-                          'Manage',
-                          style: TextStyle(
+                        child: Text(
+                          hasActivePlan ? 'Manage' : 'Upgrade',
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: AppColors.accent,

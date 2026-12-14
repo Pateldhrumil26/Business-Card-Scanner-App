@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AppSelect } from '../../../shared/components/AppSelect';
+import { SkeletonCardList } from '../../../shared/components/SkeletonLoader';
 import {
   Eye,
   EyeOff,
@@ -249,36 +251,36 @@ export const UsersPage: React.FC = () => {
           />
         </form>
 
-        <select
-          className="input"
-          style={{ width: 150 }}
+        <AppSelect
+          style={{ width: 155 }}
           value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
+          onChange={(val) => {
+            setStatusFilter(val);
             setPage(1);
           }}
-        >
-          <option value="all">All Status</option>
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
-        </select>
+          options={[
+            { value: 'all', label: 'All Status' },
+            { value: 'active', label: 'Active' },
+            { value: 'inactive', label: 'Inactive' },
+          ]}
+        />
 
-        <select
-          className="input"
-          style={{ width: 170 }}
+        <AppSelect
+          style={{ width: 175 }}
           value={datePreset}
-          onChange={(e) => {
-            setDatePreset(e.target.value as AdminDateRangePreset);
+          onChange={(val) => {
+            setDatePreset(val as AdminDateRangePreset);
             setPage(1);
           }}
-        >
-          <option value="all">All Time</option>
-          <option value="today">Today</option>
-          <option value="yesterday">Yesterday</option>
-          <option value="last7Days">Last 7 Days</option>
-          <option value="last30Days">Last 30 Days</option>
-          <option value="custom">Custom Range</option>
-        </select>
+          options={[
+            { value: 'all', label: 'All Time' },
+            { value: 'today', label: 'Today' },
+            { value: 'yesterday', label: 'Yesterday' },
+            { value: 'last7Days', label: 'Last 7 Days' },
+            { value: 'last30Days', label: 'Last 30 Days' },
+            { value: 'custom', label: 'Custom Range' },
+          ]}
+        />
 
         {datePreset === 'custom' && (
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -292,9 +294,7 @@ export const UsersPage: React.FC = () => {
       {/* Users List */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {loading ? (
-          <div className="card" style={{ padding: 32, textAlign: 'center', color: 'var(--text-secondary)' }}>
-            Loading users...
-          </div>
+          <SkeletonCardList count={5} />
         ) : users.length === 0 ? (
           <div className="card" style={{ padding: 32, textAlign: 'center', color: 'var(--text-secondary)' }}>
             No users found matching your filters.
@@ -338,14 +338,17 @@ export const UsersPage: React.FC = () => {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <span style={{ fontWeight: 700, fontSize: 16 }}>{u.name || 'User'}</span>
-                      <span className={`badge ${u.role === 'admin' ? 'badge-blue' : 'badge-neutral'}`}>
-                        {u.role === 'admin' ? 'Admin' : 'User'}
-                      </span>
-                      <span className={`badge ${u.isActive ? 'badge-success' : 'badge-error'}`}>
-                        {u.isActive ? 'Active' : 'Inactive'}
-                      </span>
                       <span className={`badge ${u.geminiApiKey ? 'badge-blue' : 'badge-neutral'}`}>
                         {u.geminiApiKey ? 'Gemini Key ✓' : 'No Gemini Key'}
+                      </span>
+                      <span
+                        className={`badge ${
+                          u.planStatus === 'active' && u.planName.toLowerCase() !== 'free'
+                            ? 'badge-success'
+                            : 'badge-neutral'
+                        }`}
+                      >
+                        Plan: {u.planName || 'Free'}
                       </span>
                     </div>
                     <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>{u.email}</div>
@@ -354,9 +357,6 @@ export const UsersPage: React.FC = () => {
                 </div>
 
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button className="btn btn-outline" style={{ padding: '7px 12px', fontSize: 12.5 }} onClick={() => navigate(`/users/${u.id}`)}>
-                    View Cards
-                  </button>
                   <button
                     className="btn btn-outline"
                     style={{ padding: '7px 12px', fontSize: 12.5 }}

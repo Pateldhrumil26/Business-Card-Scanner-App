@@ -14,6 +14,7 @@ import 'package:frontend/features/scanner/screens/ocr_processing_screen.dart';
 import 'package:frontend/features/subscription/providers/subscription_provider.dart';
 import 'package:frontend/shared/animations/pressable_scale.dart';
 import 'package:frontend/shared/widgets/app_buttons.dart';
+import 'package:frontend/shared/widgets/app_skeleton.dart';
 import 'package:frontend/shared/widgets/empty_state.dart';
 import 'package:frontend/shared/widgets/feature_lock_dialog.dart';
 
@@ -481,7 +482,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
               onRefresh: () => contactProvider.fetchContacts(refresh: true),
               color: AppColors.brandBlue,
               child: contactProvider.isLoading && contactProvider.contacts.isEmpty
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const AppContactListSkeleton()
                   : contactProvider.contacts.isEmpty &&
                           contactProvider.allFolderNames.isEmpty
                       ? EmptyState(

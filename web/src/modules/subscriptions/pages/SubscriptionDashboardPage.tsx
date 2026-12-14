@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AppSelect } from '../../../shared/components/AppSelect';
 import {
   CheckCircle2,
   Clock,
@@ -62,18 +63,18 @@ export const SubscriptionDashboardPage: React.FC = () => {
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>To</span>
           <input type="date" className="input" style={{ width: 160 }} value={toDate} onChange={(e) => setToDate(e.target.value)} />
         </div>
-        <select
-          className="input"
-          style={{ width: 180 }}
+        <AppSelect
+          style={{ width: 210 }}
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option value="all">All Subscription Status</option>
-          <option value="active">Active</option>
-          <option value="expired">Expired</option>
-          <option value="cancelled">Cancelled</option>
-          <option value="pending">Pending</option>
-        </select>
+          onChange={setStatusFilter}
+          options={[
+            { value: 'all', label: 'All Subscription Status' },
+            { value: 'active', label: 'Active' },
+            { value: 'expired', label: 'Expired' },
+            { value: 'cancelled', label: 'Cancelled' },
+            { value: 'pending', label: 'Pending' },
+          ]}
+        />
         {(fromDate || toDate || statusFilter !== 'all') && (
           <button
             className="btn btn-outline"

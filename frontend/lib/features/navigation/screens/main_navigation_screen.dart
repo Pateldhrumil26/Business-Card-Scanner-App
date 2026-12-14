@@ -51,6 +51,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       setState(() => _currentIndex = index);
       if (index == 1) {
         context.read<ExpoProvider>().fetchExpos(refresh: true);
+      } else if (index == 4) {
+        context.read<SubscriptionProvider>().fetchMySubscription();
       }
     }
   }

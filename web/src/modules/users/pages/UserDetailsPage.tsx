@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CreditCard, Download, RefreshCw } from 'lucide-react';
 import { useToast } from '../../../app/ToastContext';
 import { CardDetailModal } from '../../../shared/components/CardDetailModal';
+import { SkeletonCardList } from '../../../shared/components/SkeletonLoader';
 import { AdminScannedCardItem, AdminUserSummary } from '../../../shared/types/admin';
 import { exportContactsToXlsx, formatDateTime } from '../../../shared/utils/exportExcel';
 import { fetchAllContactsForExport, fetchScannedCards } from '../../cards/services/cardsApi';
@@ -148,9 +149,7 @@ export const UserDetailsPage: React.FC = () => {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {loading ? (
-          <div className="card" style={{ padding: 28, textAlign: 'center', color: 'var(--text-secondary)' }}>
-            Loading user cards...
-          </div>
+          <SkeletonCardList count={3} showAvatar={false} />
         ) : cards.length === 0 ? (
           <div className="card" style={{ padding: 28, textAlign: 'center', color: 'var(--text-secondary)' }}>
             No cards scanned by this user yet.

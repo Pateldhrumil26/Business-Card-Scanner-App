@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Pencil, Plus, Power, RefreshCw, Trash2 } from 'lucide-react';
 import { useToast } from '../../../app/ToastContext';
+import { SkeletonCardList } from '../../../shared/components/SkeletonLoader';
 import {
   applyPlanFeaturesToSubscribers,
   deleteSubscriptionPlan,
@@ -157,9 +158,7 @@ export const PremiumPlansPage: React.FC = () => {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
         {loading ? (
-          <div className="card" style={{ padding: 32, textAlign: 'center', color: 'var(--text-secondary)' }}>
-            Loading plans...
-          </div>
+          <SkeletonCardList count={3} showAvatar={false} />
         ) : plans.length === 0 ? (
           <div className="card" style={{ padding: 32, textAlign: 'center', color: 'var(--text-secondary)' }}>
             No subscription plans configured yet.

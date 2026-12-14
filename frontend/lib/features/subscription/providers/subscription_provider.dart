@@ -33,6 +33,15 @@ class SubscriptionProvider with ChangeNotifier {
 
   bool get hasActivePremium => _subscription?.isActive == true;
 
+  void clear() {
+    _subscription = null;
+    _entitlements = [];
+    _payments = [];
+    _hasLoaded = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
   bool hasFeature(String featureKey) {
     // Before initial fetch completes, avoid falsely locking UI while loading.
     if (!_hasLoaded) return true;

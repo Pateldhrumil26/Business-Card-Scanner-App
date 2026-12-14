@@ -1,6 +1,7 @@
 export 'package:frontend/shared/animations/pressable_scale.dart';
 export 'package:frontend/shared/animations/screen_entry_animation.dart';
 export 'package:frontend/shared/widgets/app_buttons.dart';
+export 'package:frontend/shared/widgets/app_skeleton.dart';
 export 'package:frontend/shared/widgets/app_text_field.dart';
 export 'package:frontend/shared/widgets/app_toast.dart';
 export 'package:frontend/shared/widgets/empty_state.dart';

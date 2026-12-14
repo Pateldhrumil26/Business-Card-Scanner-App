@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { SkeletonCardList } from '../../../shared/components/SkeletonLoader';
 import {
   CheckCircle2,
   ExternalLink,
@@ -194,9 +195,7 @@ export const ExpoSourcesPage: React.FC = () => {
 
       <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
           {loading && sources.length === 0 ? (
-            <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-secondary)' }}>
-              Loading expo websites...
-            </div>
+            <SkeletonCardList count={4} showAvatar={false} />
           ) : sources.length === 0 ? (
             <div style={{ padding: 28, textAlign: 'center', color: 'var(--text-secondary)' }}>
               No websites configured yet. Click <strong>Add Website</strong> to add an Indian expo website.
