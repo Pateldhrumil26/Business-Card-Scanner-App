@@ -186,7 +186,7 @@ class ExpoCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            '${expo.formattedDateRange} (${expo.timezone})',
+                            expo.formattedDateRange,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(

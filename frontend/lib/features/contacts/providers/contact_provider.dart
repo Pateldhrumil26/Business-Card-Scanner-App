@@ -205,11 +205,12 @@ class ContactProvider with ChangeNotifier {
 
   static String normalizeEmail(String raw) => raw.trim().toLowerCase();
 
-  /// Check if a contact with matching mobile number or email already exists in DB.
+  /// Check if a contact with matching mobile number already exists for this user.
+  /// Per-user isolated (`user_id`), and strictly mobile-number based (same name/email with different number is allowed).
   Future<ContactModel?> findDuplicateContact({
     required String phone,
     String alternativePhone = '',
-    required String email,
+    String email = '',
   }) async {
     final userId = _supabase.auth.currentUser?.id;
     if (userId == null) return null;
@@ -218,9 +219,8 @@ class ContactProvider with ChangeNotifier {
       normalizePhone(phone),
       normalizePhone(alternativePhone),
     }..removeWhere((p) => p.isEmpty);
-    final targetEmail = normalizeEmail(email);
 
-    if (targetPhones.isEmpty && targetEmail.isEmpty) return null;
+    if (targetPhones.isEmpty) return null;
 
     try {
       final rows = await _supabase
@@ -234,14 +234,9 @@ class ContactProvider with ChangeNotifier {
           normalizePhone(c.phone),
           normalizePhone(c.alternativePhone),
         }..removeWhere((p) => p.isEmpty);
-        final existingEmail = normalizeEmail(c.email);
 
-        final phoneMatch = targetPhones.isNotEmpty &&
-            existingPhones.any((p) => targetPhones.contains(p));
-        final emailMatch =
-            targetEmail.isNotEmpty && existingEmail == targetEmail;
-
-        if (phoneMatch || emailMatch) {
+        final phoneMatch = existingPhones.any((p) => targetPhones.contains(p));
+        if (phoneMatch) {
           return c;
         }
       }
@@ -251,30 +246,27 @@ class ContactProvider with ChangeNotifier {
     return null;
   }
 
-  /// Fetch all normalized phones & emails for the current user (used in Batch deduplication).
-  Future<({Set<String> phones, Set<String> emails})> fetchExistingPhonesAndEmails() async {
+  /// Fetch all normalized mobile numbers for the current user (used in Batch deduplication).
+  Future<Set<String>> fetchExistingPhones() async {
     final phones = <String>{};
-    final emails = <String>{};
     final userId = _supabase.auth.currentUser?.id;
-    if (userId == null) return (phones: phones, emails: emails);
+    if (userId == null) return phones;
 
     try {
       final rows = await _supabase
           .from('contacts')
-          .select('phone, alternative_phone, email')
+          .select('phone, alternative_phone')
           .eq('user_id', userId);
       for (final raw in (rows as List)) {
         final p1 = normalizePhone((raw['phone'] ?? '').toString());
         final p2 = normalizePhone((raw['alternative_phone'] ?? '').toString());
-        final em = normalizeEmail((raw['email'] ?? '').toString());
         if (p1.isNotEmpty) phones.add(p1);
         if (p2.isNotEmpty) phones.add(p2);
-        if (em.isNotEmpty) emails.add(em);
       }
     } catch (e) {
-      debugPrint('[Fetch Existing Phones/Emails Error]: $e');
+      debugPrint('[Fetch Existing Phones Error]: $e');
     }
-    return (phones: phones, emails: emails);
+    return phones;
   }
 
   /// Save new contact to Supabase
@@ -290,7 +282,6 @@ class ContactProvider with ChangeNotifier {
       final duplicate = await findDuplicateContact(
         phone: contact.phone,
         alternativePhone: contact.alternativePhone,
-        email: contact.email,
       );
       if (duplicate != null) {
         final label = duplicate.personName.isNotEmpty

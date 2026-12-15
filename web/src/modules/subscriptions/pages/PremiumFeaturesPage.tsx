@@ -15,7 +15,9 @@ export const PremiumFeaturesPage: React.FC = () => {
   const [selectedPlanId, setSelectedPlanId] = useState('');
   const [features, setFeatures] = useState<string[]>([]);
   const [monthlyScans, setMonthlyScans] = useState('500');
+  const [annualScans, setAnnualScans] = useState('6000');
   const [batchLimit, setBatchLimit] = useState('25');
+  const [annualBatchLimit, setAnnualBatchLimit] = useState('25');
   const [applyToExisting, setApplyToExisting] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -30,8 +32,12 @@ export const PremiumFeaturesPage: React.FC = () => {
         const validKeys = new Set(ALL_PREMIUM_FEATURES.map((f) => f.key));
         setSelectedPlanId(current.id);
         setFeatures(current.features.filter((k) => validKeys.has(k)));
-        setMonthlyScans(String(current.limits.monthly_scans ?? 500));
-        setBatchLimit(String(current.limits.batch_limit ?? 25));
+        const mScans = current.limits.monthly_scans ?? 500;
+        const mBatch = current.limits.batch_limit ?? 25;
+        setMonthlyScans(String(mScans));
+        setAnnualScans(String(current.limits.annual_scans ?? mScans * 12));
+        setBatchLimit(String(mBatch));
+        setAnnualBatchLimit(String(current.limits.annual_batch_limit ?? mBatch));
       }
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to load plans.', true);
@@ -52,8 +58,12 @@ export const PremiumFeaturesPage: React.FC = () => {
     if (p) {
       const validKeys = new Set(ALL_PREMIUM_FEATURES.map((f) => f.key));
       setFeatures(p.features.filter((k) => validKeys.has(k)));
-      setMonthlyScans(String(p.limits.monthly_scans ?? 500));
-      setBatchLimit(String(p.limits.batch_limit ?? 25));
+      const mScans = p.limits.monthly_scans ?? 500;
+      const mBatch = p.limits.batch_limit ?? 25;
+      setMonthlyScans(String(mScans));
+      setAnnualScans(String(p.limits.annual_scans ?? mScans * 12));
+      setBatchLimit(String(mBatch));
+      setAnnualBatchLimit(String(p.limits.annual_batch_limit ?? mBatch));
     }
   };
 
@@ -74,7 +84,9 @@ export const PremiumFeaturesPage: React.FC = () => {
         limits: {
           ...selectedPlan.limits,
           monthly_scans: Math.max(0, Number(monthlyScans) || 0),
+          annual_scans: Math.max(0, Number(annualScans) || 0),
           batch_limit: Math.max(1, Number(batchLimit) || 25),
+          annual_batch_limit: Math.max(1, Number(annualBatchLimit) || 25),
         },
       });
       if (applyToExisting) {
@@ -134,9 +146,21 @@ export const PremiumFeaturesPage: React.FC = () => {
             </div>
             <div>
               <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 4 }}>
-                Batch Scan Limit
+                Annual Scans Limit
+              </label>
+              <input className="input" type="number" min="0" value={annualScans} onChange={(e) => setAnnualScans(e.target.value)} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 4 }}>
+                Monthly Batch Scan Limit
               </label>
               <input className="input" type="number" min="1" value={batchLimit} onChange={(e) => setBatchLimit(e.target.value)} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 4 }}>
+                Annual Batch Scan Limit
+              </label>
+              <input className="input" type="number" min="1" value={annualBatchLimit} onChange={(e) => setAnnualBatchLimit(e.target.value)} />
             </div>
           </div>
 

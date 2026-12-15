@@ -295,7 +295,7 @@ class _ExpoMapViewState extends State<ExpoMapView> {
 
                           return Marker(
                             point: point,
-                            width: 132,
+                            width: 156,
                             height: 36,
                             child: GestureDetector(
                               onTap: () => _selectExpo(expo, point),
@@ -334,9 +334,7 @@ class _ExpoMapViewState extends State<ExpoMapView> {
                                       const SizedBox(width: 4),
                                       Flexible(
                                         child: Text(
-                                          expo.city.isNotEmpty
-                                              ? expo.city
-                                              : expo.name,
+                                          expo.name,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(

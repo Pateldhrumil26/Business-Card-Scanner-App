@@ -60,7 +60,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (showToastOnSync && mounted) {
       Helpers.showSnackBar(
         context,
-        'All contacts & PDFs synced to cloud',
+        'All contacts synced to cloud',
         isSuccess: true,
       );
     }

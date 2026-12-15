@@ -110,13 +110,19 @@ class _SubscriptionDetailsScreenState extends State<SubscriptionDetailsScreen> {
                           : '₹${sub!.amountPaid.toStringAsFixed(0)} (${sub.billingCycle})',
                     ),
                     _infoRow(
-                      'Monthly Scans Limit',
-                      '${subProvider.monthlyScanLimit} scans / month',
+                      subProvider.isAnnualSubscription
+                          ? 'Annual Scans Limit'
+                          : 'Monthly Scans Limit',
+                      subProvider.isAnnualSubscription
+                          ? '${subProvider.annualScanLimit} scans / year'
+                          : '${subProvider.monthlyScanLimit} scans / month',
                     ),
-                    _infoRow(
-                      'Batch Scan Limit',
-                      '${subProvider.batchScanLimit} card(s) / batch',
-                    ),
+                    if (subProvider.hasFeature(SubscriptionProvider.featureBatchScanning) &&
+                        subProvider.batchScanLimit > 1)
+                      _infoRow(
+                        'Batch Scan Limit',
+                        '${subProvider.batchScanLimit} card(s) / batch',
+                      ),
                     if (!isFree) ...[
                       _infoRow('Purchase Date', _fmtDate(sub?.startDate)),
                       _infoRow('Expiry Date', _fmtDate(sub?.expiryDate)),

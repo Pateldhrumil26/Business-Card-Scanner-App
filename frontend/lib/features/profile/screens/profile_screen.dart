@@ -8,7 +8,7 @@ import 'package:frontend/features/subscription/providers/subscription_provider.d
 import 'package:frontend/shared/animations/pressable_scale.dart';
 import 'package:frontend/shared/widgets/app_buttons.dart';
 import 'package:frontend/features/auth/screens/login_screen.dart';
-import 'package:frontend/features/subscription/screens/subscription_details_screen.dart';
+import 'package:frontend/features/subscription/screens/premium_plans_screen.dart';
 import 'package:frontend/features/profile/screens/change_password_screen.dart';
 import 'package:frontend/features/profile/screens/edit_profile_screen.dart';
 
@@ -414,7 +414,7 @@ class ProfileScreen extends StatelessWidget {
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => const SubscriptionDetailsScreen(),
+                            builder: (_) => const PremiumPlansScreen(),
                           ),
                         );
                       },
@@ -509,7 +509,7 @@ class ProfileScreen extends StatelessWidget {
                         onTap: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) => const SubscriptionDetailsScreen(),
+                              builder: (_) => const PremiumPlansScreen(),
                             ),
                           );
                         },

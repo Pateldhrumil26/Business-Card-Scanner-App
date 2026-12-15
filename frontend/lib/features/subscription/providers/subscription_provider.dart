@@ -9,6 +9,7 @@ class SubscriptionProvider with ChangeNotifier {
   static const String featurePremiumAnalytics = 'premium_analytics';
   static const String featureExpoFinder = 'expo_finder_access';
   static const String featureExpoReminders = 'expo_reminders_save';
+  static const String featureMonthlyScanLimit = 'monthly_scan_limit';
 
   static const Set<String> validFeatureKeys = {
     featureBatchScanning,
@@ -39,6 +40,7 @@ class SubscriptionProvider with ChangeNotifier {
   UserSubscriptionModel? _subscription;
   List<UserEntitlementModel> _entitlements = [];
   List<UserPaymentModel> _payments = [];
+  int _monthlyScansUsed = 0;
   bool _isLoading = false;
   bool _hasLoaded = false;
   bool _isProcessingPayment = false;
@@ -47,7 +49,21 @@ class SubscriptionProvider with ChangeNotifier {
   List<SubscriptionPlanModel> get plans => _plans;
   UserSubscriptionModel? get subscription => _subscription;
   List<UserEntitlementModel> get entitlements => _entitlements;
+  bool get isAnnualSubscription =>
+      hasActivePremium &&
+      _subscription?.billingCycle.trim().toLowerCase() == 'annual';
+
+  int get activeCycleScanLimit =>
+      isAnnualSubscription ? annualScanLimit : monthlyScanLimit;
+
   List<UserPaymentModel> get payments => _payments;
+  int get monthlyScansUsed => _monthlyScansUsed;
+  int get remainingMonthlyScans =>
+      (activeCycleScanLimit - _monthlyScansUsed).clamp(0, activeCycleScanLimit);
+  bool get hasReachedMonthlyScanLimit =>
+      _hasLoaded &&
+      activeCycleScanLimit > 0 &&
+      _monthlyScansUsed >= activeCycleScanLimit;
   bool get isLoading => _isLoading;
   bool get hasLoaded => _hasLoaded;
   bool get isProcessingPayment => _isProcessingPayment;
@@ -61,9 +77,41 @@ class SubscriptionProvider with ChangeNotifier {
     _subscription = null;
     _entitlements = [];
     _payments = [];
+    _monthlyScansUsed = 0;
     _hasLoaded = false;
     _errorMessage = null;
     notifyListeners();
+  }
+
+  void incrementMonthlyScansUsed([int count = 1]) {
+    if (count <= 0) return;
+    _monthlyScansUsed += count;
+    notifyListeners();
+  }
+
+  Future<int> fetchMonthlyScansUsed() async {
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null) {
+      _monthlyScansUsed = 0;
+      return 0;
+    }
+    try {
+      final now = DateTime.now().toUtc();
+      final periodStart = isAnnualSubscription && _subscription?.startDate != null
+          ? _subscription!.startDate!.toUtc().toIso8601String()
+          : (isAnnualSubscription
+              ? DateTime.utc(now.year, 1, 1).toIso8601String()
+              : DateTime.utc(now.year, now.month, 1).toIso8601String());
+      final rows = await _supabase
+          .from('business_cards')
+          .select('id')
+          .eq('user_id', userId)
+          .gte('created_at', periodStart);
+      _monthlyScansUsed = (rows as List).length;
+    } catch (e) {
+      debugPrint('[Fetch Monthly Scans Used Error]: $e');
+    }
+    return _monthlyScansUsed;
   }
 
   @visibleForTesting
@@ -130,7 +178,19 @@ class SubscriptionProvider with ChangeNotifier {
     return hasActivePremium ? 500 : 15;
   }
 
+  int get annualScanLimit {
+    final planVal = currentPlanModel?.limits['annual_scans'];
+    if (planVal is num && planVal > 0) return planVal.toInt();
+    return monthlyScanLimit * 12;
+  }
+
   int get batchScanLimit {
+    if (isAnnualSubscription) {
+      final annualBatchVal = currentPlanModel?.limits['annual_batch_limit'];
+      if (annualBatchVal is num && annualBatchVal > 0) {
+        return annualBatchVal.toInt();
+      }
+    }
     final planVal = currentPlanModel?.limits['batch_limit'];
     if (planVal is num && planVal > 0) return planVal.toInt();
     final ent = entitlementFor(featureBatchScanning);
@@ -203,6 +263,7 @@ class SubscriptionProvider with ChangeNotifier {
               .map((e) => SubscriptionPlanModel.fromJson(Map<String, dynamic>.from(e)))
               .toList();
         } catch (_) {}
+        await fetchMonthlyScansUsed();
         _hasLoaded = true;
       }
     } catch (e) {

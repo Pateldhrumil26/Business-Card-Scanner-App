@@ -14,6 +14,7 @@ import 'package:frontend/features/contacts/models/contact_model.dart';
 import 'package:frontend/features/scanner/models/extraction_result_model.dart';
 import 'package:frontend/features/contacts/providers/contact_provider.dart';
 import 'package:frontend/features/dashboard/providers/dashboard_provider.dart';
+import 'package:frontend/features/subscription/providers/subscription_provider.dart';
 import 'package:frontend/shared/widgets/app_text_field.dart';
 import 'package:frontend/features/navigation/screens/main_navigation_screen.dart';
 
@@ -804,31 +805,37 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
 
     final contactProvider = Provider.of<ContactProvider>(context, listen: false);
     final dashProvider = Provider.of<DashboardProvider>(context, listen: false);
+    final subProvider = Provider.of<SubscriptionProvider>(context, listen: false);
 
-    // 0. Filter out duplicates (matching mobile number or email in DB or earlier in batch)
-    final existing = await contactProvider.fetchExistingPhonesAndEmails();
-    final seenPhones = Set<String>.from(existing.phones);
-    final seenEmails = Set<String>.from(existing.emails);
+    if (subProvider.hasLoaded && subProvider.hasReachedMonthlyScanLimit) {
+      setState(() => _isSavingAll = false);
+      Helpers.showSnackBar(
+        context,
+        'Monthly scan limit reached (${subProvider.monthlyScansUsed}/${subProvider.monthlyScanLimit}). Upgrade your plan to save more cards.',
+        isError: true,
+      );
+      return;
+    }
+
+    // 0. Filter out duplicates (matching mobile number ONLY for this user, in DB or earlier in batch)
+    final seenPhones = await contactProvider.fetchExistingPhones();
     final List<BatchCardItem> uniqueItems = [];
     int skippedDuplicates = 0;
 
     for (final item in approvedItems) {
       final p1 = ContactProvider.normalizePhone(item.contact.phone);
       final p2 = ContactProvider.normalizePhone(item.contact.alternativePhone);
-      final em = ContactProvider.normalizeEmail(item.contact.email);
 
       final isDupPhone = (p1.isNotEmpty && seenPhones.contains(p1)) ||
           (p2.isNotEmpty && seenPhones.contains(p2));
-      final isDupEmail = em.isNotEmpty && seenEmails.contains(em);
 
-      if (isDupPhone || isDupEmail) {
+      if (isDupPhone) {
         skippedDuplicates++;
         continue;
       }
 
       if (p1.isNotEmpty) seenPhones.add(p1);
       if (p2.isNotEmpty) seenPhones.add(p2);
-      if (em.isNotEmpty) seenEmails.add(em);
       uniqueItems.add(item);
     }
 
@@ -915,6 +922,7 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
     dashProvider.fetchDashboardData();
 
     if (savedCount > 0) {
+      subProvider.incrementMonthlyScansUsed(uniqueItems.length);
       final msg = skippedDuplicates > 0
           ? 'Saved $savedCount new contact(s). Skipped $skippedDuplicates duplicate(s).'
           : 'Successfully saved $savedCount contacts!';

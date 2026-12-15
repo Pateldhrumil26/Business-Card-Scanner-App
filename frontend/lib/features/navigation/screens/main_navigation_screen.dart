@@ -130,18 +130,25 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   final batchUnlocked = subProvider.hasFeature(
                     SubscriptionProvider.featureBatchScanning,
                   );
+                  final limitReached = subProvider.hasReachedMonthlyScanLimit;
 
                   return Row(
                     children: [
                       Expanded(
                         child: _buildQuickScanOption(
                           icon: LucideIcons.idCard,
-                          iconBg: AppColors.blueTint,
-                          iconColor: AppColors.brandBlue,
+                          iconBg: limitReached
+                              ? AppColors.surfaceVariant
+                              : AppColors.blueTint,
+                          iconColor: limitReached
+                              ? AppColors.textMuted
+                              : AppColors.brandBlue,
                           hoverColor: AppColors.blueTint,
                           title: 'Business Card',
-                          subtitle: 'AI-powered single card scan',
-                          isLocked: false,
+                          subtitle: limitReached
+                              ? 'Limit reached (${subProvider.monthlyScansUsed}/${subProvider.activeCycleScanLimit})'
+                              : '${subProvider.remainingMonthlyScans}/${subProvider.activeCycleScanLimit} scans left',
+                          isLocked: limitReached,
                           onTap: () {
                             Navigator.of(ctx).pop();
                             _startNativeDocumentScan(isBatch: false);
@@ -303,9 +310,39 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     if (_isLaunchingScanner) return;
     _isLaunchingScanner = true;
     try {
+      final subProvider = context.read<SubscriptionProvider>();
+      await subProvider.fetchMySubscription();
+      if (!mounted) return;
+
+      if (subProvider.hasReachedMonthlyScanLimit) {
+        final periodWord = subProvider.isAnnualSubscription ? 'annual' : 'monthly';
+        await FeatureLockDialog.show(
+          context,
+          featureKey: SubscriptionProvider.featureMonthlyScanLimit,
+          featureName: 'Scan Limit',
+          description:
+              'You have used ${subProvider.monthlyScansUsed} of ${subProvider.activeCycleScanLimit} $periodWord card scans on your current plan.',
+        );
+        return;
+      }
+
+      if (isBatch && !subProvider.hasFeature(SubscriptionProvider.featureBatchScanning)) {
+        await FeatureLockDialog.show(
+          context,
+          featureKey: SubscriptionProvider.featureBatchScanning,
+          featureName: 'Batch Scanning',
+          description: 'Scan and process multiple business cards in one session.',
+        );
+        return;
+      }
+
+      final pageLimit = isBatch
+          ? subProvider.remainingMonthlyScans.clamp(1, subProvider.batchScanLimit)
+          : 2;
+
       final images = await DocumentScannerHelper.scanCards(
         isBatch: isBatch,
-        pageLimit: isBatch ? 25 : 2,
+        pageLimit: pageLimit,
       );
 
       if (images.isNotEmpty && mounted) {

@@ -50,7 +50,11 @@ class _FeatureLockDialogBodyState extends State<_FeatureLockDialogBody> {
     if (!mounted) return;
     setState(() => _refreshing = false);
 
-    if (subProvider.hasFeature(widget.featureKey)) {
+    final isUnlocked = widget.featureKey == SubscriptionProvider.featureMonthlyScanLimit
+        ? !subProvider.hasReachedMonthlyScanLimit
+        : subProvider.hasFeature(widget.featureKey);
+
+    if (isUnlocked) {
       Navigator.of(context).pop();
       Helpers.showSnackBar(
         context,

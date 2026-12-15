@@ -125,7 +125,6 @@ class _QrDetailsScreenState extends State<QrDetailsScreen> {
 
       final duplicate = await contactProvider.findDuplicateContact(
         phone: contact.phone,
-        email: contact.email,
       );
       if (duplicate != null) {
         if (mounted) {

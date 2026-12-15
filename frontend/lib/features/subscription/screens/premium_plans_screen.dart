@@ -179,6 +179,19 @@ class _PremiumPlansScreenState extends State<PremiumPlansScreen> {
     }
   }
 
+  int _annualSavingsPercent(SubscriptionPlanModel plan) {
+    final overrideVal = plan.limits['annual_save_percent'];
+    if (overrideVal is num && overrideVal > 0) {
+      return overrideVal.round();
+    }
+    if (plan.monthlyPrice <= 0 || plan.annualPrice <= 0) return 0;
+    final yearlyAtMonthlyRate = plan.monthlyPrice * 12;
+    if (plan.annualPrice >= yearlyAtMonthlyRate) return 0;
+    return (((yearlyAtMonthlyRate - plan.annualPrice) / yearlyAtMonthlyRate) *
+            100)
+        .round();
+  }
+
   @override
   Widget build(BuildContext context) {
     final subProvider = Provider.of<SubscriptionProvider>(context);
@@ -207,8 +220,8 @@ class _PremiumPlansScreenState extends State<PremiumPlansScreen> {
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(12),
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Row(
@@ -222,7 +235,7 @@ class _PremiumPlansScreenState extends State<PremiumPlansScreen> {
                     ),
                     Expanded(
                       child: _cycleTab(
-                        label: 'Annual (Best Value)',
+                        label: 'Annual',
                         selected: _billingCycle == 'annual',
                         onTap: () => setState(() => _billingCycle = 'annual'),
                       ),
@@ -250,24 +263,71 @@ class _PremiumPlansScreenState extends State<PremiumPlansScreen> {
                 )
               else
                 ...plans.map((plan) {
-                  final isCurrent = currentSub?.isActive == true &&
-                      currentSub?.planId == plan.id;
+                  final isCurrent = (subProvider.hasActivePremium &&
+                          currentSub?.planId == plan.id) ||
+                      (!subProvider.hasActivePremium && plan.monthlyPrice == 0);
+                  final paidPlans =
+                      plans.where((p) => p.monthlyPrice > 0).toList();
+                  final isPopular = !isCurrent &&
+                      paidPlans.isNotEmpty &&
+                      plan.id == paidPlans.first.id;
                   final price = _billingCycle == 'annual'
                       ? plan.annualPrice
                       : plan.monthlyPrice;
                   final monthlyScans = plan.limits['monthly_scans'];
-                  final batchLimit = plan.limits['batch_limit'];
+                  final annualScans = plan.limits['annual_scans'] ??
+                      (monthlyScans is num ? monthlyScans.toInt() * 12 : null);
+                  final monthlyBatchLimit = plan.limits['batch_limit'];
+                  final annualBatchLimit =
+                      plan.limits['annual_batch_limit'] ?? monthlyBatchLimit;
+                  final cycleBatchLimit = _billingCycle == 'annual'
+                      ? annualBatchLimit
+                      : monthlyBatchLimit;
+                  final hasBatch = plan.features.contains(
+                        SubscriptionProvider.featureBatchScanning,
+                      ) &&
+                      (cycleBatchLimit is num && cycleBatchLimit > 1);
+                  final cycleScans = _billingCycle == 'annual'
+                      ? annualScans
+                      : monthlyScans;
+                  final cycleSuffix =
+                      _billingCycle == 'annual' ? 'scans/year' : 'scans/month';
+                  final validFeatures = plan.features
+                      .where(
+                        (f) => SubscriptionProvider.validFeatureKeys.contains(f),
+                      )
+                      .map(_formatFeatureName)
+                      .toList();
+                  final displayFeatures = validFeatures.isNotEmpty
+                      ? validFeatures
+                      : (plan.monthlyPrice == 0
+                          ? const [
+                              'Single business card scanning',
+                              'Basic contact export',
+                            ]
+                          : const <String>[]);
 
                   return Container(
                     margin: const EdgeInsets.only(bottom: 16),
-                    padding: const EdgeInsets.all(18),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(16),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: isCurrent ? AppColors.brandBlue : AppColors.border,
-                        width: isCurrent ? 1.8 : 1,
+                        color: isPopular || (isCurrent && plan.monthlyPrice > 0)
+                            ? AppColors.brandBlue
+                            : AppColors.border,
+                        width: isPopular || (isCurrent && plan.monthlyPrice > 0)
+                            ? 1.8
+                            : 1,
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.04),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -279,7 +339,7 @@ class _PremiumPlansScreenState extends State<PremiumPlansScreen> {
                               child: Text(
                                 plan.name,
                                 style: const TextStyle(
-                                  fontSize: 19,
+                                  fontSize: 20,
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.textPrimary,
                                 ),
@@ -289,19 +349,64 @@ class _PremiumPlansScreenState extends State<PremiumPlansScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
-                                  vertical: 4,
+                                  vertical: 5,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.success.withValues(alpha: 0.12),
+                                  color: const Color(0xFFF8FAFC),
                                   borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: AppColors.border),
                                 ),
-                                child: const Text(
-                                  'Current Plan',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.success,
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.check_circle_rounded,
+                                      size: 15,
+                                      color: AppColors.success,
+                                    ),
+                                    SizedBox(width: 5),
+                                    Text(
+                                      'Current Plan',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else if (isPopular)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEFF6FF),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: const Color(0xFFBFDBFE),
                                   ),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.star_rounded,
+                                      size: 15,
+                                      color: AppColors.brandBlue,
+                                    ),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Most Popular',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.brandBlue,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                           ],
@@ -338,59 +443,92 @@ class _PremiumPlansScreenState extends State<PremiumPlansScreen> {
                                 color: AppColors.textSecondary,
                               ),
                             ),
+                            if (_billingCycle == 'annual' &&
+                                _annualSavingsPercent(plan) > 0) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFDCFCE7),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'Save ${_annualSavingsPercent(plan)}%',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF15803D),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 6),
-                        Text(
-                          'Monthly: ₹${plan.monthlyPrice.toStringAsFixed(0)}  •  Annual: ₹${plan.annualPrice.toStringAsFixed(0)}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                        if (monthlyScans != null || batchLimit != null) ...[
-                          const SizedBox(height: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceVariant,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              'Limits: ${monthlyScans ?? 'Unlimited'} scans/month • Batch up to ${batchLimit ?? 25} cards',
+                        Row(
+                          children: [
+                            Text(
+                              'Monthly: ₹${plan.monthlyPrice.toStringAsFixed(0)}  •  Annual: ₹${plan.annualPrice.toStringAsFixed(0)}',
                               style: const TextStyle(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
+                                color: AppColors.textMuted,
                               ),
                             ),
-                          ),
-                        ],
-                        const SizedBox(height: 14),
-                        ...plan.features
-                            .where(
-                              (f) => SubscriptionProvider.validFeatureKeys
-                                  .contains(f),
-                            )
-                            .map(
-                          (f) => Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 3),
+                            if (_billingCycle == 'monthly' &&
+                                _annualSavingsPercent(plan) > 0) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFDCFCE7),
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: Text(
+                                  'Save ${_annualSavingsPercent(plan)}%',
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF15803D),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (cycleScans != null || hasBatch) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.border),
+                            ),
                             child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 const Icon(
-                                  Icons.check_circle_rounded,
-                                  color: AppColors.success,
+                                  Icons.bolt_rounded,
                                   size: 16,
+                                  color: AppColors.brandBlue,
                                 ),
-                                const SizedBox(width: 8),
-                                Expanded(
+                                const SizedBox(width: 6),
+                                Flexible(
                                   child: Text(
-                                    _formatFeatureName(f),
+                                    'Limits: ${cycleScans ?? 'Unlimited'} $cycleSuffix'
+                                    '${hasBatch ? ' • Batch up to $cycleBatchLimit cards' : ''}',
                                     style: const TextStyle(
-                                      fontSize: 13,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
                                       color: AppColors.textPrimary,
                                     ),
                                   ),
@@ -398,13 +536,55 @@ class _PremiumPlansScreenState extends State<PremiumPlansScreen> {
                               ],
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 16),
+                        ],
+                        if (displayFeatures.isNotEmpty) ...[
+                          const Divider(height: 26, color: AppColors.borderLight),
+                          ...displayFeatures.map(
+                            (label) => Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 20,
+                                    height: 20,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFDCFCE7),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: const Icon(
+                                      Icons.check_rounded,
+                                      color: Color(0xFF16A34A),
+                                      size: 13,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      label,
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 18),
                         if (price <= 0)
                           SizedBox(
                             width: double.infinity,
+                            height: 48,
                             child: OutlinedButton(
                               onPressed: null,
+                              style: OutlinedButton.styleFrom(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
                               child: Text(
                                 currentSub?.isActive == true
                                     ? 'Included Free Tier'
@@ -415,7 +595,13 @@ class _PremiumPlansScreenState extends State<PremiumPlansScreen> {
                         else
                           SizedBox(
                             width: double.infinity,
+                            height: 48,
                             child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
                               onPressed: subProvider.isProcessingPayment
                                   ? null
                                   : () => _startPurchase(plan),
@@ -448,25 +634,52 @@ class _PremiumPlansScreenState extends State<PremiumPlansScreen> {
 
   Widget _cycleTab({
     required String label,
+    String? badgeText,
     required bool selected,
     required VoidCallback onTap,
   }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         decoration: BoxDecoration(
           color: selected ? AppColors.brandBlue : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(10),
         ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : AppColors.textSecondary,
-          ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: selected ? Colors.white : AppColors.textSecondary,
+              ),
+            ),
+            if (badgeText != null) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? Colors.white.withValues(alpha: 0.2)
+                      : const Color(0xFFDCFCE7),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  badgeText,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: selected ? Colors.white : const Color(0xFF15803D),
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

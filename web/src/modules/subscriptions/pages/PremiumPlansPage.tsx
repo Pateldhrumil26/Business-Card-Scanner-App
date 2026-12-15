@@ -22,8 +22,11 @@ export const PremiumPlansPage: React.FC = () => {
   const [description, setDescription] = useState('');
   const [monthlyPrice, setMonthlyPrice] = useState('299');
   const [annualPrice, setAnnualPrice] = useState('2499');
+  const [annualSavePercent, setAnnualSavePercent] = useState('');
   const [monthlyScansLimit, setMonthlyScansLimit] = useState('500');
+  const [annualScansLimit, setAnnualScansLimit] = useState('6000');
   const [batchLimit, setBatchLimit] = useState('25');
+  const [annualBatchLimit, setAnnualBatchLimit] = useState('25');
   const [features, setFeatures] = useState<string[]>(ALL_PREMIUM_FEATURES.map((f) => f.key));
   const [isActive, setIsActive] = useState(true);
   const [applyToExisting, setApplyToExisting] = useState(false);
@@ -49,8 +52,11 @@ export const PremiumPlansPage: React.FC = () => {
     setDescription('');
     setMonthlyPrice('299');
     setAnnualPrice('2499');
+    setAnnualSavePercent('');
     setMonthlyScansLimit('500');
+    setAnnualScansLimit('6000');
     setBatchLimit('25');
+    setAnnualBatchLimit('25');
     setFeatures(ALL_PREMIUM_FEATURES.map((f) => f.key));
     setIsActive(true);
     setApplyToExisting(false);
@@ -65,8 +71,17 @@ export const PremiumPlansPage: React.FC = () => {
     setDescription(p.description);
     setMonthlyPrice(String(p.monthlyPrice));
     setAnnualPrice(String(p.annualPrice));
-    setMonthlyScansLimit(String(p.limits.monthly_scans ?? 500));
-    setBatchLimit(String(p.limits.batch_limit ?? 25));
+    setAnnualSavePercent(
+      p.limits.annual_save_percent != null && p.limits.annual_save_percent > 0
+        ? String(p.limits.annual_save_percent)
+        : '',
+    );
+    const mScans = p.limits.monthly_scans ?? 500;
+    const mBatch = p.limits.batch_limit ?? 25;
+    setMonthlyScansLimit(String(mScans));
+    setAnnualScansLimit(String(p.limits.annual_scans ?? mScans * 12));
+    setBatchLimit(String(mBatch));
+    setAnnualBatchLimit(String(p.limits.annual_batch_limit ?? mBatch));
     setFeatures(p.features.filter((k) => validFeatureKeys.has(k)));
     setIsActive(p.isActive);
     setApplyToExisting(true);
@@ -99,7 +114,12 @@ export const PremiumPlansPage: React.FC = () => {
         features: features.filter((k) => validFeatureKeys.has(k)),
         limits: {
           monthly_scans: Math.max(0, Number(monthlyScansLimit) || 0),
+          annual_scans: Math.max(0, Number(annualScansLimit) || 0),
           batch_limit: Math.max(1, Number(batchLimit) || 25),
+          annual_batch_limit: Math.max(1, Number(annualBatchLimit) || 25),
+          ...(annualSavePercent.trim() !== '' && Number(annualSavePercent) > 0
+            ? { annual_save_percent: Math.min(99, Math.round(Number(annualSavePercent))) }
+            : {}),
         },
         isActive,
       });
@@ -190,13 +210,30 @@ export const PremiumPlansPage: React.FC = () => {
                 <div style={{ width: 1, background: 'var(--border)' }} />
                 <div>
                   <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', fontWeight: 600 }}>Annual</div>
-                  <div style={{ fontSize: 20, fontWeight: 800 }}>₹{p.annualPrice}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ fontSize: 20, fontWeight: 800 }}>₹{p.annualPrice}</div>
+                    {(() => {
+                      const pct =
+                        p.limits.annual_save_percent != null && p.limits.annual_save_percent > 0
+                          ? p.limits.annual_save_percent
+                          : p.monthlyPrice > 0 && p.annualPrice > 0 && p.annualPrice < p.monthlyPrice * 12
+                          ? Math.round(((p.monthlyPrice * 12 - p.annualPrice) / (p.monthlyPrice * 12)) * 100)
+                          : 0;
+                      return pct > 0 ? (
+                        <span className="badge badge-success" style={{ fontSize: 11 }}>
+                          Save {pct}%
+                        </span>
+                      ) : null;
+                    })()}
+                  </div>
                 </div>
               </div>
 
               <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
-                Limits: <strong>{p.limits.monthly_scans ?? 'Unlimited'}</strong> scans/mo ·{' '}
-                <strong>{p.limits.batch_limit ?? 25}</strong> batch size
+                Monthly: <strong>{p.limits.monthly_scans ?? 'Unlimited'}</strong> scans ·{' '}
+                <strong>{p.limits.batch_limit ?? 25}</strong> batch | Annual:{' '}
+                <strong>{p.limits.annual_scans ?? (p.limits.monthly_scans != null ? p.limits.monthly_scans * 12 : 'Unlimited')}</strong> scans ·{' '}
+                <strong>{p.limits.annual_batch_limit ?? p.limits.batch_limit ?? 25}</strong> batch
               </div>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -257,7 +294,7 @@ export const PremiumPlansPage: React.FC = () => {
               <input className="input" placeholder="Plan Name (e.g. ScanX Pro) *" value={name} onChange={(e) => setName(e.target.value)} required />
               <input className="input" placeholder="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>Monthly Price (₹) *</label>
                   <input className="input" type="number" min="0" step="1" value={monthlyPrice} onChange={(e) => setMonthlyPrice(e.target.value)} required />
@@ -265,6 +302,24 @@ export const PremiumPlansPage: React.FC = () => {
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>Annual Price (₹) *</label>
                   <input className="input" type="number" min="0" step="1" value={annualPrice} onChange={(e) => setAnnualPrice(e.target.value)} required />
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
+                    Annual Save % (Auto:{' '}
+                    {Number(monthlyPrice) > 0 && Number(annualPrice) > 0 && Number(annualPrice) < Number(monthlyPrice) * 12
+                      ? Math.round(((Number(monthlyPrice) * 12 - Number(annualPrice)) / (Number(monthlyPrice) * 12)) * 100)
+                      : 0}
+                    %)
+                  </label>
+                  <input
+                    className="input"
+                    type="number"
+                    min="0"
+                    max="99"
+                    placeholder="Auto"
+                    value={annualSavePercent}
+                    onChange={(e) => setAnnualSavePercent(e.target.value)}
+                  />
                 </div>
               </div>
 
@@ -274,8 +329,16 @@ export const PremiumPlansPage: React.FC = () => {
                   <input className="input" type="number" min="0" value={monthlyScansLimit} onChange={(e) => setMonthlyScansLimit(e.target.value)} />
                 </div>
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>Batch Scan Limit</label>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>Annual Scans Limit</label>
+                  <input className="input" type="number" min="0" value={annualScansLimit} onChange={(e) => setAnnualScansLimit(e.target.value)} />
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>Monthly Batch Scan Limit</label>
                   <input className="input" type="number" min="1" value={batchLimit} onChange={(e) => setBatchLimit(e.target.value)} />
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>Annual Batch Scan Limit</label>
+                  <input className="input" type="number" min="1" value={annualBatchLimit} onChange={(e) => setAnnualBatchLimit(e.target.value)} />
                 </div>
               </div>
 

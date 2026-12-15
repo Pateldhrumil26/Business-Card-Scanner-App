@@ -10,6 +10,7 @@ import 'package:frontend/features/scanner/models/extraction_result_model.dart';
 import 'package:frontend/features/contacts/providers/contact_provider.dart';
 import 'package:frontend/features/dashboard/providers/dashboard_provider.dart';
 import 'package:frontend/features/scanner/providers/scan_provider.dart';
+import 'package:frontend/features/subscription/providers/subscription_provider.dart';
 import 'package:frontend/shared/widgets/app_buttons.dart';
 import 'package:frontend/shared/widgets/app_text_field.dart';
 import 'package:frontend/features/contacts/screens/contact_details_screen.dart';
@@ -167,11 +168,10 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
     final website = _websiteController.text.trim();
     final notes = widget.initialContact.notes;
 
-    // Check for duplicate mobile number or email BEFORE uploading/saving
+    // Check for duplicate mobile number ONLY (per-user) BEFORE uploading/saving
     final duplicate = await contactProvider.findDuplicateContact(
       phone: _phoneController.text.trim(),
       alternativePhone: _person2PhoneController.text.trim(),
-      email: email,
     );
     if (duplicate != null) {
       if (!mounted) return;
@@ -181,10 +181,9 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
         builder: (ctx) => AlertDialog(
           title: const Text('Contact Already Exists'),
           content: Text(
-            'A contact with the same mobile number or email is already saved:\n\n'
+            'A contact with the same mobile number is already saved in your account:\n\n'
             '${duplicate.personName.isNotEmpty ? duplicate.personName : duplicate.companyName}'
-            '${duplicate.phone.isNotEmpty ? '\nPhone: ${duplicate.phone}' : ''}'
-            '${duplicate.email.isNotEmpty ? '\nEmail: ${duplicate.email}' : ''}\n\n'
+            '${duplicate.phone.isNotEmpty ? '\nPhone: ${duplicate.phone}' : ''}\n\n'
             'Duplicate entry was not stored.',
           ),
           actions: [
@@ -297,6 +296,7 @@ class _ExtractedDetailsScreenState extends State<ExtractedDetailsScreen> {
     });
 
     if (successPrimary && successSecondary) {
+      context.read<SubscriptionProvider>().incrementMonthlyScansUsed();
       dashProvider.fetchDashboardData();
       final msg = person2Name.isNotEmpty
           ? 'Both contacts saved successfully!'
