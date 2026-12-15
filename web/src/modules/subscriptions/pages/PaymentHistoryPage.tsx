@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw, Search } from 'lucide-react';
 import { useToast } from '../../../app/ToastContext';
+import { AppDatePicker } from '../../../shared/components/AppDatePicker';
 import { AppSelect } from '../../../shared/components/AppSelect';
 import { ErpPagination } from '../../../shared/components/ErpTableControls';
 import { SkeletonTableRows } from '../../../shared/components/SkeletonLoader';
@@ -109,7 +110,7 @@ export const PaymentHistoryPage: React.FC = () => {
             ...plans.map((pl) => ({ value: pl.id, label: pl.name })),
           ]}
         />
-        <input type="date" className="input" style={{ width: 160 }} value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} />
+        <AppDatePicker style={{ width: 165 }} value={dateFilter} onChange={setDateFilter} placeholder="Filter date" />
       </div>
 
       <div className="card" style={{ overflowX: 'auto' }}>

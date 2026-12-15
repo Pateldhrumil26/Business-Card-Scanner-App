@@ -9,7 +9,10 @@ import {
 } from '../services/subscriptionsApi';
 import { ALL_PREMIUM_FEATURES, SubscriptionPlan } from '../types';
 
-export const PremiumFeaturesPage: React.FC = () => {
+export const PremiumFeaturesPage: React.FC<{ embedded?: boolean; onSaved?: () => void }> = ({
+  embedded = false,
+  onSaved,
+}) => {
   const { showToast } = useToast();
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [selectedPlanId, setSelectedPlanId] = useState('');
@@ -96,6 +99,7 @@ export const PremiumFeaturesPage: React.FC = () => {
         showToast('Features updated for new subscribers.');
       }
       await load();
+      onSaved?.();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to save features.', true);
     } finally {
@@ -104,13 +108,15 @@ export const PremiumFeaturesPage: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 820 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Premium Feature Management</h1>
-        <button className="btn btn-outline" onClick={load} disabled={loading}>
-          <RefreshCw size={16} /> Refresh
-        </button>
-      </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: embedded ? '100%' : 820 }}>
+      {!embedded && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Premium Feature Management</h1>
+          <button className="btn btn-outline" onClick={load} disabled={loading}>
+            <RefreshCw size={16} /> Refresh
+          </button>
+        </div>
+      )}
 
       {plans.length === 0 ? (
         <div className="card" style={{ padding: 28, textAlign: 'center', color: 'var(--text-secondary)' }}>

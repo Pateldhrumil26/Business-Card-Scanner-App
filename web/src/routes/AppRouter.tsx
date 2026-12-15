@@ -7,7 +7,6 @@ import { DashboardPage } from '../modules/dashboard/pages/DashboardPage';
 import { ProfilePage } from '../modules/profile/pages/ProfilePage';
 import { CustomerSubscriptionsPage } from '../modules/subscriptions/pages/CustomerSubscriptionsPage';
 import { PaymentHistoryPage } from '../modules/subscriptions/pages/PaymentHistoryPage';
-import { PremiumFeaturesPage } from '../modules/subscriptions/pages/PremiumFeaturesPage';
 import { PremiumPlansPage } from '../modules/subscriptions/pages/PremiumPlansPage';
 import { SubscriptionDashboardPage } from '../modules/subscriptions/pages/SubscriptionDashboardPage';
 import { ExpoSourcesPage } from '../modules/expos/pages/ExpoSourcesPage';
@@ -38,7 +37,7 @@ export const AppRouter: React.FC = () => {
             <Route path="/subscriptions/plans" element={<PremiumPlansPage />} />
             <Route path="/subscriptions/customers" element={<CustomerSubscriptionsPage />} />
             <Route path="/subscriptions/payments" element={<PaymentHistoryPage />} />
-            <Route path="/subscriptions/features" element={<PremiumFeaturesPage />} />
+            <Route path="/subscriptions/features" element={<Navigate to="/subscriptions/plans" replace />} />
 
             <Route path="/expos" element={<ExposPage />} />
             <Route path="/expos/sources" element={<ExpoSourcesPage />} />

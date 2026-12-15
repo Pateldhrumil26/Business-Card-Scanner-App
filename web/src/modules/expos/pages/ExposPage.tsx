@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Calendar, Eye, EyeOff, Globe, MapPin, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
 import { useToast } from '../../../app/ToastContext';
+import { AppDatePicker } from '../../../shared/components/AppDatePicker';
 import { AppSelect } from '../../../shared/components/AppSelect';
 import { ErpActionMenu, ErpPagination } from '../../../shared/components/ErpTableControls';
 import { SkeletonTableRows } from '../../../shared/components/SkeletonLoader';
@@ -386,22 +387,22 @@ export const ExposPage: React.FC = () => {
               />
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 600 }}>Start Date *</label>
-                  <input
-                    className="input"
-                    type="date"
+                  <label style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>Start Date *</label>
+                  <AppDatePicker
+                    style={{ width: '100%' }}
                     value={form.start_date ?? ''}
-                    onChange={(e) => setForm((p) => ({ ...p, start_date: e.target.value }))}
+                    onChange={(val) => setForm((p) => ({ ...p, start_date: val }))}
+                    placeholder="Start date"
                     required
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 600 }}>End Date *</label>
-                  <input
-                    className="input"
-                    type="date"
+                  <label style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>End Date *</label>
+                  <AppDatePicker
+                    style={{ width: '100%' }}
                     value={form.end_date ?? ''}
-                    onChange={(e) => setForm((p) => ({ ...p, end_date: e.target.value }))}
+                    onChange={(val) => setForm((p) => ({ ...p, end_date: val }))}
+                    placeholder="End date"
                     required
                   />
                 </div>

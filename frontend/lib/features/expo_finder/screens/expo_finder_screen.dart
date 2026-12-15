@@ -144,7 +144,7 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
                     ),
                     const SizedBox(height: 12),
 
-                    // Industry Dropdown
+                    // Industry Selector (Enhanced Sheet Picker)
                     const Text(
                       'Industry Sector',
                       style: TextStyle(
@@ -154,27 +154,192 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
                       ),
                     ),
                     const SizedBox(height: 6),
-                    DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      initialValue: provider.availableIndustries
-                              .contains(selectedIndustry)
-                          ? selectedIndustry
-                          : 'All Industries',
-                      items: provider.availableIndustries
-                          .map((ind) => DropdownMenuItem(
-                                value: ind,
-                                child: Text(
-                                  ind,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 13),
+                    InkWell(
+                      onTap: () async {
+                        final chosen = await showModalBottomSheet<String>(
+                          context: ctx,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.white,
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(22),
+                            ),
+                          ),
+                          builder: (sheetCtx) {
+                            final industries = provider.availableIndustries;
+                            return SafeArea(
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxHeight:
+                                      MediaQuery.of(sheetCtx).size.height * 0.65,
                                 ),
-                              ))
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) {
-                          setModalState(() => selectedIndustry = v);
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      width: 40,
+                                      height: 4,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.border,
+                                        borderRadius: BorderRadius.circular(2),
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        18,
+                                        14,
+                                        12,
+                                        8,
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          const Text(
+                                            'Select Industry Sector',
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w800,
+                                              color: AppColors.textPrimary,
+                                            ),
+                                          ),
+                                          IconButton(
+                                            onPressed: () =>
+                                                Navigator.of(sheetCtx).pop(),
+                                            icon: const Icon(
+                                              LucideIcons.x,
+                                              size: 18,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const Divider(
+                                      height: 1,
+                                      color: AppColors.borderLight,
+                                    ),
+                                    Flexible(
+                                      child: ListView.separated(
+                                        shrinkWrap: true,
+                                        padding: const EdgeInsets.all(12),
+                                        itemCount: industries.length,
+                                        separatorBuilder: (_, __) =>
+                                            const SizedBox(height: 6),
+                                        itemBuilder: (_, idx) {
+                                          final ind = industries[idx];
+                                          final isSel = ind == selectedIndustry;
+                                          return InkWell(
+                                            onTap: () => Navigator.of(sheetCtx)
+                                                .pop(ind),
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 14,
+                                                vertical: 12,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: isSel
+                                                    ? AppColors.blueTint
+                                                    : AppColors.surfaceVariant
+                                                        .withValues(alpha: 0.45),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                                border: Border.all(
+                                                  color: isSel
+                                                      ? AppColors.brandBlue
+                                                      : AppColors.borderLight,
+                                                ),
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  Icon(
+                                                    ind == 'All Industries'
+                                                        ? LucideIcons.layers
+                                                        : LucideIcons.briefcase,
+                                                    size: 16,
+                                                    color: isSel
+                                                        ? AppColors.brandBlue
+                                                        : AppColors.textSecondary,
+                                                  ),
+                                                  const SizedBox(width: 10),
+                                                  Expanded(
+                                                    child: Text(
+                                                      ind,
+                                                      style: TextStyle(
+                                                        fontSize: 13.5,
+                                                        fontWeight: isSel
+                                                            ? FontWeight.w700
+                                                            : FontWeight.w500,
+                                                        color: isSel
+                                                            ? AppColors.brandBlue
+                                                            : AppColors.textPrimary,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  if (isSel)
+                                                    const Icon(
+                                                      Icons.check_circle_rounded,
+                                                      size: 18,
+                                                      color: AppColors.brandBlue,
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                        if (chosen != null) {
+                          setModalState(() => selectedIndustry = chosen);
                         }
                       },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 13,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              LucideIcons.briefcase,
+                              size: 16,
+                              color: AppColors.brandBlue,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                selectedIndustry,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            const Icon(
+                              LucideIcons.chevronDown,
+                              size: 16,
+                              color: AppColors.textSecondary,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 14),
 

@@ -167,7 +167,7 @@ export const PremiumPlansPage: React.FC = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Premium Plans ({plans.length})</h1>
+        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Plans &amp; Features ({plans.length})</h1>
         <div style={{ display: 'flex', gap: 10 }}>
           <button className="btn btn-outline" onClick={load} disabled={loading}>
             <RefreshCw size={16} /> Refresh

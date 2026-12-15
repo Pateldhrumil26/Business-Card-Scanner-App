@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AppDatePicker } from '../../../shared/components/AppDatePicker';
 import { AppSelect } from '../../../shared/components/AppSelect';
 import {
   CheckCircle2,
@@ -57,11 +58,11 @@ export const SubscriptionDashboardPage: React.FC = () => {
       <div className="card" style={{ padding: 14, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>From</span>
-          <input type="date" className="input" style={{ width: 160 }} value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+          <AppDatePicker style={{ width: 165 }} value={fromDate} onChange={setFromDate} placeholder="From date" />
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>To</span>
-          <input type="date" className="input" style={{ width: 160 }} value={toDate} onChange={(e) => setToDate(e.target.value)} />
+          <AppDatePicker style={{ width: 165 }} value={toDate} onChange={setToDate} placeholder="To date" />
         </div>
         <AppSelect
           style={{ width: 210 }}

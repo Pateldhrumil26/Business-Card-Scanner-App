@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AppDatePicker } from '../../../shared/components/AppDatePicker';
 import { AppSelect } from '../../../shared/components/AppSelect';
 import { ErpActionMenu, ErpPagination } from '../../../shared/components/ErpTableControls';
 import { SkeletonTableRows } from '../../../shared/components/SkeletonLoader';
@@ -84,6 +85,17 @@ export const UsersPage: React.FC = () => {
   useEffect(() => {
     load(page);
   }, [page, statusFilter, datePreset, customFrom, customTo]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (page !== 1) {
+        setPage(1);
+      } else {
+        load(1);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -235,23 +247,7 @@ export const UsersPage: React.FC = () => {
             style={{ paddingLeft: 36 }}
             placeholder="Search by name, email, or mobile..."
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              if (e.target.value === '') {
-                setPage(1);
-                fetchUsers({
-                  search: '',
-                  status: statusFilter,
-                  datePreset,
-                  customFrom,
-                  customTo,
-                  page: 1,
-                }).then((r) => {
-                  setUsers(r.users);
-                  setTotal(r.total);
-                });
-              }
-            }}
+            onChange={(e) => setSearch(e.target.value)}
           />
         </form>
 
@@ -288,9 +284,9 @@ export const UsersPage: React.FC = () => {
 
         {datePreset === 'custom' && (
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <input type="date" className="input" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} />
+            <AppDatePicker style={{ width: 165 }} value={customFrom} onChange={setCustomFrom} placeholder="From date" />
             <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>to</span>
-            <input type="date" className="input" value={customTo} onChange={(e) => setCustomTo(e.target.value)} />
+            <AppDatePicker style={{ width: 165 }} value={customTo} onChange={setCustomTo} placeholder="To date" />
           </div>
         )}
       </div>
