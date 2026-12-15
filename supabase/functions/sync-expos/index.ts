@@ -216,15 +216,23 @@ function extractBannerFromHtml(html: string, pageUrl: string): string {
   const abs = (u: string) => {
     try { return new URL(u.replace(/&amp;/g, "&"), pageUrl).href; } catch { return ""; }
   };
+  const badImg = /logo|icon|favicon|avatar|badge|sponsor|partner|sprite|arrow|button|loader|placeholder|pixel|1x1|facebook|instagram|linkedin|youtube|twitter|whatsapp|\d+x\d+\./i;
+
   const og =
     (html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ||
       html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i) ||
+      html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i) ||
+      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image["']/i) ||
       [])[1];
-  if (og && !/logo/i.test(og)) return abs(og);
-  const imgs = [...html.matchAll(/(?:src|data-src)=["']([^"']+\.(?:jpg|jpeg|png|webp)[^"']*)["']/gi)]
+  const ogAbs = og ? abs(og) : "";
+  if (ogAbs && !badImg.test(ogAbs)) return ogAbs;
+
+  const imgs = [...html.matchAll(/(?:src|data-src|data-lazy-src)=["']([^"']+\.(?:jpg|jpeg|png|webp)[^"']*)["']/gi)]
     .map((m) => abs(m[1]))
-    .filter((s) => s && !/logo|icon|favicon|facebook|\d+x\d+\./i.test(s));
-  return imgs.find((s) => /banner|hero|slider|main|background/i.test(s)) || imgs[0] || (og ? abs(og) : "");
+    .filter((s) => s && !badImg.test(s));
+
+  const preferred = imgs.find((s) => /banner|hero|slider|cover|poster|exhibition|expo|main|background/i.test(s));
+  return preferred || imgs[0] || ogAbs;
 }
 
 function extractSchemaOrgEvents(

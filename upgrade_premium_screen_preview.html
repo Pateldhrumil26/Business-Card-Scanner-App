@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upgrade to ScanX Premium — Interactive Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F4F7FC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --border-light: #EEF2F7;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #94A3B8;
+      --brand-blue: #056BEB;
+      --brand-blue-dark: #0456BD;
+      --green: #16A34A;
+      --green-bg: #DCFCE7;
+      --green-text: #15803D;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #E2E8F0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px 12px;
+      color: var(--text-primary);
+    }
+
+    .phone-shell {
+      width: 100%;
+      max-width: 412px;
+      height: 850px;
+      background: var(--bg);
+      border-radius: 36px;
+      border: 8px solid #1E293B;
+      box-shadow: 0 28px 65px rgba(15, 23, 42, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* App Bar */
+    .app-bar {
+      height: 58px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 16px;
+      flex-shrink: 0;
+    }
+
+    .back-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .app-bar h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Scroll Body */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      scrollbar-width: thin;
+    }
+
+    /* Billing Cycle Toggle */
+    .cycle-toggle {
+      padding: 4px;
+      background: #F1F5F9;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin-bottom: 16px;
+    }
+
+    .cycle-tab {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 8px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .cycle-tab.active {
+      background: var(--brand-blue);
+      color: #FFFFFF;
+    }
+
+    /* Plan Card */
+    .plan-card {
+      background: var(--surface);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+    }
+
+    .plan-card.highlighted {
+      border: 1.8px solid var(--brand-blue);
+    }
+
+    .plan-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .plan-name {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .current-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 20px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .popular-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 20px;
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brand-blue);
+      flex-shrink: 0;
+    }
+
+    .plan-desc {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .price-row {
+      margin-top: 14px;
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .price-amount {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .price-period {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .save-badge {
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: var(--green-bg);
+      color: var(--green-text);
+      font-size: 11px;
+      font-weight: 700;
+      margin-left: 4px;
+    }
+
+    .price-compare {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .limits-pill {
+      margin-top: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border-light);
+      margin: 13px 0;
+    }
+
+    .feature-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 0;
+      font-size: 13.5px;
+      color: var(--text-primary);
+    }
+
+    .feature-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--green-bg);
+      color: var(--green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .cta-wrap {
+      margin-top: 18px;
+    }
+
+    .btn-disabled {
+      width: 100%;
+      height: 48px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: default;
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 48px;
+      border-radius: 14px;
+      border: none;
+      background: var(--brand-blue);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: var(--brand-blue-dark);
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-shell">
+    <div class="app-bar">
+      <button class="back-btn" title="Back">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      </button>
+      <h1>Upgrade to ScanX Premium</h1>
+    </div>
+
+    <div class="scroll-area">
+      <!-- Monthly / Annual Toggle -->
+      <div class="cycle-toggle">
+        <button id="monthlyBtn" class="cycle-tab active" onclick="setCycle('monthly')">Monthly</button>
+        <button id="annualBtn" class="cycle-tab" onclick="setCycle('annual')">Annual</button>
+      </div>
+
+      <!-- Plans Container -->
+      <div id="plansContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    let billingCycle = "monthly";
+
+    const PLANS = [
+      {
+        id: "free",
+        name: "Free",
+        description: "For casual users testing single business card scanning.",
+        monthlyPrice: 0,
+        annualPrice: 0,
+        monthlyScans: 5,
+        annualScans: 60,
+        monthlyBatch: 1,
+        annualBatch: 1,
+        hasBatch: false,
+        isCurrent: false,
+        isPopular: false,
+        features: [
+          "Single business card scanning",
+          "Basic contact export"
+        ]
+      },
+      {
+        id: "starter",
+        name: "Starter",
+        description: "For freelancers, solo founders & regular event visitors.",
+        monthlyPrice: 50,
+        annualPrice: 499,
+        monthlyScans: 100,
+        annualScans: 1200,
+        monthlyBatch: 10,
+        annualBatch: 100,
+        hasBatch: true,
+        isCurrent: true,
+        isPopular: false,
+        features: [
+          "Batch Card Scanning",
+          "Save Expos, Reminders & Calendar",
+          "Live Business Expo Detail"
+        ]
+      },
+      {
+        id: "pro",
+        name: "ScanX Pro",
+        description: "Full power for sales teams, exhibitors & heavy networkers.",
+        monthlyPrice: 100,
+        annualPrice: 999,
+        monthlyScans: 500,
+        annualScans: 6000,
+        monthlyBatch: 25,
+        annualBatch: 25,
+        hasBatch: true,
+        isCurrent: false,
+        isPopular: true,
+        features: [
+          "Batch Card Scanning",
+          "Advanced Excel (.xlsx) Export",
+          "Premium Dashboard Analytics",
+          "Live Business Expo Detail",
+          "Save Expos, Reminders & Calendar"
+        ]
+      }
+    ];
+
+    function calcSavePercent(plan) {
+      if (plan.monthlyPrice <= 0 || plan.annualPrice <= 0) return 0;
+      const yearlyAtMonthly = plan.monthlyPrice * 12;
+      if (plan.annualPrice >= yearlyAtMonthly) return 0;
+      return Math.round(((yearlyAtMonthly - plan.annualPrice) / yearlyAtMonthly) * 100);
+    }
+
+    function setCycle(cycle) {
+      billingCycle = cycle;
+      document.getElementById("monthlyBtn").classList.toggle("active", cycle === "monthly");
+      document.getElementById("annualBtn").classList.toggle("active", cycle === "annual");
+      renderPlans();
+    }
+
+    function renderPlans() {
+      const container = document.getElementById("plansContainer");
+      container.innerHTML = PLANS.map((p) => {
+        const isAnnual = billingCycle === "annual";
+        const price = isAnnual ? p.annualPrice : p.monthlyPrice;
+        const scans = isAnnual ? p.annualScans : p.monthlyScans;
+        const suffix = isAnnual ? "scans/year" : "scans/month";
+        const batch = isAnnual ? p.annualBatch : p.monthlyBatch;
+        const savePct = calcSavePercent(p);
+
+        const badgeHtml = p.isCurrent
+          ? `<span class="current-pill">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="#16A34A"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Current Plan
+            </span>`
+          : p.isPopular
+          ? `<span class="popular-pill">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="#056BEB"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              Most Popular
+            </span>`
+          : "";
+
+        const ctaHtml = price <= 0
+          ? `<button class="btn-disabled" disabled>Included Free Tier</button>`
+          : `<button class="btn-primary" onclick="alert('${p.name} (${isAnnual ? 'Annual' : 'Monthly'}) - ₹${price}')">${
+              p.isCurrent
+                ? `Renew / Extend (${isAnnual ? "Annual" : "Monthly"})`
+                : `Upgrade Now • ₹${price}`
+            }</button>`;
+
+        return `
+          <div class="plan-card ${p.isCurrent && p.monthlyPrice > 0 ? "highlighted" : ""}">
+            <div class="plan-header">
+              <div class="plan-name">${p.name}</div>
+              ${badgeHtml}
+            </div>
+            <p class="plan-desc">${p.description}</p>
+
+            <div class="price-row">
+              <span class="price-amount">₹${price}</span>
+              <span class="price-period">/ ${isAnnual ? "year" : "month"}</span>
+              ${isAnnual && savePct > 0 ? `<span class="save-badge">Save ${savePct}%</span>` : ""}
+            </div>
+
+            <div class="price-compare">
+              <span>Monthly: ₹${p.monthlyPrice} &nbsp;•&nbsp; Annual: ₹${p.annualPrice}</span>
+              ${!isAnnual && savePct > 0 ? `<span class="save-badge">Save ${savePct}%</span>` : ""}
+            </div>
+
+            <div class="limits-pill">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="#056BEB"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span>Limits: ${scans} ${suffix}${p.hasBatch && batch > 1 ? ` • Batch up to ${batch} cards` : ""}</span>
+            </div>
+
+            <div class="divider"></div>
+
+            <div>
+              ${p.features
+                .map(
+                  (f) => `
+                  <div class="feature-row">
+                    <span class="feature-check">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                    <span>${f}</span>
+                  </div>
+                `
+                )
+                .join("")}
+            </div>
+
+            <div class="cta-wrap">${ctaHtml}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    renderPlans();
+  </script>
+</body>
+</html>

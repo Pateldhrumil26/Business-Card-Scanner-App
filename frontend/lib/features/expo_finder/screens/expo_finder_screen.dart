@@ -28,6 +28,8 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
     with WidgetsBindingObserver {
   final TextEditingController _searchCtrl = TextEditingController();
   final ScrollController _scrollCtrl = ScrollController();
+  final PageController _featuredPageCtrl = PageController(viewportFraction: 0.90);
+  int _featuredPageIndex = 0;
 
   @override
   void initState() {
@@ -58,6 +60,7 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
     WidgetsBinding.instance.removeObserver(this);
     _searchCtrl.dispose();
     _scrollCtrl.dispose();
+    _featuredPageCtrl.dispose();
     super.dispose();
   }
 
@@ -496,12 +499,16 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
           children: [
             Row(
               children: [
-                const Text(
-                  'India Business Expos',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                const Flexible(
+                  child: Text(
+                    'India Business Expos',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 7),
@@ -539,6 +546,8 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
             const SizedBox(height: 2),
             const Text(
               'Live Indian trade fairs, exhibitions & B2B events',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w400,
@@ -704,37 +713,79 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
                                         provider.searchQuery.trim().isEmpty &&
                                         featured.isNotEmpty) ...[
                                       const Text(
-                                        'FEATURED & POPULAR EXPOS',
+                                        'FEATURED TRADE SHOWS',
                                         style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w800,
                                           letterSpacing: 0.7,
-                                          color: AppColors.textSecondary,
+                                          color: AppColors.textPrimary,
                                         ),
                                       ),
-                                      const SizedBox(height: 8),
+                                      const SizedBox(height: 10),
                                       SizedBox(
-                                        height: 136,
-                                        child: ListView.separated(
-                                          scrollDirection: Axis.horizontal,
-                                          itemCount: featured.length,
-                                          separatorBuilder: (_, _) =>
-                                              const SizedBox(width: 10),
-                                          itemBuilder: (_, idx) =>
-                                              _buildFeaturedTile(featured[idx]),
+                                        height: 192,
+                                        child: Transform.translate(
+                                          offset: const Offset(-16, 0),
+                                          child: OverflowBox(
+                                            maxWidth: MediaQuery.of(context).size.width,
+                                            minWidth: MediaQuery.of(context).size.width,
+                                            alignment: Alignment.centerLeft,
+                                            child: PageView.builder(
+                                              controller: _featuredPageCtrl,
+                                              itemCount: featured.length,
+                                              onPageChanged: (i) {
+                                                setState(() => _featuredPageIndex = i);
+                                              },
+                                              itemBuilder: (_, idx) => Padding(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 5,
+                                                  vertical: 4,
+                                                ),
+                                                child: _buildFeaturedTile(featured[idx]),
+                                              ),
+                                            ),
+                                          ),
                                         ),
                                       ),
-                                      const SizedBox(height: 16),
-                                      const Text(
-                                        'ALL DIRECTORY LISTINGS',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
+                                      if (featured.length > 1) ...[
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: List.generate(
+                                            featured.length,
+                                            (i) {
+                                              final isSel = i ==
+                                                  _featuredPageIndex.clamp(
+                                                    0,
+                                                    featured.length - 1,
+                                                  );
+                                              return AnimatedContainer(
+                                                duration: const Duration(milliseconds: 200),
+                                                margin: const EdgeInsets.symmetric(horizontal: 3),
+                                                width: isSel ? 16 : 6,
+                                                height: 6,
+                                                decoration: BoxDecoration(
+                                                  color: isSel
+                                                      ? AppColors.textPrimary
+                                                      : const Color(0xFFCBD5E1),
+                                                  borderRadius: BorderRadius.circular(999),
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                      ],
+                                      const SizedBox(height: 14),
+                                      Text(
+                                        'ALL EXPOS & TRADE FAIRS (${expos.length})',
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w800,
                                           letterSpacing: 0.7,
-                                          color: AppColors.textSecondary,
+                                          color: AppColors.textPrimary,
                                         ),
                                       ),
-                                      const SizedBox(height: 8),
+                                      const SizedBox(height: 10),
                                     ],
 
                                     ...expos.map(
@@ -1176,11 +1227,16 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
     return GestureDetector(
       onTap: () => _openDetails(expo),
       child: Container(
-        width: 248,
         decoration: BoxDecoration(
           gradient: AppColors.heroGradient,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: AppColors.cardShadow,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1F0F172A),
+              blurRadius: 14,
+              offset: Offset(0, 6),
+            ),
+          ],
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
@@ -1193,13 +1249,15 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
             Container(
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
+                  stops: [0.0, 0.45, 1.0],
                   colors: [
-                    Colors.black.withValues(alpha: 0.25),
-                    const Color(0xFF0F172A).withValues(alpha: 0.85),
+                    Colors.transparent,
+                    Colors.transparent,
+                    Color(0xD90F172A),
                   ],
                 ),
               ),
@@ -1215,44 +1273,69 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
   }
 
   Widget _buildFeaturedTileContent(ExpoModel expo) {
+    final statusLabel = expo.liveStatus == ExpoLiveStatus.ongoing
+        ? 'Ongoing'
+        : expo.liveStatus == ExpoLiveStatus.closed
+            ? 'Closed'
+            : 'Upcoming';
+
     return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0x990F172A),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+          ),
+          child: Text(
+            '$statusLabel • ${expo.formattedDateRange}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFFF8FAFC),
+            ),
+          ),
+        ),
+        const Spacer(),
+        Text(
+          expo.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 16.5,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFFF8FAFC),
+            height: 1.2,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Row(
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                ExpoStatusBadge(status: expo.liveStatus, compact: true),
-                const Icon(
-                  LucideIcons.sparkles,
-                  size: 14,
-                  color: Color(0xFFDBEAFE),
+            const Icon(
+              LucideIcons.mapPin,
+              size: 12.5,
+              color: Color(0xFFE2E8F0),
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                expo.locationShort,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  color: Color(0xFFE2E8F0),
                 ),
-              ],
-            ),
-            const Spacer(),
-            Text(
-              expo.name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-                height: 1.25,
-              ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              '${expo.locationShort} • ${expo.formattedDateRange}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11,
-                color: Color(0xFFDBEAFE),
               ),
             ),
           ],
-        );
+        ),
+      ],
+    );
   }
 
   Widget _buildLoadingSkeletons() {

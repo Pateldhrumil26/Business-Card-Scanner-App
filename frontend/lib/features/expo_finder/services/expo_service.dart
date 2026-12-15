@@ -87,6 +87,19 @@ class ExpoService {
     return 'https://wsrv.nl/?url=${Uri.encodeComponent(url)}&w=960&h=480&fit=cover&output=jpg';
   }
 
+  /// Resolves a 1:1 square-converted thumbnail URL for compact square ExpoCard slots.
+  static String resolveSquareThumbUrl(ExpoModel expo, {int size = 320}) {
+    var url = expo.bannerUrl.trim();
+    if (url.isEmpty) {
+      url = resolveBannerUrl(expo, onWeb: false);
+    }
+    if (url.isEmpty || !isValidExternalUrl(url)) return '';
+    if (url.contains('.supabase.co/') || url.contains('wsrv.nl/')) {
+      return url;
+    }
+    return 'https://wsrv.nl/?url=${Uri.encodeComponent(url)}&w=$size&h=$size&fit=cover&a=attention&output=jpg';
+  }
+
   /// Builds a Google Maps search/navigation URL from coordinates or full venue address.
   static String buildGoogleMapsUrl(ExpoModel expo) {
     if (expo.hasCoordinates) {
