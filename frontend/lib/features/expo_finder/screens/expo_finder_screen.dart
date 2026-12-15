@@ -699,13 +699,6 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
                                   padding:
                                       const EdgeInsets.fromLTRB(16, 4, 16, 24),
                                   children: [
-                                    // Reminder Banner if user has active reminders starting soon
-                                    if (reminders.isNotEmpty) ...[
-                                      _buildReminderAlertBanner(
-                                          reminders.first),
-                                      const SizedBox(height: 12),
-                                    ],
-
                                     // Featured Spotlight Carousel (on All tab without search)
                                     if (provider.statusFilter == 'all' &&
                                         provider.searchQuery.trim().isEmpty &&

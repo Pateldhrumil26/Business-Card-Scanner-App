@@ -13,6 +13,7 @@ class ContactCard extends StatelessWidget {
   final VoidCallback? onLongPress;
   final VoidCallback? onCall;
   final VoidCallback? onEmail;
+  final VoidCallback? onViewDetails;
   final bool showViewButton;
   final bool isSelected;
 
@@ -23,6 +24,7 @@ class ContactCard extends StatelessWidget {
     this.onLongPress,
     this.onCall,
     this.onEmail,
+    this.onViewDetails,
     this.showViewButton = true,
     this.isSelected = false,
   });
@@ -204,7 +206,7 @@ class ContactCard extends StatelessWidget {
                             onEmail ?? () => Helpers.launchEmail(context, contact.email),
                       ),
                     ],
-                    if (showViewButton && onTap != null) ...[
+                    if (showViewButton && (onViewDetails != null || onTap != null)) ...[
                       const SizedBox(width: 6),
                       AppCircleIconButton(
                         icon: AppIcons.view,
@@ -212,7 +214,7 @@ class ContactCard extends StatelessWidget {
                         iconColor: const Color(0xFF374151),
                         tooltip: 'View Details',
                         iconSize: 15,
-                        onPressed: onTap!,
+                        onPressed: onViewDetails ?? onTap!,
                       ),
                     ],
                   ],

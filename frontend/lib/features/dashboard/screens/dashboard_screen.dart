@@ -14,6 +14,7 @@ import 'package:frontend/features/subscription/providers/subscription_provider.d
 import 'package:frontend/shared/animations/pressable_scale.dart';
 import 'package:frontend/shared/widgets/app_buttons.dart';
 import 'package:frontend/shared/widgets/stat_card.dart';
+import 'package:frontend/features/contacts/screens/contact_details_screen.dart';
 import 'package:frontend/features/contacts/screens/contact_list_screen.dart';
 import 'package:frontend/features/scanner/screens/ocr_processing_screen.dart';
 
@@ -475,6 +476,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       contact: contact,
                       showViewButton: true,
                       onTap: () => showContactQuickDetailSheet(context, contact),
+                      onViewDetails: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ContactDetailsScreen(contact: contact),
+                          ),
+                        );
+                      },
                     );
                   },
                 ),

@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>India Business Expos — Enhanced UI Preview (10 Expos)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F4F7FC;
+      --surface: #FFFFFF;
+      --surface-soft: #F8FAFC;
+      --border: #E2E8F0;
+      --border-light: #EEF2F7;
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #94A3B8;
+      --blue: #056BEB;
+      --blue-tint: #EFF6FF;
+      --green: #10B981;
+      --green-tint: #ECFDF5;
+      --amber: #F59E0B;
+      --slate-pill: #F1F5F9;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0F172A;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 12px;
+      color: var(--text);
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 412px;
+      height: 860px;
+      background: var(--bg);
+      border-radius: 36px;
+      border: 8px solid #1E293B;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Header */
+    .top-header {
+      background: var(--surface);
+      padding: 16px 16px 12px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .title-wrap h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--green-tint);
+      color: #059669;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10B981;
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .icon-btn.square {
+      width: 36px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    /* Search & Filter Chips */
+    .search-box {
+      margin-top: 12px;
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      height: 42px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      padding: 0 14px 0 38px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--blue);
+      background: #FFFFFF;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .chips-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-top: 12px;
+      scrollbar-width: none;
+    }
+
+    .chips-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      flex-shrink: 0;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(5, 107, 235, 0.25);
+    }
+
+    /* Scroll Body */
+    .scroll-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 96px;
+      scrollbar-width: thin;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Featured Carousel */
+    .featured-row {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 14px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+
+    .featured-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .featured-card {
+      flex: 0 0 236px;
+      height: 128px;
+      border-radius: 18px;
+      padding: 12px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #FFFFFF;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+    }
+
+    .featured-card h3 {
+      font-size: 13.5px;
+      font-weight: 800;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .featured-meta {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.88);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Expo Directory Cards */
+    .expo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .expo-card {
+      background: var(--surface);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .expo-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    .expo-banner {
+      height: 116px;
+      padding: 12px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #FFFFFF;
+    }
+
+    .banner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--text);
+    }
+
+    .status-badge .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .status-badge.ongoing .dot { background: #10B981; }
+    .status-badge.ongoing { color: #047857; }
+    .status-badge.upcoming .dot { background: #056BEB; }
+    .status-badge.upcoming { color: #056BEB; }
+    .status-badge.closed .dot { background: #64748B; }
+    .status-badge.closed { color: #475569; }
+
+    .bookmark-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    .bookmark-btn.saved {
+      color: var(--blue);
+      background: #FFFFFF;
+    }
+
+    .industry-pill {
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .expo-body {
+      padding: 14px 15px 15px;
+    }
+
+    .expo-title {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: var(--text);
+      margin-bottom: 9px;
+    }
+
+    .expo-info-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 5px;
+    }
+
+    .expo-info-row.date {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .expo-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .city-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background: var(--slate-pill);
+      padding: 4px 9px;
+      border-radius: 7px;
+    }
+
+    .view-btn {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--blue);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 8px 6px;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      width: 56px;
+    }
+
+    .nav-item.active {
+      color: var(--blue);
+      font-weight: 700;
+    }
+
+    .scan-fab {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: var(--blue);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: -22px;
+      border: 4px solid #FFFFFF;
+      box-shadow: 0 8px 20px rgba(5, 107, 235, 0.38);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <!-- Top Header -->
+    <div class="top-header">
+      <div class="header-row">
+        <div>
+          <div class="title-wrap">
+            <h1>India Business Expos</h1>
+            <span class="live-pill"><span class="live-dot"></span>Live</span>
+          </div>
+          <p class="subtitle">Live Indian trade fairs, exhibitions &amp; B2B events</p>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn square" title="Filter">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+          </button>
+          <button class="icon-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>
+            Map
+          </button>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="searchInput" type="text" placeholder="Search India expos by name, city, state, industry..." />
+      </div>
+
+      <div class="chips-row" id="statusChips">
+        <button class="chip active" data-filter="all">All Expos (10)</button>
+        <button class="chip" data-filter="ongoing">Ongoing</button>
+        <button class="chip" data-filter="upcoming">Upcoming</button>
+        <button class="chip" data-filter="closed">Closed</button>
+        <button class="chip" data-filter="saved">Saved (<span id="savedCount">2</span>)</button>
+      </div>
+    </div>
+
+    <!-- Scrollable Directory -->
+    <div class="scroll-body">
+      <div class="section-label">
+        <span>Featured &amp; Popular Expos</span>
+      </div>
+
+      <div class="featured-row">
+        <div class="featured-card" style="background: linear-gradient(135deg, #0F172A, #1D4ED8);">
+          <span class="status-badge upcoming"><span class="dot"></span>Upcoming</span>
+          <div>
+            <h3>ELECRAMA 2027 – Electrical &amp; Power Ecosystem Expo</h3>
+            <div class="featured-meta">Greater Noida, India • 20–24 Feb 2027</div>
+          </div>
+        </div>
+        <div class="featured-card" style="background: linear-gradient(135deg, #064E3B, #059669);">
+          <span class="status-badge upcoming"><span class="dot"></span>Upcoming</span>
+          <div>
+            <h3>Engiexpo Industrial Engineering Exhibition</h3>
+            <div class="featured-meta">Ahmedabad, India • 19–21 Dec 2026</div>
+          </div>
+        </div>
+        <div class="featured-card" style="background: linear-gradient(135deg, #312E81, #6366F1);">
+          <span class="status-badge upcoming"><span class="dot"></span>Upcoming</span>
+          <div>
+            <h3>SITEX – Surat International Textile Expo</h3>
+            <div class="featured-meta">Surat, India • 09–11 Jan 2027</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-label">
+        <span>All Directory Listings</span>
+        <span id="visibleCount" style="color: var(--blue);">10 expos</span>
+      </div>
+
+      <div class="expo-list" id="expoList"></div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+      <div class="nav-item">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <span>Home</span>
+      </div>
+      <div class="nav-item active">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Expos</span>
+      </div>
+      <div class="scan-fab" title="Quick Scan">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7V5a1 1 0 0 1 1-1h2"/><path d="M17 4h2a1 1 0 0 1 1 1v2"/><path d="M20 17v2a1 1 0 0 1-1 1h-2"/><path d="M7 20H5a1 1 0 0 1-1-1v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+      </div>
+      <div class="nav-item">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        <span>Contacts</span>
+      </div>
+      <div class="nav-item">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Profile</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const EXPOS = [
+      {
+        id: 1,
+        name: "6th Dahej Industrial Expo 2026",
+        industry: "Industrial Automation",
+        status: "ongoing",
+        dates: "15–17 Dec 2026",
+        venue: "Near Atali, Dahej GIDC",
+        city: "Dahej, Gujarat",
+        gradient: "linear-gradient(135deg, #0F2952, #056BEB)",
+        saved: true
+      },
+      {
+        id: 2,
+        name: "Engiexpo Industrial Engineering Exhibition – Ahmedabad",
+        industry: "Manufacturing & Engineering",
+        status: "upcoming",
+        dates: "19–21 Dec 2026",
+        venue: "GMDC University Ground",
+        city: "Ahmedabad, Gujarat",
+        gradient: "linear-gradient(135deg, #1E1B4B, #4338CA)",
+        saved: true
+      },
+      {
+        id: 3,
+        name: "SITEX – Surat International Textile Expo",
+        industry: "Textiles & Apparel",
+        status: "upcoming",
+        dates: "09–11 Jan 2027",
+        venue: "SIECC, Sarsana",
+        city: "Surat, Gujarat",
+        gradient: "linear-gradient(135deg, #064E3B, #10B981)",
+        saved: false
+      },
+      {
+        id: 4,
+        name: "IMTEX 2027 – Machine Tool & Manufacturing Expo",
+        industry: "Manufacturing & Engineering",
+        status: "upcoming",
+        dates: "21–27 Jan 2027",
+        venue: "Bangalore International Exhibition Centre",
+        city: "Bengaluru, Karnataka",
+        gradient: "linear-gradient(135deg, #3B0764, #7E22CE)",
+        saved: false
+      },
+      {
+        id: 5,
+        name: "ELECRAMA 2027 – Electrical & Power Ecosystem Expo",
+        industry: "Energy & Electrical",
+        status: "upcoming",
+        dates: "20–24 Feb 2027",
+        venue: "India Expo Mart (IEML)",
+        city: "Greater Noida, UP",
+        gradient: "linear-gradient(135deg, #7C2D12, #EA580C)",
+        saved: false
+      },
+      {
+        id: 6,
+        name: "AAHAR – The International Food & Hospitality Fair",
+        industry: "Food & Hospitality",
+        status: "upcoming",
+        dates: "07–11 Mar 2027",
+        venue: "Bharat Mandapam (Pragati Maidan)",
+        city: "New Delhi, Delhi",
+        gradient: "linear-gradient(135deg, #134E4A, #0D9488)",
+        saved: false
+      },
+      {
+        id: 7,
+        name: "Plastivision India – Plastics & Packaging Trade Fair",
+        industry: "Manufacturing & Engineering",
+        status: "upcoming",
+        dates: "15–19 Apr 2027",
+        venue: "Bombay Exhibition Centre (NESCO)",
+        city: "Mumbai, Maharashtra",
+        gradient: "linear-gradient(135deg, #1E3A8A, #2563EB)",
+        saved: false
+      },
+      {
+        id: 8,
+        name: "India AI & Tech Innovation Summit 2026",
+        industry: "Technology & AI",
+        status: "ongoing",
+        dates: "14–16 Dec 2026",
+        venue: "Jio World Convention Centre",
+        city: "Mumbai, Maharashtra",
+        gradient: "linear-gradient(135deg, #0F172A, #0284C7)",
+        saved: false
+      },
+      {
+        id: 9,
+        name: "CPHI & PMEC India – Pharmaceutical Industry Expo",
+        industry: "Healthcare & Pharma",
+        status: "closed",
+        dates: "24–26 Nov 2026",
+        venue: "India Expo Centre (IEML)",
+        city: "Greater Noida, UP",
+        gradient: "linear-gradient(135deg, #334155, #64748B)",
+        saved: false
+      },
+      {
+        id: 10,
+        name: "HIMTEX – Hyderabad Machine Tool & Engineering Expo",
+        industry: "Industrial Automation",
+        status: "closed",
+        dates: "20–24 Aug 2026",
+        venue: "HITEX Exhibition Center",
+        city: "Hyderabad, Telangana",
+        gradient: "linear-gradient(135deg, #374151, #6B7280)",
+        saved: false
+      }
+    ];
+
+    let activeFilter = "all";
+    let searchTerm = "";
+
+    const expoListEl = document.getElementById("expoList");
+    const visibleCountEl = document.getElementById("visibleCount");
+    const savedCountEl = document.getElementById("savedCount");
+    const searchInput = document.getElementById("searchInput");
+
+    function render() {
+      const q = searchTerm.trim().toLowerCase();
+      const filtered = EXPOS.filter((e) => {
+        if (activeFilter === "saved" && !e.saved) return false;
+        if (activeFilter !== "all" && activeFilter !== "saved" && e.status !== activeFilter) return false;
+        if (!q) return true;
+        return (
+          e.name.toLowerCase().includes(q) ||
+          e.industry.toLowerCase().includes(q) ||
+          e.venue.toLowerCase().includes(q) ||
+          e.city.toLowerCase().includes(q)
+        );
+      });
+
+      savedCountEl.textContent = EXPOS.filter((e) => e.saved).length;
+      visibleCountEl.textContent = `${filtered.length} expo${filtered.length === 1 ? "" : "s"}`;
+
+      if (filtered.length === 0) {
+        expoListEl.innerHTML = `
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:28px;text-align:center;color:#64748b;font-size:13px;">
+            No expos found matching your filter.
+          </div>
+        `;
+        return;
+      }
+
+      expoListEl.innerHTML = filtered
+        .map(
+          (e) => `
+          <div class="expo-card">
+            <div class="expo-banner" style="background:${e.gradient};">
+              <div class="banner-top">
+                <span class="status-badge ${e.status}">
+                  <span class="dot"></span>
+                  ${e.status.charAt(0).toUpperCase() + e.status.slice(1)}
+                </span>
+                <button class="bookmark-btn ${e.saved ? "saved" : ""}" onclick="toggleSave(${e.id})" title="Save Expo">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="${e.saved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.2">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                  </svg>
+                </button>
+              </div>
+              <span class="industry-pill">${e.industry}</span>
+            </div>
+            <div class="expo-body">
+              <div class="expo-title">${e.name}</div>
+              <div class="expo-info-row date">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#056BEB" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>${e.dates}</span>
+              </div>
+              <div class="expo-info-row">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>${e.venue}</span>
+              </div>
+              <div class="expo-footer">
+                <span class="city-tag">${e.city}</span>
+                <button class="view-btn">
+                  View Details
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        `,
+        )
+        .join("");
+    }
+
+    window.toggleSave = (id) => {
+      const target = EXPOS.find((x) => x.id === id);
+      if (target) {
+        target.saved = !target.saved;
+        render();
+      }
+    };
+
+    document.getElementById("statusChips").addEventListener("click", (ev) => {
+      const btn = ev.target.closest(".chip");
+      if (!btn) return;
+      document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+      btn.classList.add("active");
+      activeFilter = btn.dataset.filter;
+      render();
+    });
+
+    searchInput.addEventListener("input", (ev) => {
+      searchTerm = ev.target.value;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

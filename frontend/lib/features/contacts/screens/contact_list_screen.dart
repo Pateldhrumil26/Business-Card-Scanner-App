@@ -8,6 +8,7 @@ import 'package:frontend/core/utils/document_scanner_helper.dart';
 import 'package:frontend/core/utils/helpers.dart';
 import 'package:frontend/features/contacts/models/contact_model.dart';
 import 'package:frontend/features/contacts/providers/contact_provider.dart';
+import 'package:frontend/features/contacts/screens/contact_details_screen.dart';
 import 'package:frontend/features/contacts/widgets/contact_card.dart';
 import 'package:frontend/features/contacts/widgets/contact_quick_detail_sheet.dart';
 import 'package:frontend/features/scanner/screens/ocr_processing_screen.dart';
@@ -683,11 +684,22 @@ class _ContactListScreenState extends State<ContactListScreen> {
                                                   folderContacts[index];
                                               return ContactCard(
                                                 contact: contact,
-                                                showViewButton: false,
+                                                showViewButton:
+                                                    !_isSelectionMode,
                                                 isSelected: _selectedIds
                                                     .contains(contact.id),
                                                 onLongPress: () =>
                                                     _toggleSelection(contact.id),
+                                                onViewDetails: () {
+                                                  Navigator.of(context).push(
+                                                    MaterialPageRoute(
+                                                      builder: (_) =>
+                                                          ContactDetailsScreen(
+                                                        contact: contact,
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
                                                 onTap: () {
                                                   if (_isSelectionMode) {
                                                     _toggleSelection(contact.id);
@@ -921,11 +933,21 @@ class _ContactListScreenState extends State<ContactListScreen> {
                                     ...displayContacts.map((contact) {
                                       return ContactCard(
                                         contact: contact,
-                                        showViewButton: false,
+                                        showViewButton: !_isSelectionMode,
                                         isSelected:
                                             _selectedIds.contains(contact.id),
                                         onLongPress: () =>
                                             _toggleSelection(contact.id),
+                                        onViewDetails: () {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  ContactDetailsScreen(
+                                                contact: contact,
+                                              ),
+                                            ),
+                                          );
+                                        },
                                         onTap: () {
                                           if (_isSelectionMode) {
                                             _toggleSelection(contact.id);
