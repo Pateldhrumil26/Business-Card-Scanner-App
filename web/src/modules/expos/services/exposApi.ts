@@ -937,6 +937,26 @@ export async function addExpoSource(input: {
     sourceId,
   });
 
+  if (fetched.events.length === 0 && sourceId && edgeSyncAvailable !== false) {
+    try {
+      const { data: edgeData, error: edgeErr } = await supabase.functions.invoke('sync-expos', {
+        body: { action: 'sync_single_source', source_id: sourceId },
+      });
+      if (!edgeErr && edgeData) {
+        edgeSyncAvailable = true;
+        const n = Number(edgeData?.synced ?? 0);
+        return {
+          syncedCount: n,
+          alreadySyncedCount: 0,
+          syncNote: n > 0 ? `Synced ${n} expo(s) via backend.` : 'Website added & checked via backend.',
+        };
+      }
+      edgeSyncAvailable = false;
+    } catch {
+      edgeSyncAvailable = false;
+    }
+  }
+
   const { newlyAdded, updated, alreadyFetched } = await upsertSyncedExposWithDateCorrection(
     fetched.events,
     cleanUrl,
@@ -1177,10 +1197,13 @@ export async function deleteExpoSource(source: ExpoSource): Promise<void> {
   }
 
   if (domain) {
-    await supabase
+    const { error: delExposErr } = await supabase
       .from('expos')
       .delete()
-      .or(`source_url.ilike.%${domain}%,official_website.ilike.%${domain}%`);
+      .or(
+        `source_url.ilike.https://${domain}%,source_url.ilike.http://${domain}%,official_website.ilike.https://${domain}%,official_website.ilike.http://${domain}%`,
+      );
+    if (delExposErr) throw new Error(delExposErr.message);
   }
 }
 

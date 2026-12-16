@@ -59,6 +59,10 @@ class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = Provider.of<AuthProvider>(context);
+    if (!authProvider.isAdmin) {
+      return const LoginScreen();
+    }
     final isWide = MediaQuery.of(context).size.width >= 800;
 
     final screens = [

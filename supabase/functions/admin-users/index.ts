@@ -223,7 +223,7 @@ serve(async (req: Request) => {
     const action = body.action;
 
     // ------------------------------------------------------------------------
-    // PUBLIC ACTION: FORGOT PASSWORD (SENDS NEW 6-CHAR TEMP PASSWORD TO EMAIL)
+    // PUBLIC ACTION: FORGOT PASSWORD (SENDS VERIFIED RESET LINK; NO ENUMERATION)
     // ------------------------------------------------------------------------
     if (action === 'forgot_password') {
       const rawIdentifier = String(body.identifier ?? body.email ?? '').trim().toLowerCase();
@@ -232,64 +232,19 @@ serve(async (req: Request) => {
       }
       const resolvedEmail = rawIdentifier.includes('@') ? rawIdentifier : `${rawIdentifier}@gmail.com`;
 
-      const adminClient = createClient(supabaseUrl, serviceRoleKey, {
+      const anonClient = createClient(supabaseUrl, supabaseAnonKey, {
         auth: { autoRefreshToken: false, persistSession: false },
       });
 
-      // Find user by email via Auth Admin listUsers
-      let matchedUser: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null = null;
-      let page = 1;
-      while (!matchedUser && page <= 10) {
-        const { data: listData, error: listErr } = await adminClient.auth.admin.listUsers({
-          page,
-          perPage: 200,
-        });
-        if (listErr || !listData?.users?.length) break;
-        matchedUser = listData.users.find(
-          (u) => (u.email ?? '').trim().toLowerCase() === resolvedEmail,
-        ) ?? null;
-        if (listData.users.length < 200) break;
-        page++;
-      }
-
-      if (!matchedUser) {
-        return jsonResponse(
-          { success: false, message: 'No account found with this email.' },
-          404,
-        );
-      }
-
-      const tempPassword = generateTempPassword(6);
-      const existingMeta = matchedUser.user_metadata ?? {};
-      const { error: updErr } = await adminClient.auth.admin.updateUserById(matchedUser.id, {
-        password: tempPassword,
-        email_confirm: true,
-        user_metadata: { ...existingMeta, must_change_password: true },
-      });
-
-      if (updErr) {
-        return jsonResponse({ success: false, message: updErr.message }, 400);
-      }
-
-      const targetName = String(existingMeta.name ?? resolvedEmail.split('@')[0]).trim();
-      const emailResult = await sendWelcomeEmail({
-        name: targetName,
-        email: resolvedEmail,
-        password: tempPassword,
-      });
-
-      if (!emailResult.sent) {
-        return jsonResponse(
-          { success: false, message: emailResult.error ?? 'Failed to send password email.' },
-          500,
-        );
-      }
+      // Trigger Supabase's verified password reset email without mutating passwords
+      // or revealing whether the email exists.
+      await anonClient.auth.resetPasswordForEmail(resolvedEmail);
 
       return jsonResponse(
         {
           success: true,
           emailSent: true,
-          message: `A new temporary password has been sent to ${resolvedEmail}.`,
+          message: 'If an account exists for that email, a password reset link has been sent.',
         },
         200,
       );

@@ -25,8 +25,9 @@ export async function fetchScannedCards(params: {
   let matchedCardIds: string[] = [];
   let matchedUserIds: string[] = [];
 
-  if (term) {
-    const like = `%${term}%`;
+  const safeTerm = term.replace(/[,()]/g, ' ').trim();
+  if (safeTerm) {
+    const like = `%${safeTerm}%`;
     const [contactsRes, profilesRes] = await Promise.all([
       supabase
         .from('contacts')
@@ -56,8 +57,8 @@ export async function fetchScannedCards(params: {
   if (params.status && params.status !== 'all') query = query.eq('processing_status', params.status);
   if (range) query = query.gte('created_at', range.start).lte('created_at', range.end);
 
-  if (term) {
-    const parts = [`extracted_text.ilike.%${term}%`];
+  if (safeTerm) {
+    const parts = [`extracted_text.ilike.%${safeTerm}%`];
     if (matchedCardIds.length > 0) parts.push(`id.in.(${matchedCardIds.join(',')})`);
     if (matchedUserIds.length > 0) parts.push(`user_id.in.(${matchedUserIds.join(',')})`);
     query = query.or(parts.join(','));

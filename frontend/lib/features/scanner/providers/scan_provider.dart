@@ -211,14 +211,13 @@ class ScanProvider with ChangeNotifier {
   }
 
   Future<void> _runAiOrFallbackExtraction() async {
-    final userGeminiApiKey = await _resolveUserGeminiApiKey();
-
     _stage = ScanStage.aiAnalyzing;
     _processingStatusText = 'Analyzing contact details...';
     notifyListeners();
 
     CardExtractionResponse response;
     try {
+      final userGeminiApiKey = await _resolveUserGeminiApiKey();
       final fnRes = await SupabaseConfig.client.functions
           .invoke(
             'extract-card',

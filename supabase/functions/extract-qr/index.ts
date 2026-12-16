@@ -41,7 +41,7 @@ serve(async (req: Request) => {
       .eq('id', user.id)
       .maybeSingle();
 
-    if (profile?.gemini_api_key && String(profile.gemini_api_key).trim().isNotEmpty) {
+    if (profile?.gemini_api_key && String(profile.gemini_api_key).trim().length > 0) {
       geminiKey = String(profile.gemini_api_key).trim();
     } else {
       geminiKey = Deno.env.get('GEMINI_API_KEY')?.trim() ?? '';

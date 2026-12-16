@@ -26,6 +26,7 @@ class UserModel {
   factory UserModel.fromJson(Map<String, dynamic> json) {
     final created = json['createdAt'] ?? json['created_at'];
     final lastActive = json['lastActiveAt'] ?? json['last_active_at'];
+    final rawAvatar = (json['avatarUrl'] ?? json['avatar_url'])?.toString().trim();
     return UserModel(
       id: json['id'] ?? json['_id'] ?? '',
       name: json['name'] ?? '',
@@ -33,7 +34,7 @@ class UserModel {
       mobile: json['mobile'] ?? '',
       role: (json['role'] ?? 'user').toString().toLowerCase(),
       isActive: json['isActive'] ?? json['is_active'] ?? true,
-      avatarUrl: (json['avatarUrl'] ?? json['avatar_url'])?.toString(),
+      avatarUrl: (rawAvatar != null && rawAvatar.isNotEmpty) ? rawAvatar : null,
       lastActiveAt: lastActive != null ? DateTime.tryParse(lastActive.toString()) : null,
       createdAt: created != null ? DateTime.tryParse(created.toString()) : null,
     );

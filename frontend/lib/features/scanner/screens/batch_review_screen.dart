@@ -132,30 +132,11 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
       } catch (_) {}
     }
 
-    if (key.isEmpty) {
-      throw Exception(
-        'Gemini API key is not configured. Please ask your Admin to add a Gemini API key.',
-      );
-    }
     return key;
   }
 
   Future<void> _startBatchExtraction() async {
-    String userGeminiApiKey;
-    try {
-      userGeminiApiKey = await _resolveUserGeminiApiKey();
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isExtracting = false);
-        Helpers.showSnackBar(
-          context,
-          e.toString().replaceFirst('Exception: ', ''),
-          isError: true,
-        );
-        Navigator.of(context).pop();
-      }
-      return;
-    }
+    final userGeminiApiKey = await _resolveUserGeminiApiKey();
 
     final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
     _textRecognizer = textRecognizer;
@@ -464,10 +445,12 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
     Map<String, dynamic>? resItem;
     if (rawText.trim().isNotEmpty) {
       try {
+        final userGeminiApiKey = await _resolveUserGeminiApiKey();
         final fnRes = await SupabaseConfig.client.functions
             .invoke('extract-card', body: {
               'rawText': rawText,
               'lineData': lineData,
+              if (userGeminiApiKey.isNotEmpty) 'geminiApiKey': userGeminiApiKey,
             })
             .timeout(const Duration(seconds: 22));
         dynamic payload = fnRes.data;
@@ -845,6 +828,18 @@ class _BatchReviewScreenState extends State<BatchReviewScreen> {
         Helpers.showSnackBar(
           context,
           'All selected cards already exist in your contacts. Duplicate entries were not stored.',
+          isError: true,
+        );
+      }
+      return;
+    }
+
+    if (uniqueItems.length > subProvider.remainingMonthlyScans) {
+      if (mounted) {
+        setState(() => _isSavingAll = false);
+        Helpers.showSnackBar(
+          context,
+          'Only ${subProvider.remainingMonthlyScans} scan(s) remaining in your current plan quota (${uniqueItems.length} selected).',
           isError: true,
         );
       }

@@ -114,6 +114,7 @@ class _QrHistoryScreenState extends State<QrHistoryScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: TextField(
               controller: _searchController,
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 hintText: 'Search scanned codes...',
                 prefixIcon: const Icon(Icons.search),

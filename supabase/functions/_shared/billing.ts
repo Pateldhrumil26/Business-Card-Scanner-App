@@ -66,8 +66,14 @@ export async function syncUserEntitlements(
   limits: Record<string, unknown>,
   validUntil: string | null,
   source: 'subscription' | 'manual' | 'free',
+  billingCycle: 'monthly' | 'annual' = 'monthly',
 ): Promise<void> {
-  const defaultLimit = typeof limits?.monthly_scans === 'number' ? limits.monthly_scans : null;
+  const isAnnual = billingCycle === 'annual';
+  const defaultLimit = isAnnual && typeof limits?.annual_scans === 'number'
+    ? limits.annual_scans
+    : typeof limits?.monthly_scans === 'number'
+    ? limits.monthly_scans
+    : null;
   const allKnownFeatures = Array.from(
     new Set([
       'batch_scanning',
@@ -80,7 +86,11 @@ export async function syncUserEntitlements(
   );
 
   const featureSet = new Set(features);
-  const batchLimit = typeof limits?.batch_limit === 'number' ? limits.batch_limit : defaultLimit;
+  const batchLimit = isAnnual && typeof limits?.annual_batch_limit === 'number'
+    ? limits.annual_batch_limit
+    : typeof limits?.batch_limit === 'number'
+    ? limits.batch_limit
+    : defaultLimit;
   const rows = allKnownFeatures.map((featureKey) => ({
     user_id: userId,
     feature_key: featureKey,
@@ -212,6 +222,7 @@ export async function activateVerifiedPayment(
     limits,
     expiryDate.toISOString(),
     'subscription',
+    billingCycle,
   );
 
   return {

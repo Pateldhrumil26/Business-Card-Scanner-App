@@ -22,6 +22,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _mobileController;
   Uint8List? _pickedBytes;
   String? _pickedFileName;
+  bool _removeAvatar = false;
   bool _isLoading = false;
 
   @override
@@ -53,12 +54,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       setState(() {
         _pickedBytes = bytes;
         _pickedFileName = picked.name;
+        _removeAvatar = false;
       });
     } catch (e) {
       if (mounted) {
         Helpers.showSnackBar(context, 'Failed to pick image: $e', isError: true);
       }
     }
+  }
+
+  void _removePhoto() {
+    setState(() {
+      _pickedBytes = null;
+      _pickedFileName = null;
+      _removeAvatar = true;
+    });
   }
 
   Future<void> _handleSubmit() async {
@@ -72,6 +82,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       mobile: _mobileController.text,
       avatarBytes: _pickedBytes,
       avatarFileName: _pickedFileName,
+      removeAvatar: _removeAvatar,
     );
 
     if (!mounted) return;
@@ -97,7 +108,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     ImageProvider? avatarImage;
     if (_pickedBytes != null) {
       avatarImage = MemoryImage(_pickedBytes!);
-    } else if (existingAvatar != null && existingAvatar.isNotEmpty) {
+    } else if (!_removeAvatar &&
+        existingAvatar != null &&
+        existingAvatar.isNotEmpty) {
       avatarImage = NetworkImage(existingAvatar);
     }
 
@@ -157,13 +170,32 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    TextButton.icon(
-                      onPressed: _isLoading ? null : _pickPhoto,
-                      icon: const Icon(Icons.upload_outlined, size: 18),
-                      label: Text(
-                        avatarImage != null ? 'Change Profile Photo' : 'Upload Profile Photo',
+                    if (avatarImage != null)
+                      Wrap(
+                        spacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          TextButton.icon(
+                            onPressed: _isLoading ? null : _pickPhoto,
+                            icon: const Icon(Icons.upload_outlined, size: 18),
+                            label: const Text('Replace Photo'),
+                          ),
+                          TextButton.icon(
+                            onPressed: _isLoading ? null : _removePhoto,
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.error,
+                            ),
+                            icon: const Icon(Icons.delete_outline, size: 18),
+                            label: const Text('Remove Photo'),
+                          ),
+                        ],
+                      )
+                    else
+                      TextButton.icon(
+                        onPressed: _isLoading ? null : _pickPhoto,
+                        icon: const Icon(Icons.upload_outlined, size: 18),
+                        label: const Text('Upload Profile Photo'),
                       ),
-                    ),
                   ],
                 ),
               ),

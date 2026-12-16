@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Contact, CreditCard, RefreshCw, ShieldCheck, Users } from 'lucide-react';
 import { useToast } from '../../../app/ToastContext';
-import { ErpAnimatedNumber } from '../../../shared/components/ErpMotion';
 import { AdminDashboardStats } from '../../../shared/types/admin';
 import { formatDateTime } from '../../../shared/utils/exportExcel';
 import { fetchDashboardStats } from '../services/dashboardApi';
@@ -100,28 +99,28 @@ export const DashboardPage: React.FC = () => {
           <StatTile
             icon={<Users size={20} color="#2563EB" />}
             iconBg="rgba(37, 99, 235, 0.1)"
-            value={loading && !stats ? '...' : <ErpAnimatedNumber value={stats?.totalUsers ?? 0} />}
+            value={loading && !stats ? '...' : String(stats?.totalUsers ?? 0)}
             label="Total Users"
             onClick={() => navigate('/users')}
           />
           <StatTile
             icon={<ShieldCheck size={20} color="#10B981" />}
             iconBg="rgba(16, 185, 129, 0.12)"
-            value={loading && !stats ? '...' : <ErpAnimatedNumber value={stats?.activeUsers ?? 0} />}
+            value={loading && !stats ? '...' : String(stats?.activeUsers ?? 0)}
             label="Active Users"
             onClick={() => navigate('/users')}
           />
           <StatTile
             icon={<CreditCard size={20} color="#0F172A" />}
             iconBg="rgba(15, 23, 42, 0.08)"
-            value={loading && !stats ? '...' : <ErpAnimatedNumber value={stats?.totalScannedCards ?? 0} />}
+            value={loading && !stats ? '...' : String(stats?.totalScannedCards ?? 0)}
             label="Scanned Cards"
             onClick={() => navigate('/cards')}
           />
           <StatTile
             icon={<Contact size={20} color="#056BEB" />}
             iconBg="rgba(5, 107, 235, 0.1)"
-            value={loading && !stats ? '...' : <ErpAnimatedNumber value={stats?.totalContacts ?? 0} />}
+            value={loading && !stats ? '...' : String(stats?.totalContacts ?? 0)}
             label="Total Contacts"
             onClick={() => navigate('/cards')}
           />
@@ -211,7 +210,7 @@ export const DashboardPage: React.FC = () => {
 const StatTile: React.FC<{
   icon: React.ReactNode;
   iconBg: string;
-  value: React.ReactNode;
+  value: string;
   label: string;
   onClick: () => void;
 }> = ({ icon, iconBg, value, label, onClick }) => (

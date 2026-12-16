@@ -400,7 +400,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       const ProfileScreen(),
     ];
 
-    return Scaffold(
+    return PopScope(
+      canPop: _currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _currentIndex != 0) {
+          setState(() => _currentIndex = 0);
+        }
+      },
+      child: Scaffold(
       body: ScreenEntryAnimation(
         animationKey: ValueKey<int>(stackIndex),
         child: IndexedStack(
@@ -498,6 +505,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

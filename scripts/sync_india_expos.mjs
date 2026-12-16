@@ -26,10 +26,14 @@ import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Auto-load SUPABASE_URL & SUPABASE_ANON_KEY from frontend/.env if not set in terminal
+// Auto-load SUPABASE_URL & SUPABASE_ANON_KEY from web/.env or frontend/.env if not set in terminal
 function loadDotEnv() {
-  const envPath = path.resolve(__dirname, "..", "frontend", ".env");
-  if (!fs.existsSync(envPath)) return;
+  const candidates = [
+    path.resolve(__dirname, "..", "web", ".env"),
+    path.resolve(__dirname, "..", "frontend", ".env"),
+  ];
+  const envPath = candidates.find((p) => fs.existsSync(p));
+  if (!envPath) return;
   const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
   for (const line of lines) {
     const trimmed = line.trim();

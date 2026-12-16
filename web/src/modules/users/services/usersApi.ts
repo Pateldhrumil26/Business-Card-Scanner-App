@@ -109,16 +109,17 @@ export async function fetchAllUsersDropdown(): Promise<AdminUserSummary[]> {
 
 export async function fetchUserDetailsById(userId: string): Promise<AdminUserSummary | null> {
   const [profileRes, cardsCountRes, contactsCountRes] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', userId).single(),
-    supabase.from('business_cards').select('id').eq('user_id', userId),
-    supabase.from('contacts').select('id').eq('user_id', userId),
+    supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
+    supabase.from('business_cards').select('id', { count: 'exact', head: true }).eq('user_id', userId),
+    supabase.from('contacts').select('id', { count: 'exact', head: true }).eq('user_id', userId),
   ]);
 
+  if (profileRes.error) throw new Error(profileRes.error.message);
   if (!profileRes.data) return null;
   return mapUserSummaryRow({
     ...(profileRes.data as Record<string, unknown>),
-    totalCards: (cardsCountRes.data ?? []).length,
-    totalContacts: (contactsCountRes.data ?? []).length,
+    totalCards: cardsCountRes.count ?? 0,
+    totalContacts: contactsCountRes.count ?? 0,
   });
 }
 

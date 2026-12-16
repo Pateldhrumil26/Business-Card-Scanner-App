@@ -87,6 +87,14 @@ class ContactProvider with ChangeNotifier {
   String get sortBy => _sortBy;
   int get totalPages => _totalPages;
   int get totalContacts => _totalContacts;
+  bool get hasMoreContacts => _page < _totalPages;
+
+  /// Load next page of contacts when scrolling
+  Future<void> loadMoreContacts() async {
+    if (_isLoading || _page >= _totalPages) return;
+    _page++;
+    await fetchContacts();
+  }
 
   /// Fetch Contacts from Supabase with current filters, search, and pagination
   Future<void> fetchContacts({bool refresh = false}) async {
@@ -129,10 +137,10 @@ class ContactProvider with ChangeNotifier {
       if (_sortBy == 'oldest') {
         orderColumn = 'created_at';
         ascending = true;
-      } else if (_sortBy == 'name') {
+      } else if (_sortBy == 'name' || _sortBy == 'name-asc') {
         orderColumn = 'person_name';
         ascending = true;
-      } else if (_sortBy == 'company') {
+      } else if (_sortBy == 'company' || _sortBy == 'company-asc') {
         orderColumn = 'company_name';
         ascending = true;
       }

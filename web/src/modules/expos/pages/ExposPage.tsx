@@ -105,6 +105,10 @@ export const ExposPage: React.FC = () => {
       showToast('Expo Name, Start Date, and City are required.', true);
       return;
     }
+    if (form.end_date && form.end_date < form.start_date) {
+      showToast('End Date cannot be earlier than Start Date.', true);
+      return;
+    }
     setSaving(true);
     try {
       await upsertAdminExpo(form);
@@ -323,12 +327,24 @@ export const ExposPage: React.FC = () => {
                         openUpward={idx >= paginatedExpos.length - 2 && paginatedExpos.length > 2}
                         actions={[
                           {
+                            label: 'Edit Expo',
+                            icon: <Eye size={14} />,
+                            onClick: () => {
+                              setForm({ ...expo });
+                              setShowModal(true);
+                            },
+                          },
+                          {
                             label: expo.is_published ? 'Hide Expo' : 'Publish Expo',
                             icon: expo.is_published ? <EyeOff size={14} /> : <Eye size={14} />,
                             onClick: async () => {
-                              await toggleExpoPublished(expo.id, !expo.is_published);
-                              showToast(expo.is_published ? 'Hidden from phone app' : 'Published to phone app');
-                              await load();
+                              try {
+                                await toggleExpoPublished(expo.id, !expo.is_published);
+                                showToast(expo.is_published ? 'Hidden from phone app' : 'Published to phone app');
+                                await load();
+                              } catch (err) {
+                                showToast(err instanceof Error ? err.message : 'Failed to update expo status.', true);
+                              }
                             },
                           },
                           {
@@ -337,9 +353,13 @@ export const ExposPage: React.FC = () => {
                             danger: true,
                             onClick: async () => {
                               if (!window.confirm(`Delete "${expo.name}"?`)) return;
-                              await deleteExpoRecord(expo.id);
-                              showToast('Expo deleted');
-                              await load();
+                              try {
+                                await deleteExpoRecord(expo.id);
+                                showToast('Expo deleted');
+                                await load();
+                              } catch (err) {
+                                showToast(err instanceof Error ? err.message : 'Failed to delete expo.', true);
+                              }
                             },
                           },
                         ]}

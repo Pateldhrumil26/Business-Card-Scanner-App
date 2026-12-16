@@ -40,7 +40,7 @@ serve(async (req: Request) => {
     const refundEntity = payload?.payload?.refund?.entity;
     const eventId =
       req.headers.get('x-razorpay-event-id') ??
-      `${eventType}:${paymentEntity?.id ?? refundEntity?.id ?? payload?.created_at ?? Date.now()}`;
+      `${eventType}:${paymentEntity?.id ?? refundEntity?.id ?? payload?.created_at ?? rawBody.length}`;
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },

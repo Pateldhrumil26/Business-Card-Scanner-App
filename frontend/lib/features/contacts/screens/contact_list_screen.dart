@@ -676,7 +676,21 @@ class _ContactListScreenState extends State<ContactListScreen> {
                                               ),
                                             ),
                                           )
-                                        : ListView.builder(
+                                        : NotificationListener<ScrollNotification>(
+                                            onNotification: (notification) {
+                                              if (notification.metrics.pixels >=
+                                                      notification.metrics
+                                                              .maxScrollExtent -
+                                                          200 &&
+                                                  contactProvider
+                                                      .hasMoreContacts &&
+                                                  !contactProvider.isLoading) {
+                                                contactProvider
+                                                    .loadMoreContacts();
+                                              }
+                                              return false;
+                                            },
+                                            child: ListView.builder(
                                             padding: const EdgeInsets.all(16),
                                             itemCount: folderContacts.length,
                                             itemBuilder: (_, index) {
@@ -712,6 +726,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
                                                 },
                                               );
                                             },
+                                          ),
                                           ),
                                   ),
                                 ],

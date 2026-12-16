@@ -204,6 +204,7 @@ class _AdminScannedCardsScreenState extends State<AdminScannedCardsScreen> {
                     controller: _searchController,
                     onSubmitted: (val) => adminProvider.setCardSearch(val),
                     onChanged: (val) {
+                      setState(() {});
                       if (val.isEmpty) adminProvider.setCardSearch('');
                     },
                     decoration: InputDecoration(

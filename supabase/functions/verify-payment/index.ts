@@ -72,7 +72,7 @@ serve(async (req: Request) => {
     }
 
     const rzpStatus = String(rzpPayment.status ?? '').toLowerCase();
-    if (rzpStatus !== 'captured' && rzpStatus !== 'authorized') {
+    if (rzpStatus !== 'captured') {
       await adminClient
         .from('payments')
         .update({

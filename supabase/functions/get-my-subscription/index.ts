@@ -38,7 +38,7 @@ serve(async (req: Request) => {
     const [subRes, entRes, payRes] = await Promise.all([
       adminClient
         .from('subscriptions')
-        .select('*, subscription_plans(id, name, description, features, limits)')
+        .select('*, subscription_plans(id, name, description, monthly_price, features, limits)')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(1)

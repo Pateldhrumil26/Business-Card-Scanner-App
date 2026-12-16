@@ -57,22 +57,28 @@ export function PublicSharePage() {
       } else {
         setData(res as ShareResponse);
       }
+    } catch (err) {
+      setData({
+        success: false,
+        message: err instanceof Error ? err.message : 'Unable to view details.',
+      });
     } finally {
       setConsuming(false);
     }
   }
 
   function downloadVCard(sharedData: Record<string, unknown>) {
+    const clean = (val: unknown) => String(val ?? '').replace(/[\r\n]+/g, ' ').trim();
     const lines = [
       'BEGIN:VCARD',
       'VERSION:3.0',
-      `FN:${String(sharedData.full_name ?? data?.title ?? 'Contact')}`,
-      sharedData.company ? `ORG:${String(sharedData.company)}` : '',
-      sharedData.designation ? `TITLE:${String(sharedData.designation)}` : '',
-      sharedData.phone ? `TEL:${String(sharedData.phone)}` : '',
-      sharedData.email ? `EMAIL:${String(sharedData.email)}` : '',
-      sharedData.website ? `URL:${String(sharedData.website)}` : '',
-      sharedData.address ? `ADR:;;${String(sharedData.address)};;;;` : '',
+      `FN:${clean(sharedData.full_name ?? data?.title ?? 'Contact')}`,
+      sharedData.company ? `ORG:${clean(sharedData.company)}` : '',
+      sharedData.designation ? `TITLE:${clean(sharedData.designation)}` : '',
+      sharedData.phone ? `TEL:${clean(sharedData.phone)}` : '',
+      sharedData.email ? `EMAIL:${clean(sharedData.email)}` : '',
+      sharedData.website ? `URL:${clean(sharedData.website)}` : '',
+      sharedData.address ? `ADR:;;${clean(sharedData.address)};;;;` : '',
       'END:VCARD',
     ].filter(Boolean);
 

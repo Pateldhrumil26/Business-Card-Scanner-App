@@ -251,11 +251,22 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
 
   Future<void> _toggleTorch() async {
     if (_cameraController == null) return;
-    _torchOn = !_torchOn;
-    await _cameraController!.setFlashMode(
-      _torchOn ? FlashMode.torch : FlashMode.off,
-    );
-    if (mounted) setState(() {});
+    final nextTorch = !_torchOn;
+    try {
+      await _cameraController!.setFlashMode(
+        nextTorch ? FlashMode.torch : FlashMode.off,
+      );
+      _torchOn = nextTorch;
+      if (mounted) setState(() {});
+    } catch (_) {
+      if (mounted) {
+        Helpers.showSnackBar(
+          context,
+          'Flashlight is not available on this camera.',
+          isWarning: true,
+        );
+      }
+    }
   }
 
   Future<void> _switchCamera() async {

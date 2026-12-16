@@ -51,7 +51,10 @@ export const PaymentHistoryPage: React.FC = () => {
   const filtered = payments.filter((p) => {
     if (statusFilter !== 'all' && p.status !== statusFilter) return false;
     if (planFilter !== 'all' && p.planId !== planFilter) return false;
-    if (dateFilter && !p.createdAt.startsWith(dateFilter)) return false;
+    if (dateFilter) {
+      const localDate = new Date(p.createdAt).toLocaleDateString('en-CA');
+      if (localDate !== dateFilter) return false;
+    }
 
     const q = search.trim().toLowerCase();
     if (!q) return true;

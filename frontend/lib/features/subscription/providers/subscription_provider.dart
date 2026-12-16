@@ -265,10 +265,13 @@ class SubscriptionProvider with ChangeNotifier {
         } catch (_) {}
         await fetchMonthlyScansUsed();
         _hasLoaded = true;
+      } else {
+        _errorMessage = (data is Map && data['message'] != null)
+            ? data['message'].toString()
+            : 'Failed to load subscription (status ${res.status}).';
       }
     } catch (e) {
       _errorMessage = 'Failed to load subscription: $e';
-      _hasLoaded = true;
     } finally {
       _isLoading = false;
       notifyListeners();

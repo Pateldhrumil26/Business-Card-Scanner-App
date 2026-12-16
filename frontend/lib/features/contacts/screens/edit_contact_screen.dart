@@ -105,7 +105,7 @@ class _EditContactScreenState extends State<EditContactScreen> {
     if (success) {
       dashProvider.fetchDashboardData();
       Helpers.showSnackBar(context, 'Contact updated successfully', isSuccess: true);
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(updated);
     } else {
       Helpers.showSnackBar(
         context,

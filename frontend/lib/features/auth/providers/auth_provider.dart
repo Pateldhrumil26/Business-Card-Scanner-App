@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ class AuthProvider with ChangeNotifier {
   SupabaseClient get _supabase => SupabaseConfig.client;
 
   UserModel? _user;
+  StreamSubscription<AuthState>? _authSub;
   bool _isLoading = false;
   bool _isInitialized = false;
   bool _mustChangePassword = false;
@@ -28,6 +30,7 @@ class AuthProvider with ChangeNotifier {
 
   /// Check stored Supabase session and load profile + role on app launch
   Future<bool> checkAuthStatus() async {
+    _ensureAuthListener();
     _isLoading = true;
     notifyListeners();
 
@@ -52,9 +55,12 @@ class AuthProvider with ChangeNotifier {
               .maybeSingle();
 
           if (profile != null) {
+            final resolvedAvatar = profile.containsKey('avatar_url')
+                ? profile['avatar_url']
+                : authUser.userMetadata?['avatar_url'];
             final loadedUser = UserModel.fromJson({
               ...profile,
-              'avatar_url': profile['avatar_url'] ?? authUser.userMetadata?['avatar_url'],
+              'avatar_url': resolvedAvatar,
             });
             if (!loadedUser.isActive) {
               await _forceDeactivatedSignOut();
@@ -262,6 +268,7 @@ class AuthProvider with ChangeNotifier {
     required String mobile,
     Uint8List? avatarBytes,
     String? avatarFileName,
+    bool removeAvatar = false,
   }) async {
     _isLoading = true;
     _errorMessage = null;
@@ -273,7 +280,27 @@ class AuthProvider with ChangeNotifier {
 
       final trimmedName = name.trim();
       final trimmedMobile = mobile.trim();
-      String? newAvatarUrl = _user?.avatarUrl;
+      final previousAvatarUrl = _user?.avatarUrl;
+      String? newAvatarUrl = removeAvatar ? null : previousAvatarUrl;
+
+      if (removeAvatar &&
+          (avatarBytes == null || avatarBytes.isEmpty) &&
+          previousAvatarUrl != null &&
+          previousAvatarUrl.isNotEmpty) {
+        // Best-effort cleanup of old avatar object in Supabase Storage
+        const marker = '/business-cards/';
+        final idx = previousAvatarUrl.indexOf(marker);
+        if (idx != -1) {
+          final oldPath = Uri.decodeComponent(
+            previousAvatarUrl.substring(idx + marker.length).split('?').first,
+          );
+          if (oldPath.isNotEmpty) {
+            try {
+              await _supabase.storage.from('business-cards').remove([oldPath]);
+            } catch (_) {}
+          }
+        }
+      }
 
       if (avatarBytes != null && avatarBytes.isNotEmpty) {
         final rawExt = (avatarFileName ?? 'jpg').split('.').last.toLowerCase();
@@ -299,7 +326,7 @@ class AuthProvider with ChangeNotifier {
           data: {
             'name': trimmedName,
             'mobile': trimmedMobile,
-            if (newAvatarUrl != null) 'avatar_url': newAvatarUrl,
+            if (removeAvatar) 'avatar_url': '' else if (newAvatarUrl != null) 'avatar_url': newAvatarUrl,
           },
         ),
       );
@@ -311,7 +338,7 @@ class AuthProvider with ChangeNotifier {
             .update({
               'name': trimmedName,
               'mobile': trimmedMobile,
-              if (newAvatarUrl != null) 'avatar_url': newAvatarUrl,
+              if (removeAvatar) 'avatar_url': null else if (newAvatarUrl != null) 'avatar_url': newAvatarUrl,
             })
             .eq('id', authUser.id)
             .select()
@@ -331,7 +358,7 @@ class AuthProvider with ChangeNotifier {
 
       _user = UserModel.fromJson({
         ...updated,
-        'avatar_url': updated['avatar_url'] ?? newAvatarUrl,
+        'avatar_url': removeAvatar ? null : (updated['avatar_url'] ?? newAvatarUrl),
       });
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(AppConstants.userKey, jsonEncode(_user!.toJson()));
@@ -440,8 +467,31 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  void _ensureAuthListener() {
+    _authSub ??= _supabase.auth.onAuthStateChange.listen((data) async {
+      if (data.event == AuthChangeEvent.signedOut || data.session == null) {
+        if (_user != null || _mustChangePassword) {
+          _user = null;
+          _mustChangePassword = false;
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.remove(AppConstants.tokenKey);
+            await prefs.remove(AppConstants.userKey);
+          } catch (_) {}
+          notifyListeners();
+        }
+      }
+    });
+  }
+
   void clearError() {
     _errorMessage = null;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
   }
 }

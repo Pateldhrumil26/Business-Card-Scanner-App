@@ -12,6 +12,7 @@ import 'package:frontend/core/constants/app_icons.dart';
 import 'package:frontend/core/services/supabase_storage_service.dart';
 import 'package:frontend/core/utils/helpers.dart';
 import 'package:frontend/core/utils/card_crop_helper.dart';
+import 'package:frontend/core/utils/vcf_helper.dart';
 import 'package:frontend/features/contacts/models/contact_model.dart';
 import 'package:frontend/features/auth/providers/auth_provider.dart';
 import 'package:frontend/features/contacts/providers/contact_provider.dart';
@@ -103,17 +104,16 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
   }
 
   Future<void> _handleShareVcf(BuildContext context) async {
-    final lines = <String>[
-      if (_contact.personName.trim().isNotEmpty) 'Name: ${_contact.personName.trim()}',
-      if (_contact.designation.trim().isNotEmpty) 'Title: ${_contact.designation.trim()}',
-      if (_contact.companyName.trim().isNotEmpty) 'Company: ${_contact.companyName.trim()}',
-      if (_contact.phone.trim().isNotEmpty) 'Phone: ${_contact.phone.trim()}',
-      if (_contact.email.trim().isNotEmpty) 'Email: ${_contact.email.trim()}',
-      if (_contact.website.trim().isNotEmpty) 'Website: ${_contact.website.trim()}',
-      if (_contact.address.trim().isNotEmpty) 'Address: ${_contact.address.trim()}',
-    ];
-    final text = lines.join('\n');
-    await Share.share(text, subject: '${_contact.personName} Contact Card');
+    final vcf = VcfHelper.generateVCard(_contact);
+    final safeName = (_contact.personName.trim().isNotEmpty
+            ? _contact.personName.trim()
+            : 'contact')
+        .replaceAll(RegExp(r'[^a-zA-Z0-9_-]+'), '_');
+    final bytes = Uint8List.fromList(vcf.codeUnits);
+    await Share.shareXFiles(
+      [XFile.fromData(bytes, name: '$safeName.vcf', mimeType: 'text/vcard')],
+      subject: '${_contact.personName} Contact Card',
+    );
   }
 
   Future<void> _pickAndUploadCardPhoto(BuildContext context) async {
@@ -790,41 +790,6 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
                     _adminStyleInfoRow('Notes', _contact.notes),
                   ],
                 ),
-              ),
-              const SizedBox(height: 16),
-
-              // 4. Bottom Actions: Edit Contact & Delete Contact
-              Row(
-                children: [
-                  Expanded(
-                    child: AppButton(
-                      text: 'Edit Contact',
-                      icon: AppIcons.edit,
-                      variant: AppButtonVariant.outlined,
-                      height: 46,
-                      onPressed: () async {
-                        final updated = await Navigator.of(context).push<ContactModel>(
-                          MaterialPageRoute(
-                            builder: (_) => EditContactScreen(contact: _contact),
-                          ),
-                        );
-                        if (updated != null && mounted) {
-                          setState(() => _contact = updated);
-                        }
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: AppButton(
-                      text: 'Delete Contact',
-                      icon: AppIcons.delete,
-                      variant: AppButtonVariant.dangerOutlined,
-                      height: 46,
-                      onPressed: () => _handleDelete(context),
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
