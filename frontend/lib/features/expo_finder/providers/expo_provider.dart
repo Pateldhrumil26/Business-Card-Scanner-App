@@ -25,6 +25,7 @@ class ExpoProvider with ChangeNotifier {
   // USER DISCOVERY STATE
   // ============================================================================
   final List<ExpoModel> _expos = [];
+  final List<({String city, String state})> _locationCatalog = [];
   final Map<String, SavedExpoModel> _savedByExpoId = {};
   bool _isLoading = false;
   bool _isLoadingMore = false;
@@ -83,6 +84,186 @@ class ExpoProvider with ChangeNotifier {
       }
     }
     return set.toList();
+  }
+
+  static const Map<String, String> _stateFullNames = {
+    'ap': 'Andhra Pradesh',
+    'ar': 'Arunachal Pradesh',
+    'as': 'Assam',
+    'br': 'Bihar',
+    'cg': 'Chhattisgarh',
+    'ch': 'Chandigarh',
+    'dl': 'Delhi',
+    'new delhi': 'Delhi',
+    'delhi ncr': 'Delhi',
+    'ga': 'Goa',
+    'gj': 'Gujarat',
+    'hr': 'Haryana',
+    'hp': 'Himachal Pradesh',
+    'jh': 'Jharkhand',
+    'jk': 'Jammu & Kashmir',
+    'ka': 'Karnataka',
+    'kl': 'Kerala',
+    'mh': 'Maharashtra',
+    'mp': 'Madhya Pradesh',
+    'od': 'Odisha',
+    'or': 'Odisha',
+    'pb': 'Punjab',
+    'rj': 'Rajasthan',
+    'tg': 'Telangana',
+    'ts': 'Telangana',
+    'tn': 'Tamil Nadu',
+    'uk': 'Uttarakhand',
+    'ut': 'Uttarakhand',
+    'up': 'Uttar Pradesh',
+    'wb': 'West Bengal',
+  };
+
+  static const Map<String, String> _cityToState = {
+    'ahmedabad': 'Gujarat',
+    'surat': 'Gujarat',
+    'vadodara': 'Gujarat',
+    'rajkot': 'Gujarat',
+    'gandhinagar': 'Gujarat',
+    'dahej': 'Gujarat',
+    'vapi': 'Gujarat',
+    'mumbai': 'Maharashtra',
+    'pune': 'Maharashtra',
+    'nagpur': 'Maharashtra',
+    'nashik': 'Maharashtra',
+    'thane': 'Maharashtra',
+    'navi mumbai': 'Maharashtra',
+    'new delhi': 'Delhi',
+    'delhi': 'Delhi',
+    'noida': 'Uttar Pradesh',
+    'greater noida': 'Uttar Pradesh',
+    'lucknow': 'Uttar Pradesh',
+    'kanpur': 'Uttar Pradesh',
+    'gurugram': 'Haryana',
+    'gurgaon': 'Haryana',
+    'faridabad': 'Haryana',
+    'bengaluru': 'Karnataka',
+    'bangalore': 'Karnataka',
+    'mysuru': 'Karnataka',
+    'chennai': 'Tamil Nadu',
+    'coimbatore': 'Tamil Nadu',
+    'madurai': 'Tamil Nadu',
+    'hyderabad': 'Telangana',
+    'kolkata': 'West Bengal',
+    'jaipur': 'Rajasthan',
+    'udaipur': 'Rajasthan',
+    'indore': 'Madhya Pradesh',
+    'bhopal': 'Madhya Pradesh',
+    'kochi': 'Kerala',
+    'thiruvananthapuram': 'Kerala',
+    'chandigarh': 'Chandigarh',
+    'goa': 'Goa',
+    'panaji': 'Goa',
+    'visakhapatnam': 'Andhra Pradesh',
+    'vijayawada': 'Andhra Pradesh',
+    'bhubaneswar': 'Odisha',
+    'patna': 'Bihar',
+    'ranchi': 'Jharkhand',
+    'guwahati': 'Assam',
+    'ludhiana': 'Punjab',
+    'amritsar': 'Punjab',
+    'dehradun': 'Uttarakhand',
+  };
+
+  /// Converts short state codes / aliases (e.g. `HR`, `KA`, `TN`, `New Delhi`)
+  /// into canonical full state names (`Haryana`, `Karnataka`, `Tamil Nadu`, `Delhi`).
+  static String normalizeStateName(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    return _stateFullNames[trimmed.toLowerCase()] ?? trimmed;
+  }
+
+  static String resolveStateFromCityAndRaw(String city, String rawState) {
+    final direct = normalizeStateName(rawState);
+    if (direct.isNotEmpty) return direct;
+    final cityKey = city.trim().toLowerCase();
+    if (cityKey.isNotEmpty && _cityToState.containsKey(cityKey)) {
+      return _cityToState[cityKey]!;
+    }
+    return '';
+  }
+
+  /// Resolves an expo's canonical full state name, falling back to its city
+  /// when `expo.state` is empty in the database.
+  static String resolveExpoState(ExpoModel expo) =>
+      resolveStateFromCityAndRaw(expo.city, expo.state);
+
+  /// Finds the canonical state for a city from the loaded catalog or city map.
+  String resolveStateForCity(String city) {
+    final target = city.trim().toLowerCase();
+    if (target.isEmpty) return '';
+    for (final loc in _locationCatalog) {
+      if (loc.city.toLowerCase() == target) {
+        final st = resolveStateFromCityAndRaw(loc.city, loc.state);
+        if (st.isNotEmpty) return st;
+      }
+    }
+    return resolveStateFromCityAndRaw(city, '');
+  }
+
+  /// Returns all DB query variants (full name + short codes) for a state name.
+  static List<String> stateQueryVariants(String state) {
+    final canonical = normalizeStateName(state);
+    if (canonical.isEmpty) return const [];
+    final variants = <String>{canonical};
+    _stateFullNames.forEach((abbr, full) {
+      if (full.toLowerCase() == canonical.toLowerCase()) {
+        variants.add(abbr.toUpperCase());
+        variants.add(abbr);
+      }
+    });
+    return variants.toList();
+  }
+
+  /// Distinct states (full names) across all published expos (even when a filter is active).
+  List<String> get availableStates {
+    final set = <String>{};
+    if (_locationCatalog.isNotEmpty) {
+      for (final loc in _locationCatalog) {
+        final st = resolveStateFromCityAndRaw(loc.city, loc.state);
+        if (st.isNotEmpty) set.add(st);
+      }
+    } else {
+      for (final e in _expos) {
+        final st = resolveExpoState(e);
+        if (st.isNotEmpty) set.add(st);
+      }
+    }
+    final sorted = set.toList()..sort();
+    return ['All States', ...sorted];
+  }
+
+  /// Distinct cities across all published expos (optionally scoped to a state).
+  List<String> availableCitiesForState(String state) {
+    final targetState = normalizeStateName(state).toLowerCase();
+    final filterByState = targetState.isNotEmpty && targetState != 'all states';
+    final set = <String>{};
+    if (_locationCatalog.isNotEmpty) {
+      for (final loc in _locationCatalog) {
+        if (filterByState &&
+            resolveStateFromCityAndRaw(loc.city, loc.state).toLowerCase() !=
+                targetState) {
+          continue;
+        }
+        if (loc.city.isNotEmpty) set.add(loc.city);
+      }
+    } else {
+      for (final e in _expos) {
+        if (filterByState &&
+            resolveExpoState(e).toLowerCase() != targetState) {
+          continue;
+        }
+        final ct = e.city.trim();
+        if (ct.isNotEmpty) set.add(ct);
+      }
+    }
+    final sorted = set.toList()..sort();
+    return ['All Cities', ...sorted];
   }
 
   /// Featured ongoing or upcoming expos for the spotlight carousel.
@@ -145,10 +326,13 @@ class ExpoProvider with ChangeNotifier {
         return false;
       }
 
-      // 3. Location filter
+      // 3. Location filter (matches city, canonical full state name, or short state code)
       if (loc.isNotEmpty) {
+        final targetState = normalizeStateName(_locationQuery).toLowerCase();
+        final expoState = resolveExpoState(expo).toLowerCase();
         final locMatch = expo.city.toLowerCase().contains(loc) ||
             expo.state.toLowerCase().contains(loc) ||
+            (targetState.isNotEmpty && expoState == targetState) ||
             expo.country.toLowerCase().contains(loc) ||
             expo.venueName.toLowerCase().contains(loc);
         if (!locMatch) return false;
@@ -221,6 +405,11 @@ class ExpoProvider with ChangeNotifier {
     }
 
     try {
+      final hasSecondaryOrSearch = _searchQuery.trim().isNotEmpty ||
+          _selectedIndustry != 'All Industries' ||
+          _locationQuery.trim().isNotEmpty ||
+          _dateRange != null;
+
       final results = await Future.wait([
         ExpoService.fetchExpos(
           page: _page,
@@ -232,10 +421,22 @@ class ExpoProvider with ChangeNotifier {
           toDate: _dateRange?.end,
         ),
         ExpoService.fetchMySavedExpos(),
+        if (refresh && hasSecondaryOrSearch) ExpoService.fetchStateCityCatalog(),
       ]);
 
       final fetchedExpos = results[0] as List<ExpoModel>;
       final savedList = results[1] as List<SavedExpoModel>;
+      if (refresh && hasSecondaryOrSearch && results.length > 2) {
+        _locationCatalog
+          ..clear()
+          ..addAll(results[2] as List<({String city, String state})>);
+      } else if (refresh && !hasSecondaryOrSearch) {
+        _locationCatalog
+          ..clear()
+          ..addAll(
+            fetchedExpos.map((e) => (city: e.city.trim(), state: e.state.trim())),
+          );
+      }
 
       String dedupeKey(ExpoModel e) {
         final normName = e.name

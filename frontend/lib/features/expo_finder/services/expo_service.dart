@@ -147,6 +147,25 @@ class ExpoService {
     return uri.toString();
   }
 
+  /// Fetches distinct (city, state) pairs of all published India expos for filter dropdowns.
+  static Future<List<({String city, String state})>> fetchStateCityCatalog() async {
+    try {
+      final rows = await _supabase
+          .from('expos')
+          .select('city, state')
+          .eq('is_published', true)
+          .ilike('country', 'India');
+      return (rows as List)
+          .map((r) => (
+                city: (r['city'] ?? '').toString().trim(),
+                state: (r['state'] ?? '').toString().trim(),
+              ))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
   /// Fetches paginated expos from Supabase with optional search, industry, country & date filters.
   static Future<List<ExpoModel>> fetchExpos({
     int page = 1,
@@ -170,7 +189,42 @@ class ExpoService {
 
     if (country.trim().isNotEmpty && country != 'All Cities / States') {
       final loc = country.trim().replaceAll(',', ' ');
-      query = query.or('city.ilike.%$loc%,state.ilike.%$loc%,venue_name.ilike.%$loc%');
+      const abbrByFull = <String, List<String>>{
+        'andhra pradesh': ['AP'],
+        'assam': ['AS'],
+        'bihar': ['BR'],
+        'chandigarh': ['CH'],
+        'delhi': ['DL', 'New Delhi', 'Delhi NCR'],
+        'goa': ['GA'],
+        'gujarat': ['GJ'],
+        'haryana': ['HR'],
+        'himachal pradesh': ['HP'],
+        'jharkhand': ['JH'],
+        'karnataka': ['KA'],
+        'kerala': ['KL'],
+        'madhya pradesh': ['MP'],
+        'maharashtra': ['MH'],
+        'odisha': ['OD', 'OR'],
+        'punjab': ['PB'],
+        'rajasthan': ['RJ'],
+        'tamil nadu': ['TN'],
+        'telangana': ['TS', 'TG'],
+        'uttar pradesh': ['UP'],
+        'uttarakhand': ['UK', 'UT'],
+        'west bengal': ['WB'],
+      };
+      final orParts = <String>[
+        'city.ilike.%$loc%',
+        'state.ilike.%$loc%',
+        'venue_name.ilike.%$loc%',
+      ];
+      final aliases = abbrByFull[loc.toLowerCase()];
+      if (aliases != null) {
+        for (final a in aliases) {
+          orParts.add('state.ilike.$a');
+        }
+      }
+      query = query.or(orParts.join(','));
     }
 
     if (fromDate != null) {

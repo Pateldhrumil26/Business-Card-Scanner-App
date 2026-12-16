@@ -85,9 +85,157 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
     );
   }
 
+  Future<String?> _showOptionPickerSheet({
+    required BuildContext context,
+    required String title,
+    required List<String> options,
+    required String selectedValue,
+    required String allOptionLabel,
+    required IconData itemIcon,
+    required IconData allIcon,
+  }) {
+    return showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheetCtx).size.height * 0.65,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 12, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(sheetCtx).pop(),
+                      icon: const Icon(LucideIcons.x, size: 18),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1, color: AppColors.borderLight),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.all(12),
+                  itemCount: options.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 6),
+                  itemBuilder: (_, idx) {
+                    final opt = options[idx];
+                    final isSel = opt == selectedValue;
+                    return InkWell(
+                      onTap: () => Navigator.of(sheetCtx).pop(opt),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSel
+                              ? AppColors.blueTint
+                              : AppColors.surfaceVariant.withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isSel
+                                ? AppColors.brandBlue
+                                : AppColors.borderLight,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              opt == allOptionLabel ? allIcon : itemIcon,
+                              size: 16,
+                              color: isSel
+                                  ? AppColors.brandBlue
+                                  : AppColors.textSecondary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                opt,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight:
+                                      isSel ? FontWeight.w700 : FontWeight.w500,
+                                  color: isSel
+                                      ? AppColors.brandBlue
+                                      : AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            if (isSel)
+                              const Icon(
+                                Icons.check_circle_rounded,
+                                size: 18,
+                                color: AppColors.brandBlue,
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _showAdvancedFilterSheet(ExpoProvider provider) {
     String selectedIndustry = provider.selectedIndustry;
-    final locCtrl = TextEditingController(text: provider.locationQuery);
+    final states = provider.availableStates;
+    final allCities = provider.availableCitiesForState('All States');
+    final initialLoc = provider.locationQuery.trim();
+    String selectedState = 'All States';
+    String selectedCity = 'All Cities';
+    if (initialLoc.isNotEmpty) {
+      final matchedState = states.firstWhere(
+        (s) => s != 'All States' && s.toLowerCase() == initialLoc.toLowerCase(),
+        orElse: () => '',
+      );
+      if (matchedState.isNotEmpty) {
+        selectedState = matchedState;
+      } else {
+        final matchedCity = allCities.firstWhere(
+          (c) => c != 'All Cities' && c.toLowerCase() == initialLoc.toLowerCase(),
+          orElse: () => '',
+        );
+        if (matchedCity.isNotEmpty) {
+          selectedCity = matchedCity;
+          final st = provider.resolveStateForCity(matchedCity);
+          if (st.isNotEmpty) selectedState = st;
+        }
+      }
+    }
     DateTimeRange? pickedRange = provider.dateRange;
 
     showModalBottomSheet<void>(
@@ -346,9 +494,9 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
                     ),
                     const SizedBox(height: 14),
 
-                    // Indian City or State Location
+                    // Indian State & City Dropdowns (only locations with active expos)
                     const Text(
-                      'Indian City or State',
+                      'Indian State',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -356,11 +504,139 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
                       ),
                     ),
                     const SizedBox(height: 6),
-                    TextField(
-                      controller: locCtrl,
-                      decoration: const InputDecoration(
-                        hintText: 'e.g., Ahmedabad, Mumbai, Delhi, Bengaluru, Surat...',
-                        prefixIcon: Icon(LucideIcons.mapPin, size: 16),
+                    InkWell(
+                      onTap: () async {
+                        final chosen = await _showOptionPickerSheet(
+                          context: ctx,
+                          title: 'Select Indian State',
+                          options: states,
+                          selectedValue: selectedState,
+                          allOptionLabel: 'All States',
+                          itemIcon: LucideIcons.map,
+                          allIcon: LucideIcons.globe,
+                        );
+                        if (chosen != null) {
+                          setModalState(() {
+                            selectedState = chosen;
+                            final validCities =
+                                provider.availableCitiesForState(selectedState);
+                            if (!validCities.contains(selectedCity)) {
+                              selectedCity = 'All Cities';
+                            }
+                          });
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 13,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              LucideIcons.map,
+                              size: 16,
+                              color: AppColors.brandBlue,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                selectedState,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            const Icon(
+                              LucideIcons.chevronDown,
+                              size: 16,
+                              color: AppColors.textSecondary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    const Text(
+                      'Indian City',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    InkWell(
+                      onTap: () async {
+                        final cityOptions =
+                            provider.availableCitiesForState(selectedState);
+                        final chosen = await _showOptionPickerSheet(
+                          context: ctx,
+                          title: 'Select Indian City',
+                          options: cityOptions,
+                          selectedValue: selectedCity,
+                          allOptionLabel: 'All Cities',
+                          itemIcon: LucideIcons.mapPin,
+                          allIcon: LucideIcons.layers,
+                        );
+                        if (chosen != null) {
+                          setModalState(() {
+                            selectedCity = chosen;
+                            if (chosen != 'All Cities' &&
+                                selectedState == 'All States') {
+                              final st = provider.resolveStateForCity(chosen);
+                              if (st.isNotEmpty) selectedState = st;
+                            }
+                          });
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 13,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              LucideIcons.mapPin,
+                              size: 16,
+                              color: AppColors.brandBlue,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                selectedCity,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            const Icon(
+                              LucideIcons.chevronDown,
+                              size: 16,
+                              color: AppColors.textSecondary,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -436,9 +712,14 @@ class _ExpoFinderScreenState extends State<ExpoFinderScreen>
                     ElevatedButton(
                       onPressed: () {
                         Navigator.of(ctx).pop();
+                        final resolvedLocation = selectedCity != 'All Cities'
+                            ? selectedCity
+                            : (selectedState != 'All States'
+                                ? selectedState
+                                : '');
                         provider.applySecondaryFilters(
                           industry: selectedIndustry,
-                          location: locCtrl.text.trim(),
+                          location: resolvedLocation,
                           dateRange: pickedRange,
                           clearDateRange: pickedRange == null,
                         );

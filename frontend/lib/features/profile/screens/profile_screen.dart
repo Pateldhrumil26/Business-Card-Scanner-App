@@ -15,6 +15,220 @@ import 'package:frontend/features/profile/screens/edit_profile_screen.dart';
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
+  static const _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  String _fmtExpiry(DateTime? dt) {
+    if (dt == null) return '—';
+    final local = dt.toLocal();
+    return '${local.day.toString().padLeft(2, '0')} ${_months[local.month - 1]} ${local.year}';
+  }
+
+  void _showBillingHistorySheet(
+    BuildContext context,
+    SubscriptionProvider subProvider,
+  ) {
+    final sub = subProvider.subscription;
+    final payments = subProvider.payments;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Plan Validity & Payment History',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Current Plan',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        Text(
+                          subProvider.hasActivePremium
+                              ? (sub?.planName ?? 'Premium')
+                              : 'Free Plan',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (subProvider.hasActivePremium) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Purchase Date',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          Text(
+                            sub?.startDate != null
+                                ? _fmtExpiry(sub!.startDate!)
+                                : '—',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Expiry Date',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          Text(
+                            sub?.expiryDate != null
+                                ? _fmtExpiry(sub!.expiryDate!)
+                                : '—',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.success,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Recent Payments',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (payments.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    'No payments recorded yet.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 220),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: payments.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (_, i) {
+                      final p = payments[i];
+                      return Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.borderLight),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${p.planName} (${p.billingCycle})',
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  _fmtExpiry(p.paidAt ?? p.createdAt),
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Text(
+                              '₹${p.amount.toStringAsFixed(0)} • ${p.status.toUpperCase()}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: p.status == 'paid'
+                                    ? AppColors.success
+                                    : AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _handleLogout(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -505,7 +719,10 @@ class ProfileScreen extends StatelessWidget {
                         iconBg: AppColors.amberTint,
                         iconColor: AppColors.amber,
                         title: 'My Subscription & Premium',
-                        subtitle: 'Active plan, billing history & limits',
+                        subtitle: subProvider.hasActivePremium &&
+                                subProvider.subscription?.expiryDate != null
+                            ? '${subProvider.subscription!.planName} • Expires ${_fmtExpiry(subProvider.subscription!.expiryDate!)}'
+                            : 'Free Plan • ${subProvider.monthlyScanLimit} scans/month',
                         onTap: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
@@ -513,6 +730,23 @@ class ProfileScreen extends StatelessWidget {
                             ),
                           );
                         },
+                      ),
+                      const Divider(
+                        height: 1,
+                        indent: 64,
+                        color: AppColors.borderLight,
+                      ),
+                      _buildSettingsRow(
+                        icon: Icons.receipt_long_rounded,
+                        iconBg: AppColors.blueTint,
+                        iconColor: AppColors.brandBlue,
+                        title: 'Plan Validity & Payment History',
+                        subtitle: subProvider.hasActivePremium &&
+                                subProvider.subscription?.expiryDate != null
+                            ? 'Purchase date, expiry & billing receipts'
+                            : 'View plan validity & payment receipts',
+                        onTap: () =>
+                            _showBillingHistorySheet(context, subProvider),
                       ),
                     ],
                   ],

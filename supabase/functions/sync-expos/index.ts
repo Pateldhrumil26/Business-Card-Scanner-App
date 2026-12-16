@@ -24,6 +24,20 @@ const CITY_COORDS: Record<string, { state: string; lat: number; lng: number }> =
   "chennai": { state: "Tamil Nadu", lat: 13.0827, lng: 80.2707 },
   "kolkata": { state: "West Bengal", lat: 22.5726, lng: 88.3639 },
   "coimbatore": { state: "Tamil Nadu", lat: 11.0168, lng: 76.9558 },
+  "dahej": { state: "Gujarat", lat: 21.7145, lng: 72.5852 },
+  "vadodara": { state: "Gujarat", lat: 22.3072, lng: 73.1812 },
+  "rajkot": { state: "Gujarat", lat: 22.3039, lng: 70.8022 },
+  "gurugram": { state: "Haryana", lat: 28.4595, lng: 77.0266 },
+  "gurgaon": { state: "Haryana", lat: 28.4595, lng: 77.0266 },
+  "faridabad": { state: "Haryana", lat: 28.4089, lng: 77.3178 },
+  "jaipur": { state: "Rajasthan", lat: 26.9124, lng: 75.7873 },
+  "indore": { state: "Madhya Pradesh", lat: 22.7196, lng: 75.8577 },
+  "nagpur": { state: "Maharashtra", lat: 21.1458, lng: 79.0882 },
+  "kochi": { state: "Kerala", lat: 9.9312, lng: 76.2673 },
+  "chandigarh": { state: "Chandigarh", lat: 30.7333, lng: 76.7794 },
+  "lucknow": { state: "Uttar Pradesh", lat: 26.8467, lng: 80.9462 },
+  "bhopal": { state: "Madhya Pradesh", lat: 23.2599, lng: 77.4126 },
+  "goa": { state: "Goa", lat: 15.2993, lng: 74.1240 },
 };
 
 const INDUSTRY_KEYWORDS: Array<[string, string[]]> = [
