@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Calendar,
   CreditCard,
@@ -37,6 +37,7 @@ const navItems: NavItem[] = [
 
 export const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [navSearch, setNavSearch] = useState('');
   const [commandSearch, setCommandSearch] = useState('');
@@ -278,7 +279,9 @@ export const AdminLayout: React.FC = () => {
         </header>
 
         <main className="main-content">
-          <Outlet />
+          <div key={location.pathname} className="erp-page-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

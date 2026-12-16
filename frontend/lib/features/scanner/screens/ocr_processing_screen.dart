@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_icons.dart';
 import 'package:frontend/features/scanner/providers/scan_provider.dart';
+import 'package:frontend/shared/animations/app_motion.dart';
 import 'package:frontend/shared/widgets/app_buttons.dart';
 import 'package:frontend/features/contacts/screens/extracted_details_screen.dart';
 
@@ -62,7 +63,7 @@ class _OcrProcessingScreenState extends State<OcrProcessingScreen>
 
     if (success && scanProvider.extractedContact != null) {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
+        AppPageRoute(
           builder: (_) => ExtractedDetailsScreen(
             cardImageFile: widget.cardImageFile,
             backImageFile: widget.backImageFile,

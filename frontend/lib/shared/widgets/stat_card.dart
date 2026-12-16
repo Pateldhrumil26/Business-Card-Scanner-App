@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/shared/animations/app_motion.dart';
 import 'package:frontend/shared/animations/pressable_scale.dart';
 
 class StatCard extends StatelessWidget {
@@ -49,15 +50,21 @@ class StatCard extends StatelessWidget {
                 child: Icon(icon, color: iconColor, size: 16),
               ),
               const SizedBox(height: 10),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                  height: 1.1,
-                  letterSpacing: -0.4,
-                ),
+              Builder(
+                builder: (_) {
+                  const style = TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                    height: 1.1,
+                    letterSpacing: -0.4,
+                  );
+                  final parsed = int.tryParse(value.trim());
+                  if (parsed != null) {
+                    return AnimatedCounterText(value: parsed, style: style);
+                  }
+                  return Text(value, style: style);
+                },
               ),
               const SizedBox(height: 4),
               FittedBox(

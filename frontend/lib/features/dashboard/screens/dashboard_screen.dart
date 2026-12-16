@@ -11,6 +11,7 @@ import 'package:frontend/features/dashboard/providers/dashboard_provider.dart';
 import 'package:frontend/features/contacts/widgets/contact_card.dart';
 import 'package:frontend/features/contacts/widgets/contact_quick_detail_sheet.dart';
 import 'package:frontend/features/subscription/providers/subscription_provider.dart';
+import 'package:frontend/shared/animations/app_motion.dart';
 import 'package:frontend/shared/animations/pressable_scale.dart';
 import 'package:frontend/shared/widgets/app_buttons.dart';
 import 'package:frontend/shared/widgets/stat_card.dart';
@@ -472,17 +473,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   itemBuilder: (_, index) {
                     final ContactModel contact =
                         dashProvider.recentContacts[index];
-                    return ContactCard(
-                      contact: contact,
-                      showViewButton: true,
-                      onTap: () => showContactQuickDetailSheet(context, contact),
-                      onViewDetails: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => ContactDetailsScreen(contact: contact),
-                          ),
-                        );
-                      },
+                    return StaggeredEntrance(
+                      index: index,
+                      child: ContactCard(
+                        contact: contact,
+                        showViewButton: true,
+                        onTap: () => showContactQuickDetailSheet(context, contact),
+                        onViewDetails: () {
+                          Navigator.of(context).push(
+                            AppPageRoute(
+                              builder: (_) => ContactDetailsScreen(contact: contact),
+                            ),
+                          );
+                        },
+                      ),
                     );
                   },
                 ),

@@ -38,6 +38,9 @@ class _ScreenEntryAnimationState extends State<ScreenEntryAnimation>
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      return widget.child;
+    }
     final curved = CurvedAnimation(
       parent: _controller,
       curve: Curves.easeOutCubic,

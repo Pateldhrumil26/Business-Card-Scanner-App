@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppDatePicker } from '../../../shared/components/AppDatePicker';
 import { AppSelect } from '../../../shared/components/AppSelect';
+import { ErpAnimatedNumber } from '../../../shared/components/ErpMotion';
 import {
   CheckCircle2,
   Clock,
@@ -101,49 +102,49 @@ export const SubscriptionDashboardPage: React.FC = () => {
         <MetricCard
           icon={<IndianRupee size={20} color="#059669" />}
           iconBg="rgba(16, 185, 129, 0.12)"
-          value={loading && !stats ? '...' : `₹${(stats?.totalRevenue ?? 0).toLocaleString('en-IN')}`}
+          value={loading && !stats ? '...' : <ErpAnimatedNumber value={stats?.totalRevenue ?? 0} prefix="₹" />}
           label="Total Collected Revenue"
           onClick={() => navigate('/subscriptions/payments')}
         />
         <MetricCard
           icon={<Users size={20} color="#2563EB" />}
           iconBg="rgba(37, 99, 235, 0.1)"
-          value={loading && !stats ? '...' : String(stats?.totalPremiumCustomers ?? 0)}
+          value={loading && !stats ? '...' : <ErpAnimatedNumber value={stats?.totalPremiumCustomers ?? 0} />}
           label="Total Premium Customers"
           onClick={() => navigate('/subscriptions/customers')}
         />
         <MetricCard
           icon={<Crown size={20} color="#056BEB" />}
           iconBg="rgba(5, 107, 235, 0.1)"
-          value={loading && !stats ? '...' : String(stats?.activeSubscriptions ?? 0)}
+          value={loading && !stats ? '...' : <ErpAnimatedNumber value={stats?.activeSubscriptions ?? 0} />}
           label="Active Subscriptions"
           onClick={() => navigate('/subscriptions/customers')}
         />
         <MetricCard
           icon={<Clock size={20} color="#F59E0B" />}
           iconBg="rgba(245, 158, 11, 0.12)"
-          value={loading && !stats ? '...' : String(stats?.expiredSubscriptions ?? 0)}
+          value={loading && !stats ? '...' : <ErpAnimatedNumber value={stats?.expiredSubscriptions ?? 0} />}
           label="Expired Subscriptions"
           onClick={() => navigate('/subscriptions/customers')}
         />
         <MetricCard
           icon={<CheckCircle2 size={20} color="#10B981" />}
           iconBg="rgba(16, 185, 129, 0.12)"
-          value={loading && !stats ? '...' : String(stats?.successfulPayments ?? 0)}
+          value={loading && !stats ? '...' : <ErpAnimatedNumber value={stats?.successfulPayments ?? 0} />}
           label="Successful Payments"
           onClick={() => navigate('/subscriptions/payments')}
         />
         <MetricCard
           icon={<Clock size={20} color="#64748B" />}
           iconBg="var(--surface-variant)"
-          value={loading && !stats ? '...' : String(stats?.pendingPayments ?? 0)}
+          value={loading && !stats ? '...' : <ErpAnimatedNumber value={stats?.pendingPayments ?? 0} />}
           label="Pending Payments"
           onClick={() => navigate('/subscriptions/payments')}
         />
         <MetricCard
           icon={<XCircle size={20} color="#EF4444" />}
           iconBg="rgba(239, 68, 68, 0.12)"
-          value={loading && !stats ? '...' : String(stats?.failedPayments ?? 0)}
+          value={loading && !stats ? '...' : <ErpAnimatedNumber value={stats?.failedPayments ?? 0} />}
           label="Failed Payments"
           onClick={() => navigate('/subscriptions/payments')}
         />
@@ -155,7 +156,7 @@ export const SubscriptionDashboardPage: React.FC = () => {
 const MetricCard: React.FC<{
   icon: React.ReactNode;
   iconBg: string;
-  value: string;
+  value: React.ReactNode;
   label: string;
   onClick: () => void;
 }> = ({ icon, iconBg, value, label, onClick }) => (

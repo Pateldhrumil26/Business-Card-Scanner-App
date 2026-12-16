@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScanX — Interactive Exact UI Mirror (Mobile App + Admin ERP)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --primary: #111827;
+      --primary-light: #1E293B;
+      --primary-dark: #0F172A;
+      --brand-blue: #2563EB;
+      --accent: #1D4ED8;
+      --accent-light: #3B82F6;
+      --hero-start: #1E3A8A;
+      --hero-mid: #2563EB;
+      --hero-end: #3B82F6;
+      --bg: #F4F6FA;
+      --surface: #FFFFFF;
+      --surface-variant: #F3F4F6;
+      --text-primary: #111827;
+      --text-secondary: #6B7280;
+      --text-muted: #9CA3AF;
+      --purple: #9333EA;
+      --purple-tint: #FAF5FF;
+      --blue-tint: #EFF6FF;
+      --green: #059669;
+      --green-tint: #ECFDF5;
+      --amber: #D97706;
+      --amber-tint: #FFFBEB;
+      --danger-tint: #FEF2F2;
+      --danger-border: #FECACA;
+      --error: #DC2626;
+      --border: #E5E7EB;
+      --border-light: #F3F4F6;
+
+      --erp-brand-blue: #056BEB;
+      --erp-bg: #F8FAFC;
+      --erp-text-primary: #0F172A;
+      --erp-text-secondary: #64748B;
+      --erp-text-muted: #94A3B8;
+      --erp-border: #E2E8F0;
+      --erp-border-light: #F1F5F9;
+      --erp-success: #10B981;
+      --erp-warning: #F59E0B;
+      --erp-error: #EF4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0F172A;
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    svg.lucide { display: inline-block; vertical-align: middle; flex-shrink: 0; }
+
+    /* Top Preview Bar */
+    .preview-bar {
+      background: #020617;
+      border-bottom: 1px solid #1E293B;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .preview-brand { display: flex; align-items: center; gap: 10px; color: #FFFFFF; font-weight: 800; font-size: 14px; }
+    .preview-brand img { width: 28px; height: 28px; border-radius: 7px; object-fit: cover; }
+    .mode-pills { display: inline-flex; background: #0F172A; border: 1px solid #1E293B; padding: 4px; border-radius: 12px; gap: 4px; }
+    .mode-btn {
+      border: none; background: transparent; color: #94A3B8; font-family: inherit;
+      font-size: 12.5px; font-weight: 700; padding: 7px 14px; border-radius: 8px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: all 0.16s ease;
+    }
+    .mode-btn.active { background: var(--brand-blue); color: #FFFFFF; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+      z-index: 200;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes scanBeam { 0% { top: 8px; } 50% { top: 82px; } 100% { top: 8px; } }
+    @keyframes pulseRing { 0%, 100% { transform: scale(1); opacity: 0.45; } 50% { transform: scale(1.08); opacity: 0.15; } }
+    .fade-in { animation: fadeSlide 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    /* ================= FLUTTER MOBILE STAGE ================= */
+    .mobile-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px 12px; gap: 12px; }
+    .quick-screen-bar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .qs-btn {
+      border: 1px solid #334155; background: #1E293B; color: #CBD5E1; font-family: inherit;
+      font-size: 11.5px; font-weight: 600; padding: 5px 12px; border-radius: 999px; cursor: pointer; transition: all 0.15s ease;
+    }
+    .qs-btn.active { background: var(--brand-blue); border-color: var(--brand-blue); color: #FFFFFF; }
+
+    .phone-frame {
+      width: 100%; max-width: 404px; height: 824px; background: var(--bg);
+      border-radius: 38px; border: 8px solid #1E293B; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
+      display: flex; flex-direction: column; overflow: hidden; position: relative;
+    }
+
+    .splash-screen {
+      flex: 1; background: linear-gradient(135deg, var(--hero-start) 0%, var(--hero-mid) 55%, var(--hero-end) 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; color: #FFFFFF; padding: 24px; text-align: center;
+    }
+    .splash-logo-wrap { position: relative; width: 116px; height: 116px; display: flex; align-items: center; justify-content: center; }
+    .splash-pulse { position: absolute; inset: 0; border-radius: 30px; border: 2px solid rgba(255, 255, 255, 0.35); animation: pulseRing 1.5s ease-in-out infinite; }
+    .splash-logo-box { width: 96px; height: 96px; border-radius: 24px; background: #FFFFFF; overflow: hidden; position: relative; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28); }
+    .splash-logo-box img { width: 100%; height: 100%; object-fit: cover; }
+    .splash-beam {
+      position: absolute; left: 6px; right: 6px; height: 3px; border-radius: 99px;
+      background: linear-gradient(90deg, transparent, #38BDF8, #FFFFFF, #38BDF8, transparent);
+      box-shadow: 0 0 8px #38BDF8; animation: scanBeam 1.6s ease-in-out infinite;
+    }
+
+    .m-appbar {
+      background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; min-height: 64px;
+    }
+    .m-icon-box {
+      width: 38px; height: 38px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-primary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; position: relative;
+    }
+    .m-receipt-btn {
+      width: 38px; height: 38px; border-radius: 11px; border: 1px solid #DBEAFE;
+      background: #EFF6FF; color: var(--brand-blue); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .m-body { flex: 1; overflow-y: auto; padding: 14px 16px 92px; }
+    .m-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+
+    .hero-card {
+      position: relative; border-radius: 18px; padding: 18px; min-height: 152px;
+      background: linear-gradient(125deg, #020D22 0%, #0A2558 55%, #1D4ED8 100%);
+      color: #FFFFFF; overflow: hidden; margin-bottom: 14px; box-shadow: 0 8px 20px rgba(29, 78, 216, 0.18);
+    }
+    .hero-card img.bg { position: absolute; right: 0; top: 0; height: 100%; opacity: 0.42; pointer-events: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 16px; }
+    .kpi-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 11px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+    .kpi-icon-badge { width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; }
+    .kpi-val { font-size: 19px; font-weight: 800; margin-top: 8px; color: var(--text-primary); }
+    .kpi-lbl { font-size: 11px; color: var(--text-secondary); margin-top: 2px; font-weight: 500; }
+
+    .contact-row {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 11px;
+      display: flex; align-items: center; gap: 11px; margin-bottom: 9px; cursor: pointer;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); transition: transform 0.12s ease;
+    }
+    .contact-row:active { transform: scale(0.985); }
+    .avatar-sq {
+      width: 44px; height: 44px; border-radius: 12px; background: var(--brand-blue); color: #FFFFFF;
+      font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .circle-btn { width: 34px; height: 34px; border-radius: 50%; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+
+    .search-box-wrap { position: relative; margin-bottom: 11px; }
+    .search-box-wrap .search-ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+    .search-box {
+      width: 100%; height: 42px; border-radius: 12px; border: 1px solid var(--border);
+      padding: 0 12px 0 36px; background: var(--surface); font-family: inherit; font-size: 13px; color: var(--text-primary); outline: none;
+    }
+    .chip-row { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; scrollbar-width: none; }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text-primary);
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;
+    }
+    .filter-chip.active { background: var(--brand-blue); border-color: var(--brand-blue); color: #FFFFFF; }
+
+    .expo-3d {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 11px;
+      display: flex; gap: 12px; margin-bottom: 12px; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07), 0 2px 4px rgba(15, 23, 42, 0.04); cursor: pointer;
+    }
+    .expo-thumb {
+      width: 106px; height: 106px; border-radius: 13px; background: linear-gradient(135deg, #1E3A8A, #2563EB);
+      position: relative; overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      color: rgba(255, 255, 255, 0.88); font-weight: 800; font-size: 12px; text-align: center; padding: 6px;
+    }
+    .expo-status {
+      position: absolute; top: 7px; left: 7px; padding: 3px 7px; border-radius: 6px;
+      font-size: 9.5px; font-weight: 800; color: #FFFFFF; background: rgba(6, 95, 70, 0.88); display: inline-flex; align-items: center; gap: 4px;
+    }
+    .expo-status.upcoming { background: rgba(15, 23, 42, 0.8); }
+    .expo-status.closed { background: rgba(100, 116, 139, 0.85); }
+
+    .plan-blue-card {
+      background: linear-gradient(135deg, var(--hero-start) 0%, var(--hero-mid) 55%, var(--hero-end) 100%);
+      border-radius: 22px; border: 2.5px solid #10B981; color: #FFFFFF; overflow: hidden; box-shadow: 0 12px 26px rgba(37, 99, 235, 0.22);
+    }
+    .plan-white-card {
+      background: #FFFFFF; border-radius: 22px; border: 1.5px solid var(--border); color: var(--text-primary); overflow: hidden; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+    }
+    .plan-ribbon {
+      padding: 8px; text-align: center; font-size: 10.5px; font-weight: 800; letter-spacing: 0.6px;
+      background: linear-gradient(90deg, #10B981, #059669); color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .plan-ribbon.gold { background: linear-gradient(90deg, #FBBF24, #F59E0B); color: #0F172A; }
+    .feat-icon-pill { width: 24px; height: 24px; border-radius: 7px; background: rgba(255, 255, 255, 0.18); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    .m-bottom-nav {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 68px; background: #FFFFFF;
+      border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-around; padding: 0 8px 6px; z-index: 10;
+    }
+    .m-nav-item {
+      border: none; background: transparent; font-family: inherit; font-size: 10.5px; font-weight: 600;
+      color: var(--text-secondary); display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; min-width: 52px;
+    }
+    .m-nav-item.active { color: var(--brand-blue); font-weight: 700; }
+    .m-scan-fab {
+      width: 54px; height: 54px; border-radius: 50%; border: 4px solid #FFFFFF;
+      background: linear-gradient(135deg, var(--brand-blue), var(--accent)); color: #FFFFFF;
+      margin-top: -24px; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.38); cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ================= REACT ADMIN ERP SHELL ================= */
+    .erp-shell { flex: 1; display: none; min-height: calc(100vh - 53px); background: var(--erp-bg); color: var(--erp-text-primary); }
+    .erp-sidebar { width: 256px; background: #141D2F; color: #CBD5E1; padding: 16px 12px; display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; transition: width 0.2s ease; }
+    .erp-sidebar.collapsed { width: 72px; }
+    .erp-sidebar.collapsed .hide-collapsed { display: none; }
+    .erp-sec-label { font-size: 10.5px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: 0.07em; padding: 12px 10px 4px; }
+    .erp-nav-link {
+      border: none; background: transparent; color: #CBD5E1; font-family: inherit; font-size: 13px; font-weight: 600;
+      padding: 9px 11px; border-radius: 9px; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 10px; white-space: nowrap;
+    }
+    .erp-nav-link:hover { background: rgba(255, 255, 255, 0.06); color: #FFFFFF; }
+    .erp-nav-link.active { background: rgba(59, 130, 246, 0.18); color: #60A5FA; font-weight: 700; }
+    .erp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .erp-topbar { height: 60px; background: #FFFFFF; border-bottom: 1px solid var(--erp-border); padding: 0 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; position: relative; }
+    .erp-content { padding: 22px 26px; max-width: 1360px; width: 100%; }
+    .erp-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .erp-kpi-card { background: #FFFFFF; border: 1px solid var(--erp-border); border-radius: 12px; padding: 18px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .erp-table-card { background: #FFFFFF; border: 1px solid var(--erp-border); border-radius: 12px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: #F8FAFC; padding: 11px 14px; text-align: left; font-size: 11.5px; color: var(--erp-text-secondary); text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--erp-border); }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--erp-border-light); color: var(--erp-text-primary); }
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge-green { background: #ECFDF5; color: #059669; }
+    .badge-blue { background: #EFF6FF; color: #056BEB; }
+    .badge-amber { background: #FFFBEB; color: #D97706; }
+    .badge-gray { background: #F1F5F9; color: #475569; }
+    .badge-red { background: #FEF2F2; color: #DC2626; }
+
+    .f-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-secondary); margin: 10px 0 5px; }
+    .f-input { width: 100%; height: 40px; border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; font-family: inherit; font-size: 13px; outline: none; background: #FFFFFF; }
+    .f-btn { height: 42px; border: none; border-radius: 11px; background: var(--brand-blue); color: #FFFFFF; font-family: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .f-btn-outline { height: 42px; border: 1px solid var(--border); border-radius: 11px; background: #FFFFFF; color: var(--text-primary); font-family: inherit; font-weight: 700; font-size: 13px; cursor: pointer; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+    .modal-bg { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 90; }
+    .modal-box { width: 100%; max-width: 420px; background: #FFFFFF; border-radius: 20px; padding: 20px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.24); max-height: 90vh; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <div class="preview-bar">
+    <div class="preview-brand">
+      <img src="frontend/assets/images/app_logo.png" alt="ScanX" onerror="this.style.display='none'" />
+      <span>ScanX — Exact Interactive UI Mirror</span>
+    </div>
+    <div class="mode-pills">
+      <button class="mode-btn active" id="modeMobileBtn" onclick="switchPlatform('mobile')">
+        <i data-lucide="smartphone" width="15" height="15"></i> Flutter Mobile App
+      </button>
+      <button class="mode-btn" id="modeErpBtn" onclick="switchPlatform('erp')">
+        <i data-lucide="layout-dashboard" width="15" height="15"></i> React Admin ERP Panel
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= MOBILE APP STAGE ================= -->
+  <div class="mobile-stage" id="mobileStage">
+    <div class="quick-screen-bar">
+      <button class="qs-btn" onclick="setMobileScreen('splash', this)">Splash</button>
+      <button class="qs-btn active" onclick="setMobileScreen('home', this)">Home</button>
+      <button class="qs-btn" onclick="setMobileScreen('expos', this)">Expos</button>
+      <button class="qs-btn" onclick="setMobileScreen('contacts', this)">Contacts</button>
+      <button class="qs-btn" onclick="setMobileScreen('profile', this)">Profile</button>
+      <button class="qs-btn" onclick="setMobileScreen('plans', this)">Upgrade Plans</button>
+    </div>
+    <div class="phone-frame" id="phoneFrame"></div>
+  </div>
+
+  <!-- ================= ADMIN ERP STAGE ================= -->
+  <div class="erp-shell" id="erpStage">
+    <aside class="erp-sidebar" id="erpSidebar">
+      <div style="display:flex;align-items:center;gap:10px;padding:4px 6px 14px;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:10px;">
+        <img src="web/public/app_logo.png" alt="ScanX" style="width:32px;height:32px;border-radius:8px;flex-shrink:0;" onerror="this.style.display='none'" />
+        <div class="hide-collapsed">
+          <div style="font-weight:800;font-size:15.5px;line-height:1.1;color:#FFFFFF;">ScanX</div>
+          <div style="font-size:11px;color:#94A3B8;">Admin ERP Panel</div>
+        </div>
+      </div>
+
+      <div class="hide-collapsed" style="position:relative;margin-bottom:8px;">
+        <i data-lucide="search" width="14" height="14" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#64748B;"></i>
+        <input id="erpNavFilter" oninput="filterErpNav(this.value)" placeholder="Search navigation..." style="width:100%;padding:7px 10px 7px 30px;border-radius:8px;border:1px solid #293548;background:#0F172A;color:#E2E8F0;font-size:12.5px;outline:none;" />
+      </div>
+
+      <button class="erp-nav-link active" data-page="dashboard" data-label="Dashboard" onclick="setErpPage('dashboard', this)"><i data-lucide="layout-dashboard" width="17" height="17"></i><span class="hide-collapsed">Dashboard</span></button>
+      <button class="erp-nav-link" data-page="users" data-label="Users" onclick="setErpPage('users', this)"><i data-lucide="users" width="17" height="17"></i><span class="hide-collapsed">Users</span></button>
+      <button class="erp-nav-link" data-page="cards" data-label="Cards" onclick="setErpPage('cards', this)"><i data-lucide="credit-card" width="17" height="17"></i><span class="hide-collapsed">Cards</span></button>
+      <button class="erp-nav-link" data-page="profile" data-label="Profile" onclick="setErpPage('profile', this)"><i data-lucide="user" width="17" height="17"></i><span class="hide-collapsed">Profile</span></button>
+
+      <div class="erp-sec-label hide-collapsed">Subscriptions</div>
+      <button class="erp-nav-link" data-page="subscriptions" data-label="Subscription Dashboard" onclick="setErpPage('subscriptions', this)"><i data-lucide="crown" width="17" height="17"></i><span class="hide-collapsed">Subscription Dashboard</span></button>
+      <button class="erp-nav-link" data-page="plans" data-label="Plans & Features" onclick="setErpPage('plans', this)"><i data-lucide="sparkles" width="17" height="17"></i><span class="hide-collapsed">Plans &amp; Features</span></button>
+      <button class="erp-nav-link" data-page="customers" data-label="Customer Subscriptions" onclick="setErpPage('customers', this)"><i data-lucide="users" width="17" height="17"></i><span class="hide-collapsed">Customer Subscriptions</span></button>
+      <button class="erp-nav-link" data-page="payments" data-label="Payment History" onclick="setErpPage('payments', this)"><i data-lucide="receipt" width="17" height="17"></i><span class="hide-collapsed">Payment History</span></button>
+
+      <div class="erp-sec-label hide-collapsed">Business Expos</div>
+      <button class="erp-nav-link" data-page="sources" data-label="Expo Websites" onclick="setErpPage('sources', this)"><i data-lucide="globe" width="17" height="17"></i><span class="hide-collapsed">Expo Websites</span></button>
+      <button class="erp-nav-link" data-page="expos" data-label="Live India Expos" onclick="setErpPage('expos', this)"><i data-lucide="calendar" width="17" height="17"></i><span class="hide-collapsed">Live India Expos</span></button>
+    </aside>
+
+    <div class="erp-main">
+      <header class="erp-topbar">
+        <div style="display:flex;align-items:center;gap:12px;flex:1;">
+          <button onclick="document.getElementById('erpSidebar').classList.toggle('collapsed')" style="border:1px solid var(--erp-border);background:#FFFFFF;width:36px;height:36px;border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:var(--erp-text-primary);">
+            <i data-lucide="menu" width="17" height="17"></i>
+          </button>
+          <div style="position:relative;flex:1;max-width:420px;">
+            <i data-lucide="search" width="15" height="15" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94A3B8;"></i>
+            <input id="erpCmdInput" oninput="renderCmdDrop(this.value)" onfocus="renderCmdDrop(this.value)" placeholder="Search pages or jump to..." style="width:100%;height:38px;border-radius:10px;border:1px solid var(--erp-border);padding:0 12px 0 36px;background:#F8FAFC;font-size:13px;outline:none;" />
+            <div id="erpCmdDrop" style="display:none;position:absolute;top:44px;left:0;right:0;background:#FFFFFF;border:1px solid var(--erp-border);border-radius:12px;box-shadow:0 12px 28px rgba(15,23,42,0.12);z-index:50;overflow:hidden;"></div>
+          </div>
+        </div>
+        <div onclick="setErpPage('profile')" style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+          <div style="width:34px;height:34px;border-radius:50%;background:var(--erp-brand-blue);color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12.5px;">A</div>
+          <div>
+            <div style="font-size:12.5px;font-weight:700;color:var(--erp-text-primary);">Admin</div>
+            <div style="font-size:11px;color:var(--erp-text-secondary);">Super Admin</div>
+          </div>
+        </div>
+      </header>
+      <div class="erp-content fade-in" id="erpContent"></div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-bg" id="modalBg" onclick="closeModal()">
+    <div class="modal-box fade-in" onclick="event.stopPropagation()" id="modalBox"></div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toastEl"><i data-lucide="check-circle-2" width="16" height="16" style="color:#10B981;"></i><span id="toastMsg"></span></div>
+
+  <script>
+    /* ================= LIVE STATE ================= */
+    const state = {
+      userName: "patel",
+      userEmail: "pateldhrumil226@gmail.com",
+      activePlanId: "pro",
+      billingCycle: "monthly",
+      planSlide: 2,
+      mobileScreen: "home",
+      expoChip: "All Expos",
+      expoSearch: "",
+      expoMapMode: false,
+      expoFilter: { industry: "All", state: "All", city: "All" },
+      contactSearch: "",
+      activeFolder: "All",
+      folders: ["All", "Expo Leads", "VIP Clients"],
+      ocrPrefs: { a4Pdf: true, autoCrop: true, highAccuracy: true },
+      contacts: [
+        { id: 1, name: "Yash Chauhan", co: "DHYANA", phone: "+91 63521 69596", email: "yash@dhyana.in", folder: "Expo Leads" },
+        { id: 2, name: "Hardik Panchal", co: "INDIA ROTO PLAST", phone: "+91 84013 17515", email: "hardik@indiaroto.com", folder: "VIP Clients" },
+        { id: 3, name: "Chirag Nasare", co: "Shree Gayatri Insulation", phone: "+91 99784 27726", email: "chirag@gayatri.in", folder: "Expo Leads" },
+        { id: 4, name: "Chintan Nandha", co: "DK.CURTAIN", phone: "+91 78020 95097", email: "chintan@dkcurtain.in", folder: "VIP Clients" },
+        { id: 5, name: "Sunnybhai", co: "Shri Siddhivinayak Enterprise", phone: "+91 63549 55982", email: "sunny@siddhi.in", folder: "All" },
+      ],
+      expos: [
+        { id: 1, st: "ONGOING", ind: "Industrial Automation", name: "6th Dahej Industrial Expo 2026", dt: "16–18 Dec 2026", loc: "Near Atali, Dahej GIDC, Dahej, India", city: "Dahej", state: "Gujarat", saved: true, attended: false },
+        { id: 2, st: "UPCOMING", ind: "Industrial Automation", name: "Engiexpo Industrial Engineering Exhibition", dt: "19–21 Dec 2026", loc: "GMDC Ground, Ahmedabad, India", city: "Ahmedabad", state: "Gujarat", saved: true, attended: false },
+        { id: 3, st: "UPCOMING", ind: "Textiles & Apparel", name: "SITEX – Surat International Textile Expo", dt: "09–11 Jan 2027", loc: "SIECC, Sarsana, Surat, India", city: "Surat", state: "Gujarat", saved: false, attended: false },
+        { id: 4, st: "UPCOMING", ind: "Energy & Electrical", name: "ELECRAMA 2027", dt: "20–24 Feb 2027", loc: "India Expo Mart, Greater Noida", city: "Greater Noida", state: "Uttar Pradesh", saved: false, attended: false },
+        { id: 5, st: "CLOSED", ind: "Manufacturing", name: "IMTEX Forming 2026", dt: "10–14 Nov 2026", loc: "BIEC, Bengaluru, Karnataka", city: "Bengaluru", state: "Karnataka", saved: false, attended: true },
+      ],
+      plans: [
+        { id: "free", name: "Free", desc: "Get started with essential business card scanning.", monthly: 0, annual: 0, mLimit: "5 scans/month", yLimit: "60 scans/year", batch: "No Batch", features: ["Single Card Scanning", "Basic Contact CRM", "VCF Export"] },
+        { id: "starter", name: "Starter", desc: "Ideal for solo founders & field sales reps.", monthly: 49, annual: 499, mLimit: "100 scans/month", yLimit: "1500 scans/year", batch: "Batch up to 10 cards", features: ["Batch Card Scanning", "Excel (.xlsx) & CSV Export", "Live Business Expo Detail"] },
+        { id: "pro", name: "ScanX Pro", desc: "Full power for sales teams, exhibitors & heavy networkers.", monthly: 100, annual: 1099, mLimit: "500 scans/month", yLimit: "6000 scans/year", batch: "Batch up to 25 cards", features: ["Batch Card Scanning", "Advanced Excel (.xlsx) Export", "Premium Dashboard Analytics", "Live Business Expo Detail", "Save Expos, Reminders & Calendar"] },
+      ],
+      payments: [
+        { id: "PAY-901", user: "patel", plan: "ScanX Pro (monthly)", date: "15 Dec 2026", amt: 100, status: "PAID" },
+        { id: "PAY-884", user: "patel", plan: "Starter (annual)", date: "15 Dec 2026", amt: 499, status: "PAID" },
+        { id: "PAY-742", user: "patel", plan: "ScanX Pro (monthly)", date: "08 Dec 2026", amt: 299, status: "PAID" },
+      ],
+      erpPage: "dashboard",
+      erpSearch: "",
+      erpUsers: [
+        { id: 1, name: "Jaymin Parmar", email: "jaymin@codnestx.com", plan: "Free", status: "Active", scans: 5 },
+        { id: 2, name: "patel", email: "pateldhrumil226@gmail.com", plan: "ScanX Pro", status: "Active", scans: 11 },
+        { id: 3, name: "Rohan Mehta", email: "rohan@apexmachinery.in", plan: "Starter", status: "Active", scans: 42 },
+      ],
+      erpSources: [
+        { id: 1, name: "10times India", url: "https://10times.com/india/tradeshows", status: "Active", lastSync: "16 Dec 2026" },
+        { id: 2, name: "India Trade Fair Portal", url: "https://indiatradefair.com", status: "Active", lastSync: "16 Dec 2026" },
+      ],
+    };
+
+    function refreshIcons() {
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toastEl");
+      document.getElementById("toastMsg").textContent = msg;
+      el.style.display = "flex";
+      refreshIcons();
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2600);
+    }
+
+    function initials(name) {
+      return (name || "U").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+    }
+
+    function switchPlatform(mode) {
+      document.getElementById("modeMobileBtn").classList.toggle("active", mode === "mobile");
+      document.getElementById("modeErpBtn").classList.toggle("active", mode === "erp");
+      document.getElementById("mobileStage").style.display = mode === "mobile" ? "flex" : "none";
+      document.getElementById("erpStage").style.display = mode === "erp" ? "flex" : "none";
+      if (mode === "erp") renderErp();
+      refreshIcons();
+    }
+
+    function setMobileScreen(screen, btn) {
+      state.mobileScreen = screen;
+      document.querySelectorAll(".qs-btn").forEach((b) => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      else {
+        const m = [...document.querySelectorAll(".qs-btn")].find((b) => b.getAttribute("onclick")?.includes(`'${screen}'`));
+        if (m) m.classList.add("active");
+      }
+      renderMobile();
+      refreshIcons();
+    }
+
+    function openModal(html) {
+      document.getElementById("modalBox").innerHTML = html;
+      document.getElementById("modalBg").style.display = "flex";
+      refreshIcons();
+    }
+    function closeModal() { document.getElementById("modalBg").style.display = "none"; }
+
+    /* ================= MOBILE MODALS ================= */
+    function openQuickScanSheet() {
+      openModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div>
+            <div style="font-size:17px;font-weight:800;">Quick Scan</div>
+            <div style="font-size:12px;color:var(--text-secondary);">Choose how you want to capture cards</div>
+          </div>
+          <button onclick="closeModal()" style="border:none;background:var(--surface-variant);width:32px;height:32px;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;"><i data-lucide="x" width="16" height="16"></i></button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div onclick="simulateScan(false)" style="border:1px solid var(--border);border-radius:16px;padding:14px;cursor:pointer;">
+            <div style="width:40px;height:40px;border-radius:12px;background:var(--blue-tint);color:var(--brand-blue);display:flex;align-items:center;justify-content:center;margin-bottom:10px;"><i data-lucide="id-card" width="20" height="20"></i></div>
+            <div style="font-weight:700;font-size:14px;">Business Card</div>
+            <div style="font-size:11.5px;color:var(--text-secondary);margin-top:3px;">489/500 scans left</div>
+          </div>
+          <div onclick="simulateScan(true)" style="border:1px solid var(--border);border-radius:16px;padding:14px;cursor:pointer;">
+            <div style="width:40px;height:40px;border-radius:12px;background:var(--purple-tint);color:var(--purple);display:flex;align-items:center;justify-content:center;margin-bottom:10px;"><i data-lucide="layers" width="20" height="20"></i></div>
+            <div style="font-weight:700;font-size:14px;">Batch Cards</div>
+            <div style="font-size:11.5px;color:var(--text-secondary);margin-top:3px;">Scan up to 25 cards</div>
+          </div>
+        </div>
+      `);
+    }
+
+    function simulateScan(isBatch) {
+      const id = Date.now();
+      state.contacts.unshift({
+        id,
+        name: isBatch ? "Karan Shah (Batch)" : "Aarav Patel",
+        co: isBatch ? "Bharat Automation" : "Nexa Tech Solutions",
+        phone: "+91 98250 11223",
+        email: "contact@nexatech.in",
+        folder: "Expo Leads",
+      });
+      closeModal();
+      renderMobile();
+      refreshIcons();
+      showToast(isBatch ? "Batch scan extracted & saved contact!" : "AI OCR extracted & saved new contact!");
+    }
+
+    function openContactModal(id) {
+      const c = state.contacts.find((x) => x.id === id);
+      if (!c) return;
+      openModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="avatar-sq">${initials(c.name)}</div>
+            <div>
+              <div style="font-size:16px;font-weight:800;">${c.name}</div>
+              <div style="font-size:12.5px;color:var(--text-secondary);">${c.co}</div>
+            </div>
+          </div>
+          <button onclick="closeModal()" style="border:none;background:var(--surface-variant);width:32px;height:32px;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;"><i data-lucide="x" width="16" height="16"></i></button>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px;display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;gap:8px;"><i data-lucide="phone" width="15" height="15" style="color:var(--brand-blue);"></i><span>${c.phone}</span></div>
+          <div style="display:flex;align-items:center;gap:8px;"><i data-lucide="mail" width="15" height="15" style="color:var(--brand-blue);"></i><span>${c.email || '—'}</span></div>
+          <div style="display:flex;align-items:center;gap:8px;"><i data-lucide="folder" width="15" height="15" style="color:var(--brand-blue);"></i><span>${c.folder}</span></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="f-btn" style="flex:1;" onclick="showToast('Calling ${c.phone}...')"><i data-lucide="phone" width="15" height="15"></i> Call</button>
+          <button class="f-btn-outline" onclick="openEditContactModal(${c.id})"><i data-lucide="pencil" width="15" height="15"></i> Edit</button>
+          <button class="f-btn-outline" style="color:var(--error);border-color:var(--danger-border);" onclick="deleteContact(${c.id})"><i data-lucide="trash-2" width="15" height="15"></i></button>
+        </div>
+      `);
+    }
+
+    function openEditContactModal(id) {
+      const c = state.contacts.find((x) => x.id === id);
+      if (!c) return;
+      openModal(`
+        <h3 style="font-size:17px;font-weight:800;margin-bottom:8px;">Edit Contact</h3>
+        <label class="f-label">Full Name</label><input id="ecName" class="f-input" value="${c.name}" />
+        <label class="f-label">Company</label><input id="ecCo" class="f-input" value="${c.co}" />
+        <label class="f-label">Mobile Number</label><input id="ecPhone" class="f-input" value="${c.phone}" />
+        <div style="display:flex;gap:8px;margin-top:14px;">
+          <button class="f-btn-outline" style="flex:1;" onclick="closeModal()">Cancel</button>
+          <button class="f-btn" style="flex:1;" onclick="saveContactEdit(${c.id})">Save</button>
+        </div>
+      `);
+    }
+
+    function saveContactEdit(id) {
+      const c = state.contacts.find((x) => x.id === id);
+      if (c) {
+        c.name = document.getElementById("ecName").value.trim() || c.name;
+        c.co = document.getElementById("ecCo").value.trim() || c.co;
+        c.phone = document.getElementById("ecPhone").value.trim() || c.phone;
+      }
+      closeModal(); renderMobile(); refreshIcons(); showToast("Contact updated");
+    }
+
+    function deleteContact(id) {
+      state.contacts = state.contacts.filter((x) => x.id !== id);
+      closeModal(); renderMobile(); refreshIcons(); showToast("Contact deleted");
+    }
+
+    function openExpoFilterSheet() {
+      const industries = ["All", ...new Set(state.expos.map((e) => e.ind))];
+      const states = ["All", ...new Set(state.expos.map((e) => e.state))];
+      const cities = ["All", ...new Set(state.expos.filter((e) => state.expoFilter.state === "All" || e.state === state.expoFilter.state).map((e) => e.city))];
+      openModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div style="font-size:17px;font-weight:800;">Filter Business Expos</div>
+          <button onclick="state.expoFilter={industry:'All',state:'All',city:'All'};closeModal();renderMobile();refreshIcons();showToast('Filters reset');" style="border:none;background:none;color:var(--brand-blue);font-weight:700;font-size:13px;cursor:pointer;">Reset All</button>
+        </div>
+        <label class="f-label">Industry Sector</label>
+        <select id="efInd" class="f-input">${industries.map((i) => `<option ${state.expoFilter.industry === i ? 'selected' : ''}>${i}</option>`).join("")}</select>
+        <label class="f-label">Indian State</label>
+        <select id="efState" class="f-input">${states.map((s) => `<option ${state.expoFilter.state === s ? 'selected' : ''}>${s}</option>`).join("")}</select>
+        <label class="f-label">Indian City</label>
+        <select id="efCity" class="f-input">${cities.map((c) => `<option ${state.expoFilter.city === c ? 'selected' : ''}>${c}</option>`).join("")}</select>
+        <button class="f-btn" style="width:100%;margin-top:16px;" onclick="state.expoFilter={industry:document.getElementById('efInd').value,state:document.getElementById('efState').value,city:document.getElementById('efCity').value};closeModal();renderMobile();refreshIcons();">Apply Filters</button>
+      `);
+    }
+
+    function openExpoDetail(id) {
+      const x = state.expos.find((e) => e.id === id);
+      if (!x) return;
+      openModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span class="badge badge-blue">${x.ind}</span>
+          <button onclick="closeModal()" style="border:none;background:var(--surface-variant);width:32px;height:32px;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;"><i data-lucide="x" width="16" height="16"></i></button>
+        </div>
+        <h3 style="font-size:17px;font-weight:800;margin-bottom:6px;">${x.name}</h3>
+        <div style="font-size:12.5px;color:var(--text-secondary);display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
+          <div><i data-lucide="calendar" width="13" height="13"></i> ${x.dt}</div>
+          <div><i data-lucide="map-pin" width="13" height="13"></i> ${x.loc}</div>
+          <div><i data-lucide="building-2" width="13" height="13"></i> ${x.city}, ${x.state}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="f-btn" style="flex:1;" onclick="toggleExpoSave(${x.id});openExpoDetail(${x.id});">${x.saved ? 'Saved ✓' : 'Save Expo'}</button>
+          <button class="f-btn-outline" onclick="xToggleAttended(${x.id});openExpoDetail(${x.id});">${x.attended ? 'Attended ✓' : 'Mark Attended'}</button>
+          <button class="f-btn-outline" onclick="showToast('Reminder added for ${x.dt}')"><i data-lucide="bell" width="15" height="15"></i></button>
+        </div>
+      `);
+    }
+
+    function toggleExpoSave(id) {
+      const x = state.expos.find((e) => e.id === id);
+      if (x) { x.saved = !x.saved; showToast(x.saved ? "Expo saved" : "Removed from saved"); }
+      renderMobile(); refreshIcons();
+    }
+    function xToggleAttended(id) {
+      const x = state.expos.find((e) => e.id === id);
+      if (x) { x.attended = !x.attended; showToast(x.attended ? "Marked as attended" : "Unmarked attended"); }
+      renderMobile(); refreshIcons();
+    }
+
+    function openExportModal() {
+      openModal(`
+        <h3 style="font-size:17px;font-weight:800;margin-bottom:6px;">Export Contacts</h3>
+        <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:14px;">Choose export format for ${state.contacts.length} contacts</p>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="f-btn" onclick="downloadContactsCsv();closeModal();"><i data-lucide="file-spreadsheet" width="16" height="16"></i> Export CSV (.csv)</button>
+          <button class="f-btn-outline" onclick="closeModal();showToast('Excel (.xlsx) export downloaded');"><i data-lucide="table" width="16" height="16"></i> Export Advanced Excel (.xlsx)</button>
+          <button class="f-btn-outline" onclick="closeModal();showToast('vCard (.vcf) export downloaded');"><i data-lucide="contact-round" width="16" height="16"></i> Export vCard (.vcf)</button>
+        </div>
+      `);
+    }
+
+    function downloadContactsCsv() {
+      const rows = [["Name", "Company", "Phone", "Email"], ...state.contacts.map((c) => [c.name, c.co, c.phone, c.email])];
+      const csv = rows.map((r) => r.map((v) => `"${String(v || '').replace(/"/g, '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = "scanx_contacts.csv";
+      a.click();
+      showToast("Contacts exported to scanx_contacts.csv");
+    }
+
+    function openFolderModal() {
+      openModal(`
+        <h3 style="font-size:17px;font-weight:800;margin-bottom:10px;">Contact Folders</h3>
+        <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:12px;">
+          ${state.folders.map((f) => `
+            <button onclick="state.activeFolder='${f}';closeModal();renderMobile();refreshIcons();" style="padding:10px 12px;border-radius:10px;border:1px solid ${state.activeFolder === f ? 'var(--brand-blue)' : 'var(--border)'};background:${state.activeFolder === f ? 'var(--blue-tint)' : '#fff'};text-align:left;font-weight:700;cursor:pointer;">${f}</button>
+          `).join("")}
+        </div>
+        <div style="display:flex;gap:8px;">
+          <input id="newFolderInp" class="f-input" placeholder="New folder name..." />
+          <button class="f-btn" onclick="const v=document.getElementById('newFolderInp').value.trim();if(v){state.folders.push(v);state.activeFolder=v;closeModal();renderMobile();refreshIcons();showToast('Folder created');}">Add</button>
+        </div>
+      `);
+    }
+
+    function openValiditySheet() {
+      const activePlan = state.plans.find((p) => p.id === state.activePlanId) || state.plans[2];
+      openModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <div style="font-size:17px;font-weight:800;">Plan Validity &amp; Payment History</div>
+          <button onclick="closeModal()" style="border:none;background:var(--surface-variant);width:32px;height:32px;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;"><i data-lucide="x" width="16" height="16"></i></button>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:13px;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-secondary);">Current Plan</span><strong>${activePlan.name}</strong></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-secondary);">Purchase Date</span><strong>15 Dec 2026</strong></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-secondary);">Expiry Date</span><strong style="color:var(--green);">08 Mar 2028</strong></div>
+        </div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Recent Payments</div>
+        ${state.payments.map((p) => `
+          <div style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div><div style="font-size:13px;font-weight:700;">${p.plan}</div><div style="font-size:11.5px;color:var(--text-secondary);">${p.date}</div></div>
+            <span style="font-size:12px;font-weight:800;color:var(--green);">₹${p.amt} • ${p.status}</span>
+          </div>
+        `).join("")}
+      `);
+    }
+
+    function openEditProfileModal() {
+      openModal(`
+        <h3 style="font-size:17px;font-weight:800;margin-bottom:8px;">Edit Profile</h3>
+        <label class="f-label">Display Name</label><input id="epName" class="f-input" value="${state.userName}" />
+        <label class="f-label">Email</label><input id="epEmail" class="f-input" value="${state.userEmail}" />
+        <div style="display:flex;gap:8px;margin-top:14px;">
+          <button class="f-btn-outline" style="flex:1;" onclick="closeModal()">Cancel</button>
+          <button class="f-btn" style="flex:1;" onclick="state.userName=document.getElementById('epName').value.trim()||state.userName;state.userEmail=document.getElementById('epEmail').value.trim()||state.userEmail;closeModal();renderMobile();refreshIcons();showToast('Profile updated');">Save</button>
+        </div>
+      `);
+    }
+
+    function openPasswordModal() {
+      openModal(`
+        <h3 style="font-size:17px;font-weight:800;margin-bottom:8px;">Change Password</h3>
+        <label class="f-label">Current Password</label><input type="password" class="f-input" value="••••••••" />
+        <label class="f-label">New Password</label><input id="np1" type="password" class="f-input" placeholder="Min 6 characters" />
+        <div style="display:flex;gap:8px;margin-top:14px;">
+          <button class="f-btn-outline" style="flex:1;" onclick="closeModal()">Cancel</button>
+          <button class="f-btn" style="flex:1;" onclick="closeModal();showToast('Password updated successfully');">Update</button>
+        </div>
+      `);
+    }
+
+    function openOcrPrefsModal() {
+      openModal(`
+        <h3 style="font-size:17px;font-weight:800;margin-bottom:10px;">Export &amp; OCR Preferences</h3>
+        ${[
+          { k: "a4Pdf", lbl: "A4 White PDF Background" },
+          { k: "autoCrop", lbl: "Auto-Crop Business Card" },
+          { k: "highAccuracy", lbl: "Gemini High-Accuracy OCR" },
+        ].map((o) => `
+          <label style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border-light);font-size:13.5px;font-weight:600;cursor:pointer;">
+            <span>${o.lbl}</span>
+            <input type="checkbox" ${state.ocrPrefs[o.k] ? "checked" : ""} onchange="state.ocrPrefs['${o.k}']=this.checked;showToast('Preference saved');" />
+          </label>
+        `).join("")}
+        <button class="f-btn" style="width:100%;margin-top:14px;" onclick="closeModal()">Done</button>
+      `);
+    }
+
+    function openRazorpayModal(plan) {
+      const price = state.billingCycle === "annual" ? plan.annual : plan.monthly;
+      if (price === 0) {
+        state.activePlanId = plan.id;
+        renderMobile(); refreshIcons();
+        showToast("Switched to Free plan");
+        return;
+      }
+      openModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div style="font-size:16px;font-weight:800;">Razorpay Secure Checkout</div>
+          <button onclick="closeModal()" style="border:none;background:var(--surface-variant);width:30px;height:30px;border-radius:999px;cursor:pointer;"><i data-lucide="x" width="15" height="15"></i></button>
+        </div>
+        <div style="background:var(--blue-tint);border-radius:14px;padding:14px;margin-bottom:14px;">
+          <div style="font-size:12px;color:var(--brand-blue);font-weight:700;">ScanX Technologies</div>
+          <div style="font-size:22px;font-weight:800;margin-top:4px;">₹${price}</div>
+          <div style="font-size:12.5px;color:var(--text-secondary);">${plan.name} • ${state.billingCycle}</div>
+        </div>
+        <button class="f-btn" style="width:100%;background:var(--green);" onclick="completePayment('${plan.id}','${plan.name}',${price})">Pay ₹${price} Now</button>
+      `);
+    }
+
+    function completePayment(id, name, price) {
+      state.activePlanId = id;
+      state.payments.unshift({ id: "PAY-" + Math.floor(100 + Math.random() * 899), user: state.userName, plan: `${name} (${state.billingCycle})`, date: "16 Dec 2026", amt: price, status: "PAID" });
+      closeModal(); renderMobile(); refreshIcons();
+      showToast(`Payment verified! ${name} is now active.`);
+    }
+
+    /* ================= RENDER MOBILE ================= */
+    function renderMobile() {
+      const el = document.getElementById("phoneFrame");
+
+      if (state.mobileScreen === "splash") {
+        el.innerHTML = `
+          <div class="splash-screen fade-in">
+            <div class="splash-logo-wrap">
+              <div class="splash-pulse"></div>
+              <div class="splash-logo-box"><img src="frontend/assets/images/app_logo.png" alt="ScanX" /><div class="splash-beam"></div></div>
+            </div>
+            <h1 style="font-size:30px;font-weight:800;margin-top:24px;letter-spacing:-0.5px;">ScanX</h1>
+            <p style="font-size:13px;opacity:0.86;margin-top:6px;">AI Business Card Scanner &amp; Smart CRM</p>
+            <button onclick="setMobileScreen('home')" style="margin-top:34px;border:none;background:rgba(255,255,255,0.2);color:#FFFFFF;padding:10px 18px;border-radius:999px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+              Enter App <i data-lucide="arrow-right" width="15" height="15"></i>
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const navHtml = `
+        <div class="m-bottom-nav">
+          <button class="m-nav-item ${state.mobileScreen === 'home' ? 'active' : ''}" onclick="setMobileScreen('home')"><i data-lucide="house" width="20" height="20"></i><span>Home</span></button>
+          <button class="m-nav-item ${state.mobileScreen === 'expos' ? 'active' : ''}" onclick="setMobileScreen('expos')"><i data-lucide="calendar" width="20" height="20"></i><span>Expos</span></button>
+          <button class="m-scan-fab" onclick="openQuickScanSheet()"><i data-lucide="scan-line" width="23" height="23"></i></button>
+          <button class="m-nav-item ${state.mobileScreen === 'contacts' ? 'active' : ''}" onclick="setMobileScreen('contacts')"><i data-lucide="id-card" width="20" height="20"></i><span>Contacts</span></button>
+          <button class="m-nav-item ${state.mobileScreen === 'profile' || state.mobileScreen === 'plans' ? 'active' : ''}" onclick="setMobileScreen('profile')"><i data-lucide="user-round" width="20" height="20"></i><span>Profile</span></button>
+        </div>
+      `;
+
+      if (state.mobileScreen === "home") {
+        const companies = new Set(state.contacts.map((c) => c.co)).size;
+        el.innerHTML = `
+          <div class="m-appbar fade-in">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:38px;height:38px;border-radius:50%;background:var(--brand-blue);color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;">${initials(state.userName)}</div>
+              <div>
+                <div style="font-size:16px;font-weight:800;line-height:1.15;">Hello, ${state.userName}</div>
+                <div style="font-size:11px;color:var(--text-secondary);">ScanX Smart Workspace •</div>
+              </div>
+            </div>
+            <button class="m-icon-box" onclick="showToast('All contacts synced to cloud')" title="Sync"><i data-lucide="refresh-cw" width="16" height="16"></i></button>
+          </div>
+          <div class="m-body fade-in">
+            <div class="hero-card">
+              <img class="bg" src="frontend/assets/images/hero_bg.png" alt="" onerror="this.style.display='none'" />
+              <div style="position:relative;z-index:1;">
+                <span style="display:inline-flex;align-items:center;gap:5px;font-size:10.5px;background:rgba(255,255,255,0.16);padding:4px 9px;border-radius:999px;font-weight:700;"><i data-lucide="sparkles" width="12" height="12"></i> AI-Powered Scanner</span>
+                <h2 style="font-size:20px;font-weight:800;margin-top:10px;">Scan Anything in Seconds</h2>
+                <p style="font-size:12px;opacity:0.86;margin-top:4px;max-width:235px;">Capture and extract business card contact details with instant AI OCR.</p>
+                <button onclick="openQuickScanSheet()" style="margin-top:12px;border:none;background:#FFFFFF;color:#0F172A;padding:8px 14px;border-radius:10px;font-weight:700;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">Start Quick Scan <i data-lucide="chevron-right" width="14" height="14"></i></button>
+              </div>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi-tile"><div class="kpi-icon-badge" style="background:var(--blue-tint);color:var(--brand-blue);"><i data-lucide="id-card" width="16" height="16"></i></div><div class="kpi-val">${state.contacts.length + 6}</div><div class="kpi-lbl">Cards Scanned</div></div>
+              <div class="kpi-tile"><div class="kpi-icon-badge" style="background:var(--green-tint);color:var(--green);"><i data-lucide="users" width="16" height="16"></i></div><div class="kpi-val">${state.contacts.length}</div><div class="kpi-lbl">Saved Contacts</div></div>
+              <div class="kpi-tile"><div class="kpi-icon-badge" style="background:var(--purple-tint);color:var(--purple);"><i data-lucide="building-2" width="16" height="16"></i></div><div class="kpi-val">${companies}</div><div class="kpi-lbl">Companies</div></div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;">
+              <span style="font-size:11px;font-weight:800;letter-spacing:0.6px;color:var(--text-secondary);">RECENT CONTACTS</span>
+              <button onclick="setMobileScreen('contacts')" style="border:none;background:none;color:var(--brand-blue);font-weight:700;font-size:12px;cursor:pointer;">View All</button>
+            </div>
+            ${state.contacts.slice(0, 3).map((c) => `
+              <div class="contact-row" onclick="openContactModal(${c.id})">
+                <div class="avatar-sq">${initials(c.name)}</div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-weight:700;font-size:14px;">${c.name}</div>
+                  <div style="font-size:12px;color:var(--text-secondary);">${c.co}</div>
+                  <div style="font-size:11.5px;color:var(--text-muted);">${c.phone}</div>
+                </div>
+                <button class="circle-btn" style="background:var(--blue-tint);color:var(--brand-blue);" onclick="event.stopPropagation();showToast('Calling ${c.phone}...')"><i data-lucide="phone" width="15" height="15"></i></button>
+                <button class="circle-btn" style="background:var(--surface-variant);color:#374151;" onclick="event.stopPropagation();openContactModal(${c.id})"><i data-lucide="eye" width="15" height="15"></i></button>
+              </div>
+            `).join("")}
+          </div>
+          ${navHtml}
+        `;
+      } else if (state.mobileScreen === "expos") {
+        const savedCount = state.expos.filter((e) => e.saved).length;
+        const q = state.expoSearch.trim().toLowerCase();
+        const filteredExpos = state.expos.filter((e) => {
+          if (state.expoChip === "Ongoing" && e.st !== "ONGOING") return false;
+          if (state.expoChip === "Upcoming" && e.st !== "UPCOMING") return false;
+          if (state.expoChip === "Closed" && e.st !== "CLOSED") return false;
+          if (state.expoChip.startsWith("Saved") && !e.saved) return false;
+          if (state.expoChip === "Attended" && !e.attended) return false;
+          if (state.expoFilter.industry !== "All" && e.ind !== state.expoFilter.industry) return false;
+          if (state.expoFilter.state !== "All" && e.state !== state.expoFilter.state) return false;
+          if (state.expoFilter.city !== "All" && e.city !== state.expoFilter.city) return false;
+          if (q && !`${e.name} ${e.city} ${e.state} ${e.ind}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        el.innerHTML = `
+          <div class="m-appbar fade-in">
+            <div>
+              <div style="font-size:17px;font-weight:800;display:flex;align-items:center;gap:6px;">India Business Expos <span style="font-size:10px;background:var(--green-tint);color:var(--green);padding:2px 7px;border-radius:999px;font-weight:700;">● Live</span></div>
+              <div style="font-size:11px;color:var(--text-secondary);">Live Indian trade fairs, exhibitions &amp; B2B events</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:7px;">
+              <button class="m-icon-box" onclick="openExpoFilterSheet()" title="Filter Expos"><i data-lucide="sliders-horizontal" width="16" height="16"></i></button>
+              <button onclick="state.expoMapMode=!state.expoMapMode;renderMobile();refreshIcons();" style="border:1px solid var(--border);background:${state.expoMapMode ? 'var(--brand-blue)' : '#FFFFFF'};color:${state.expoMapMode ? '#FFFFFF' : 'var(--text-primary)'};height:38px;padding:0 11px;border-radius:11px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+                <i data-lucide="${state.expoMapMode ? 'list' : 'map'}" width="15" height="15"></i> ${state.expoMapMode ? 'List' : 'Map'}
+              </button>
+            </div>
+          </div>
+          <div class="m-body fade-in">
+            <div class="search-box-wrap">
+              <i class="search-ic" data-lucide="search" width="16" height="16"></i>
+              <input class="search-box" value="${state.expoSearch}" oninput="state.expoSearch=this.value;renderMobile();refreshIcons();" placeholder="Search India expos by name, city, state, industry..." />
+            </div>
+            <div class="chip-row">
+              ${["All Expos", "Ongoing", "Upcoming", "Closed", `Saved (${savedCount})`, "Attended"].map((chip) => `
+                <button class="filter-chip ${state.expoChip === chip ? 'active' : ''}" onclick="state.expoChip='${chip}';renderMobile();refreshIcons();">${chip}</button>
+              `).join("")}
+            </div>
+            ${state.expoMapMode ? `
+              <div style="height:460px;border-radius:18px;background:linear-gradient(135deg,#DBEAFE,#EFF6FF);border:1px solid var(--border);padding:16px;display:flex;flex-direction:column;justify-content:space-between;">
+                <div style="font-size:13px;font-weight:800;color:var(--hero-start);display:flex;align-items:center;gap:6px;"><i data-lucide="map-pin" width="16" height="16"></i> India Expo Map (${filteredExpos.length} pins)</div>
+                <div style="display:flex;flex-direction:column;gap:8px;overflow:auto;">
+                  ${filteredExpos.map((e) => `
+                    <button onclick="openExpoDetail(${e.id})" style="background:#FFFFFF;border:1px solid var(--border);border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">
+                      <div><div style="font-weight:700;font-size:13px;">${e.name}</div><div style="font-size:11.5px;color:var(--text-secondary);">${e.city}, ${e.state}</div></div>
+                      <i data-lucide="chevron-right" width="16" height="16" style="color:var(--brand-blue);"></i>
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
+            ` : `
+              <div style="font-size:11px;font-weight:800;letter-spacing:0.6px;color:var(--text-primary);margin-bottom:8px;">FEATURED TRADE SHOWS</div>
+              <div onclick="openExpoDetail(2)" style="height:165px;border-radius:18px;background:linear-gradient(135deg,#0F172A,#1D4ED8);color:#FFFFFF;padding:14px;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:14px;cursor:pointer;">
+                <span style="align-self:flex-start;background:rgba(15,23,42,0.68);padding:4px 9px;border-radius:8px;font-size:10.5px;font-weight:700;">Upcoming • 19–21 Dec 2026</span>
+                <div>
+                  <div style="font-size:16px;font-weight:800;">Engiexpo Industrial Engineering Exhibition</div>
+                  <div style="font-size:11.5px;opacity:0.88;margin-top:4px;display:flex;align-items:center;gap:4px;"><i data-lucide="map-pin" width="12" height="12"></i> Ahmedabad, India</div>
+                </div>
+              </div>
+              <div style="font-size:11px;font-weight:800;letter-spacing:0.6px;color:var(--text-primary);margin-bottom:8px;">ALL EXPOS &amp; TRADE FAIRS (${filteredExpos.length})</div>
+              ${filteredExpos.length === 0 ? `<div class="m-card" style="text-align:center;padding:24px;color:var(--text-secondary);font-size:13px;">No expos match your filters.</div>` : filteredExpos.map((x) => `
+                <div class="expo-3d" onclick="openExpoDetail(${x.id})">
+                  <div class="expo-thumb">
+                    <span class="expo-status ${x.st === 'UPCOMING' ? 'upcoming' : x.st === 'CLOSED' ? 'closed' : ''}">${x.st}</span>
+                    <span>${x.city}</span>
+                  </div>
+                  <div style="flex:1;min-width:0;">
+                    <span style="display:inline-block;padding:3px 9px;border-radius:999px;background:var(--blue-tint);color:var(--brand-blue);font-size:10.5px;font-weight:700;">${x.ind}</span>
+                    <div style="font-size:13.5px;font-weight:800;margin-top:5px;color:var(--text-primary);">${x.name}</div>
+                    <div style="font-size:11.5px;color:var(--text-secondary);margin-top:4px;display:flex;align-items:center;gap:5px;"><i data-lucide="calendar" width="12" height="12"></i> ${x.dt}</div>
+                    <div style="font-size:11.5px;color:var(--text-secondary);margin-top:3px;display:flex;align-items:center;gap:5px;"><i data-lucide="map-pin" width="12" height="12"></i> <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${x.loc}</span></div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+                      <span style="font-size:11.5px;font-weight:600;color:var(--text-secondary);display:inline-flex;align-items:center;gap:4px;"><i data-lucide="building-2" width="12" height="12"></i> ${x.city}</span>
+                      <div style="display:inline-flex;align-items:center;gap:8px;">
+                        <span style="font-size:11px;font-weight:700;border:1px solid #CBD5E1;padding:4px 9px;border-radius:8px;color:var(--text-primary);">View Details</span>
+                        <button onclick="event.stopPropagation();toggleExpoSave(${x.id})" style="border:none;background:none;cursor:pointer;color:${x.saved ? 'var(--brand-blue)' : 'var(--text-secondary)'};display:flex;"><i data-lucide="bookmark" width="16" height="16"></i></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `).join("")}
+            `}
+          </div>
+          ${navHtml}
+        `;
+      } else if (state.mobileScreen === "contacts") {
+        const q = state.contactSearch.trim().toLowerCase();
+        const list = state.contacts.filter((c) => {
+          if (state.activeFolder !== "All" && c.folder !== state.activeFolder) return false;
+          if (q && !`${c.name} ${c.co} ${c.phone}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        el.innerHTML = `
+          <div class="m-appbar fade-in">
+            <div style="font-size:18px;font-weight:800;">Contacts CRM (${list.length})</div>
+            <div style="display:flex;gap:7px;">
+              <button class="m-icon-box" onclick="openFolderModal()" title="Folders"><i data-lucide="folder" width="16" height="16"></i></button>
+              <button onclick="openExportModal()" style="border:1px solid var(--border);background:#FFFFFF;height:38px;padding:0 11px;border-radius:10px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><i data-lucide="download" width="14" height="14"></i> Export</button>
+            </div>
+          </div>
+          <div class="m-body fade-in">
+            <div class="search-box-wrap">
+              <i class="search-ic" data-lucide="search" width="16" height="16"></i>
+              <input class="search-box" value="${state.contactSearch}" oninput="state.contactSearch=this.value;renderMobile();refreshIcons();" placeholder="Search contacts, companies, mobile..." />
+            </div>
+            ${state.activeFolder !== "All" ? `<div style="margin-bottom:10px;font-size:12px;font-weight:700;color:var(--brand-blue);display:flex;justify-content:space-between;"><span>Folder: ${state.activeFolder}</span><button onclick="state.activeFolder='All';renderMobile();refreshIcons();" style="border:none;background:none;color:var(--text-secondary);cursor:pointer;">Clear</button></div>` : ""}
+            ${list.map((c) => `
+              <div class="contact-row" onclick="openContactModal(${c.id})">
+                <div class="avatar-sq">${initials(c.name)}</div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-weight:700;font-size:14px;">${c.name}</div>
+                  <div style="font-size:12px;color:var(--text-secondary);">${c.co}</div>
+                  <div style="font-size:11.5px;color:var(--text-muted);">${c.phone}</div>
+                </div>
+                <button class="circle-btn" style="background:var(--blue-tint);color:var(--brand-blue);" onclick="event.stopPropagation();showToast('Calling ${c.phone}...')"><i data-lucide="phone" width="15" height="15"></i></button>
+                <button class="circle-btn" style="background:var(--surface-variant);color:#374151;" onclick="event.stopPropagation();openContactModal(${c.id})"><i data-lucide="eye" width="15" height="15"></i></button>
+              </div>
+            `).join("")}
+          </div>
+          ${navHtml}
+        `;
+      } else if (state.mobileScreen === "profile") {
+        const activePlan = state.plans.find((p) => p.id === state.activePlanId) || state.plans[2];
+        el.innerHTML = `
+          <div class="m-appbar fade-in">
+            <div><div style="font-size:18px;font-weight:800;">Profile &amp; Settings</div><div style="font-size:11px;color:var(--text-secondary);">Account, subscription &amp; export preferences</div></div>
+          </div>
+          <div class="m-body fade-in">
+            <div class="m-card" style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+              <div style="width:52px;height:52px;border-radius:50%;background:var(--brand-blue);color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;flex-shrink:0;">${initials(state.userName)}</div>
+              <div>
+                <div style="font-weight:800;font-size:15px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;">${state.userName} <span class="badge badge-blue">${activePlan.name.toUpperCase()} PLAN</span></div>
+                <div style="font-size:12px;color:var(--text-secondary);">${state.userEmail}</div>
+                <div style="font-size:11px;color:var(--green);font-weight:700;margin-top:2px;">Cloud Backup Active</div>
+              </div>
+            </div>
+
+            <div style="background:linear-gradient(135deg,#1E3A8A,#2563EB);border-radius:16px;padding:14px;color:#FFFFFF;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.16);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="crown" width="18" height="18"></i></div>
+                <div><div style="font-weight:800;font-size:14px;">${activePlan.name} Membership</div><div style="font-size:11.5px;opacity:0.86;">Active subscription • Manage plan &amp; billing</div></div>
+              </div>
+              <button onclick="setMobileScreen('plans')" style="border:none;background:#FFFFFF;color:var(--brand-blue);padding:7px 12px;border-radius:10px;font-weight:700;font-size:12px;cursor:pointer;">Manage</button>
+            </div>
+
+            <div class="m-card" style="padding:4px 12px;">
+              ${[
+                { ic: "pencil", bg: "var(--blue-tint)", col: "var(--brand-blue)", title: "Edit Profile", sub: "Update name, avatar &amp; mobile number", fn: "openEditProfileModal()" },
+                { ic: "lock", bg: "var(--purple-tint)", col: "var(--purple)", title: "Change Password", sub: "Update security credentials", fn: "openPasswordModal()" },
+                { ic: "shield-check", bg: "var(--green-tint)", col: "var(--green)", title: "Export &amp; OCR Preferences", sub: "A4 White PDF, Excel (.xlsx)", fn: "openOcrPrefsModal()" },
+                { ic: "crown", bg: "var(--amber-tint)", col: "var(--amber)", title: "My Subscription &amp; Premium", sub: `${activePlan.name} • Expires 08 Mar 2028`, fn: "setMobileScreen('plans')" },
+                { ic: "receipt-text", bg: "var(--blue-tint)", col: "var(--brand-blue)", title: "Plan Validity &amp; Payment History", sub: "Purchase date, expiry &amp; billing receipts", fn: "openValiditySheet()" },
+              ].map((row, idx, arr) => `
+                <div onclick="${row.fn}" style="padding:12px 0;${idx < arr.length - 1 ? 'border-bottom:1px solid var(--border-light);' : ''}display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;">
+                  <div style="display:flex;align-items:center;gap:11px;">
+                    <div style="width:36px;height:36px;border-radius:10px;background:${row.bg};color:${row.col};display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="${row.ic}" width="17" height="17"></i></div>
+                    <div><div style="font-weight:700;font-size:13.5px;">${row.title}</div><div style="font-size:11.5px;color:var(--text-secondary);">${row.sub}</div></div>
+                  </div>
+                  <i data-lucide="chevron-right" width="16" height="16" style="color:var(--text-muted);"></i>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+          ${navHtml}
+        `;
+      } else {
+        const isAnn = state.billingCycle === "annual";
+        const plan = state.plans[state.planSlide];
+        const isCurrent = plan.id === state.activePlanId;
+        const price = isAnn ? plan.annual : plan.monthly;
+        const savePct = plan.monthly > 0 ? Math.max(0, Math.round((1 - plan.annual / (plan.monthly * 12)) * 100)) : 0;
+
+        el.innerHTML = `
+          <div class="m-appbar fade-in">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <button onclick="setMobileScreen('profile')" style="border:none;background:transparent;cursor:pointer;display:flex;align-items:center;color:var(--text-primary);"><i data-lucide="arrow-left" width="20" height="20"></i></button>
+              <span style="font-size:17px;font-weight:800;">Upgrade to ScanX Premium</span>
+            </div>
+            <button class="m-receipt-btn" onclick="openValiditySheet()" title="Plan Validity &amp; Payment History"><i data-lucide="receipt-text" width="18" height="18"></i></button>
+          </div>
+          <div class="m-body fade-in" style="background:#FFFFFF;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;background:#F1F5F9;border:1px solid var(--border);border-radius:999px;padding:4px;margin-bottom:10px;">
+              <button onclick="state.billingCycle='monthly';renderMobile();refreshIcons();" style="border:none;border-radius:999px;padding:9px;font-weight:700;cursor:pointer;background:${!isAnn ? '#2563EB' : 'transparent'};color:${!isAnn ? '#FFFFFF' : '#64748B'};">Monthly</button>
+              <button onclick="state.billingCycle='annual';renderMobile();refreshIcons();" style="border:none;border-radius:999px;padding:9px;font-weight:700;cursor:pointer;background:${isAnn ? '#2563EB' : 'transparent'};color:${isAnn ? '#FFFFFF' : '#64748B'};">Annual</button>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-secondary);margin-bottom:12px;">
+              <button onclick="state.planSlide=(state.planSlide+2)%3;renderMobile();refreshIcons();" style="border:1px solid var(--border);background:#fff;border-radius:8px;padding:4px 8px;cursor:pointer;"><i data-lucide="chevron-left" width="14" height="14"></i></button>
+              <span style="display:inline-flex;align-items:center;gap:6px;"><i data-lucide="arrow-left-right" width="13" height="13"></i> Compare plans • ${state.planSlide + 1} / 3</span>
+              <button onclick="state.planSlide=(state.planSlide+1)%3;renderMobile();refreshIcons();" style="border:1px solid var(--border);background:#fff;border-radius:8px;padding:4px 8px;cursor:pointer;"><i data-lucide="chevron-right" width="14" height="14"></i></button>
+            </div>
+
+            <div class="${plan.id === 'pro' ? 'plan-blue-card' : 'plan-white-card'}" style="${isCurrent && plan.id !== 'pro' ? 'border:2.5px solid #10B981;' : ''}">
+              ${isCurrent ? `<div class="plan-ribbon"><i data-lucide="circle-check" width="13" height="13"></i> CURRENT PLAN ${plan.id === 'pro' ? '• BEST VALUE' : ''}</div>` : plan.id === 'pro' ? `<div class="plan-ribbon gold">★ BEST VALUE</div>` : ''}
+              <div style="padding:20px;">
+                <div style="font-size:22px;font-weight:800;">${plan.name}</div>
+                <div style="font-size:12.5px;opacity:0.85;margin-top:4px;">${plan.desc}</div>
+                <div style="margin-top:14px;">
+                  <span style="font-size:34px;font-weight:800;">₹${price}</span>
+                  <span style="opacity:0.85;font-size:13px;"> / ${isAnn ? 'year' : 'month'}</span>
+                </div>
+                ${plan.monthly > 0 ? `
+                  <div style="font-size:12px;opacity:0.88;margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span>Monthly: ₹${plan.monthly} • Annual: ₹${plan.annual}</span>
+                    ${savePct > 0 ? `<span style="background:${plan.id === 'pro' ? 'rgba(255,255,255,0.2)' : 'var(--green-tint)'};padding:2px 7px;border-radius:6px;color:${plan.id === 'pro' ? '#FFFFFF' : 'var(--green)'};font-weight:700;font-size:11px;">Save ${savePct}%</span>` : ''}
+                  </div>
+                ` : ''}
+                <div style="margin-top:12px;display:inline-flex;align-items:center;gap:6px;background:${plan.id === 'pro' ? 'rgba(255,255,255,0.16)' : 'var(--blue-tint)'};color:${plan.id === 'pro' ? '#fff' : 'var(--brand-blue)'};padding:7px 11px;border-radius:10px;font-size:12px;font-weight:700;">
+                  <i data-lucide="zap" width="14" height="14"></i> ${isAnn ? plan.yLimit : plan.mLimit} • ${plan.batch}
+                </div>
+                <hr style="border:none;border-top:1px solid ${plan.id === 'pro' ? 'rgba(255,255,255,0.22)' : 'var(--border)'};margin:16px 0;" />
+                <div style="display:flex;flex-direction:column;gap:9px;font-size:13px;">
+                  ${plan.features.map((f) => `
+                    <div style="display:flex;align-items:center;gap:10px;">
+                      <span class="feat-icon-pill" style="${plan.id !== 'pro' ? 'background:var(--blue-tint);color:var(--brand-blue);' : ''}"><i data-lucide="check" width="13" height="13"></i></span>
+                      <span>${f}</span>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:center;gap:6px;margin-top:12px;">
+              ${state.plans.map((_, i) => `<button onclick="state.planSlide=${i};renderMobile();refreshIcons();" style="border:none;width:${state.planSlide === i ? '18px' : '7px'};height:7px;border-radius:99px;background:${state.planSlide === i ? 'var(--brand-blue)' : '#CBD5E1'};cursor:pointer;"></button>`).join("")}
+            </div>
+
+            <button onclick='openRazorpayModal(${JSON.stringify(plan)})' style="width:100%;height:48px;border:none;border-radius:14px;background:var(--brand-blue);color:#FFFFFF;font-weight:700;font-size:14.5px;margin-top:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
+              ${isCurrent ? 'Renew' : 'Upgrade to'} ${plan.name} • ₹${price}/${isAnn ? 'yr' : 'mo'} <i data-lucide="chevron-right" width="16" height="16"></i>
+            </button>
+          </div>
+          ${navHtml}
+        `;
+      }
+    }
+
+    /* ================= ADMIN ERP LOGIC ================= */
+    const erpPagesMeta = [
+      { id: "dashboard", label: "Dashboard", sec: "Main" },
+      { id: "users", label: "Users", sec: "Main" },
+      { id: "cards", label: "Cards", sec: "Main" },
+      { id: "profile", label: "Profile", sec: "Main" },
+      { id: "subscriptions", label: "Subscription Dashboard", sec: "Subscriptions" },
+      { id: "plans", label: "Plans & Features", sec: "Subscriptions" },
+      { id: "customers", label: "Customer Subscriptions", sec: "Subscriptions" },
+      { id: "payments", label: "Payment History", sec: "Subscriptions" },
+      { id: "sources", label: "Expo Websites", sec: "Business Expos" },
+      { id: "expos", label: "Live India Expos", sec: "Business Expos" },
+    ];
+
+    function setErpPage(page, btn) {
+      state.erpPage = page;
+      state.erpSearch = "";
+      document.querySelectorAll(".erp-nav-link").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
+      if (btn) btn.classList.add("active");
+      document.getElementById("erpCmdDrop").style.display = "none";
+      renderErp();
+      refreshIcons();
+    }
+
+    function filterErpNav(val) {
+      const q = val.trim().toLowerCase();
+      document.querySelectorAll(".erp-nav-link").forEach((el) => {
+        el.style.display = !q || (el.dataset.label || "").toLowerCase().includes(q) ? "flex" : "none";
+      });
+    }
+
+    function renderCmdDrop(val) {
+      const box = document.getElementById("erpCmdDrop");
+      const q = val.trim().toLowerCase();
+      const hits = erpPagesMeta.filter((p) => !q || p.label.toLowerCase().includes(q) || p.sec.toLowerCase().includes(q));
+      box.innerHTML = hits.map((h) => `
+        <div onclick="setErpPage('${h.id}')" style="padding:10px 14px;display:flex;justify-content:space-between;cursor:pointer;border-bottom:1px solid var(--erp-border-light);font-size:13px;">
+          <strong>${h.label}</strong><span style="color:var(--erp-text-secondary);font-size:11.5px;">${h.sec}</span>
+        </div>
+      `).join("");
+      box.style.display = hits.length ? "block" : "none";
+    }
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#erpCmdInput") && !e.target.closest("#erpCmdDrop")) {
+        const d = document.getElementById("erpCmdDrop");
+        if (d) d.style.display = "none";
+      }
+    });
+
+    function openErpAddModal() {
+      if (state.erpPage === "users") {
+        openModal(`
+          <h3 style="font-size:17px;font-weight:800;">Add User</h3>
+          <label class="f-label">Name</label><input id="euName" class="f-input" placeholder="Full name" />
+          <label class="f-label">Email</label><input id="euEmail" class="f-input" placeholder="user@company.com" />
+          <label class="f-label">Plan</label><select id="euPlan" class="f-input"><option>Free</option><option>Starter</option><option>ScanX Pro</option></select>
+          <button class="f-btn" style="width:100%;margin-top:14px;" onclick="const n=document.getElementById('euName').value.trim(),e=document.getElementById('euEmail').value.trim();if(n&&e){state.erpUsers.unshift({id:Date.now(),name:n,email:e,plan:document.getElementById('euPlan').value,status:'Active',scans:0});closeModal();renderErp();refreshIcons();showToast('User added');}">Create User</button>
+        `);
+      } else if (state.erpPage === "expos") {
+        openModal(`
+          <h3 style="font-size:17px;font-weight:800;">Add Live India Expo</h3>
+          <label class="f-label">Expo Name</label><input id="exName" class="f-input" placeholder="Expo title" />
+          <label class="f-label">City</label><input id="exCity" class="f-input" placeholder="Ahmedabad" />
+          <label class="f-label">State</label><input id="exState" class="f-input" placeholder="Gujarat" />
+          <button class="f-btn" style="width:100%;margin-top:14px;" onclick="const n=document.getElementById('exName').value.trim();if(n){state.expos.unshift({id:Date.now(),st:'UPCOMING',ind:'Industrial Automation',name:n,dt:'20–22 Jan 2027',loc:(document.getElementById('exCity').value||'Ahmedabad')+', India',city:document.getElementById('exCity').value||'Ahmedabad',state:document.getElementById('exState').value||'Gujarat',saved:false,attended:false});closeModal();renderErp();refreshIcons();showToast('Expo published');}">Publish Expo</button>
+        `);
+      } else {
+        showToast("Updated successfully");
+      }
+    }
+
+    function openErpEditPlan(id) {
+      const p = state.plans.find((x) => x.id === id);
+      if (!p) return;
+      openModal(`
+        <h3 style="font-size:17px;font-weight:800;">Edit ${p.name}</h3>
+        <label class="f-label">Monthly Price (₹)</label><input id="epM" type="number" class="f-input" value="${p.monthly}" />
+        <label class="f-label">Annual Price (₹)</label><input id="epA" type="number" class="f-input" value="${p.annual}" />
+        <button class="f-btn" style="width:100%;margin-top:14px;" onclick="pUpdate('${p.id}')">Save Plan (Syncs to Mobile App)</button>
+      `);
+    }
+    function pUpdate(id) {
+      const p = state.plans.find((x) => x.id === id);
+      if (p) {
+        p.monthly = Number(document.getElementById("epM").value) || 0;
+        p.annual = Number(document.getElementById("epA").value) || 0;
+      }
+      closeModal(); renderErp(); refreshIcons(); showToast("Plan pricing updated (live in Mobile App)");
+    }
+
+    function renderErp() {
+      const c = document.getElementById("erpContent");
+      const rev = state.payments.reduce((s, p) => s + p.amt, 0);
+
+      if (state.erpPage === "dashboard" || state.erpPage === "subscriptions") {
+        c.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+            <div>
+              <h1 style="font-size:22px;font-weight:800;">${state.erpPage === 'subscriptions' ? 'Subscription Dashboard' : 'Admin Dashboard'}</h1>
+              <p style="font-size:13px;color:var(--erp-text-secondary);margin-top:2px;">Real-time ScanX platform analytics &amp; ERP overview</p>
+            </div>
+            <button onclick="setErpPage('plans')" class="f-btn"><i data-lucide="sparkles" width="15" height="15"></i> Manage Plans</button>
+          </div>
+          <div class="erp-kpi-grid">
+            <div class="erp-kpi-card"><div><div style="font-size:24px;font-weight:800;">${state.erpUsers.length}</div><div style="font-size:13px;color:var(--erp-text-secondary);margin-top:3px;">Total Users</div></div><div style="width:40px;height:40px;border-radius:10px;background:#EFF6FF;color:#056BEB;display:flex;align-items:center;justify-content:center;"><i data-lucide="users" width="20" height="20"></i></div></div>
+            <div class="erp-kpi-card"><div><div style="font-size:24px;font-weight:800;">${state.contacts.length}</div><div style="font-size:13px;color:var(--erp-text-secondary);margin-top:3px;">Scanned Cards</div></div><div style="width:40px;height:40px;border-radius:10px;background:#FAF5FF;color:#9333EA;display:flex;align-items:center;justify-content:center;"><i data-lucide="credit-card" width="20" height="20"></i></div></div>
+            <div class="erp-kpi-card"><div><div style="font-size:24px;font-weight:800;">₹${rev}</div><div style="font-size:13px;color:var(--erp-text-secondary);margin-top:3px;">Collected Revenue</div></div><div style="width:40px;height:40px;border-radius:10px;background:#ECFDF5;color:#10B981;display:flex;align-items:center;justify-content:center;"><i data-lucide="indian-rupee" width="20" height="20"></i></div></div>
+            <div class="erp-kpi-card"><div><div style="font-size:24px;font-weight:800;">${state.expos.length}</div><div style="font-size:13px;color:var(--erp-text-secondary);margin-top:3px;">Live India Expos</div></div><div style="width:40px;height:40px;border-radius:10px;background:#FFFBEB;color:#F59E0B;display:flex;align-items:center;justify-content:center;"><i data-lucide="calendar" width="20" height="20"></i></div></div>
+          </div>
+          <div class="erp-table-card">
+            <div style="padding:14px 16px;border-bottom:1px solid var(--erp-border);font-weight:700;font-size:14px;">Recent Payments</div>
+            <table>
+              <thead><tr><th>ID</th><th>User</th><th>Plan</th><th>Amount</th><th>Status</th></tr></thead>
+              <tbody>
+                ${state.payments.map((p) => `<tr><td>${p.id}</td><td>${p.user}</td><td>${p.plan}</td><td><strong>₹${p.amt}</strong></td><td><span class="badge badge-green">${p.status}</span></td></tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (state.erpPage === "plans") {
+        c.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <div><h1 style="font-size:22px;font-weight:800;">Plans &amp; Features</h1><p style="font-size:13px;color:var(--erp-text-secondary);">Editing a plan updates the Flutter Mobile App Upgrade screen live</p></div>
+          </div>
+          <div class="erp-table-card">
+            <table>
+              <thead><tr><th>Plan</th><th>Monthly</th><th>Annual</th><th>Limits</th><th>Features</th><th style="text-align:right;">Edit</th></tr></thead>
+              <tbody>
+                ${state.plans.map((p) => `
+                  <tr>
+                    <td><strong>${p.name}</strong></td>
+                    <td>₹${p.monthly}</td>
+                    <td>₹${p.annual}</td>
+                    <td>${p.mLimit} • ${p.batch}</td>
+                    <td>${p.features.length} enabled</td>
+                    <td style="text-align:right;"><button onclick="openErpEditPlan('${p.id}')" class="f-btn-outline" style="height:32px;padding:0 10px;font-size:12px;"><i data-lucide="pencil" width="13" height="13"></i> Edit</button></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        const rows = state.erpPage === "users" || state.erpPage === "customers"
+          ? state.erpUsers.map((u, i) => `<tr><td>${i + 1}</td><td><strong>${u.name}</strong><br/><span style="font-size:12px;color:var(--erp-text-secondary);">${u.email}</span></td><td><span class="badge ${u.plan === 'ScanX Pro' ? 'badge-blue' : 'badge-gray'}">${u.plan}</span></td><td><span class="badge badge-green">${u.status}</span></td><td style="text-align:right;"><button onclick="state.erpUsers=state.erpUsers.filter(x=>x.id!==${u.id});renderErp();refreshIcons();showToast('User removed');" class="f-btn-outline" style="height:30px;padding:0 9px;color:var(--error);"><i data-lucide="trash-2" width="13" height="13"></i></button></td></tr>`)
+          : state.erpPage === "cards"
+          ? state.contacts.map((ct, i) => `<tr><td>${i + 1}</td><td><strong>${ct.name}</strong><br/><span style="font-size:12px;color:var(--erp-text-secondary);">${ct.co}</span></td><td>${ct.phone}</td><td><span class="badge badge-blue">${ct.folder}</span></td><td style="text-align:right;"><button onclick="deleteContact(${ct.id});renderErp();refreshIcons();" class="f-btn-outline" style="height:30px;padding:0 9px;color:var(--error);"><i data-lucide="trash-2" width="13" height="13"></i></button></td></tr>`)
+          : state.erpPage === "sources"
+          ? state.erpSources.map((s, i) => `<tr><td>${i + 1}</td><td><strong>${s.name}</strong><br/><span style="font-size:12px;color:var(--erp-text-secondary);">${s.url}</span></td><td>${s.lastSync}</td><td><span class="badge badge-green">${s.status}</span></td><td style="text-align:right;"><button onclick="showToast('Synced ${s.name}')" class="f-btn-outline" style="height:30px;padding:0 10px;font-size:12px;">Sync Now</button></td></tr>`)
+          : state.erpPage === "payments"
+          ? state.payments.map((p, i) => `<tr><td>${i + 1}</td><td><strong>${p.id}</strong><br/><span style="font-size:12px;color:var(--erp-text-secondary);">${p.user}</span></td><td>${p.plan}</td><td><span class="badge badge-green">₹${p.amt} • ${p.status}</span></td><td style="text-align:right;">${p.date}</td></tr>`)
+          : state.expos.map((e, i) => `<tr><td>${i + 1}</td><td><strong>${e.name}</strong><br/><span style="font-size:12px;color:var(--erp-text-secondary);">${e.city}, ${e.state}</span></td><td><span class="badge badge-blue">${e.ind}</span></td><td><span class="badge badge-green">${e.st}</span></td><td style="text-align:right;"><button onclick="state.expos=state.expos.filter(x=>x.id!==${e.id});renderErp();refreshIcons();showToast('Expo deleted');" class="f-btn-outline" style="height:30px;padding:0 9px;color:var(--error);"><i data-lucide="trash-2" width="13" height="13"></i></button></td></tr>`);
+
+        c.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+            <div>
+              <h1 style="font-size:22px;font-weight:800;text-transform:capitalize;">${state.erpPage}</h1>
+              <p style="font-size:13px;color:var(--erp-text-secondary);margin-top:2px;">ERP Table View · Live interactive state</p>
+            </div>
+            <button onclick="openErpAddModal()" class="f-btn"><i data-lucide="plus" width="15" height="15"></i> Add New</button>
+          </div>
+          <div class="erp-table-card">
+            <table>
+              <thead><tr><th>#</th><th>Name / Details</th><th>Category / Info</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
+              <tbody>${rows.join("")}</tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+
+    renderMobile();
+    refreshIcons();
+  </script>
+</body>
+</html>

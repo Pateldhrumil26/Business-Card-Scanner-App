@@ -3,6 +3,7 @@ import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_icons.dart';
 import 'package:frontend/features/expo_finder/models/expo_model.dart';
 import 'package:frontend/features/expo_finder/services/expo_service.dart';
+import 'package:frontend/shared/animations/app_motion.dart';
 import 'package:frontend/shared/animations/pressable_scale.dart';
 
 class ExpoCard extends StatelessWidget {
@@ -265,14 +266,20 @@ class ExpoCard extends StatelessWidget {
                               borderRadius: BorderRadius.circular(8),
                               child: Padding(
                                 padding: const EdgeInsets.all(3),
-                                child: Icon(
-                                  isSaved
-                                      ? Icons.bookmark_rounded
-                                      : Icons.bookmark_border_rounded,
-                                  size: 19,
-                                  color: isSaved
-                                      ? AppColors.brandBlue
-                                      : AppColors.textSecondary,
+                                child: AnimatedSwitcher(
+                                  duration: AppMotion.micro,
+                                  transitionBuilder: (child, anim) =>
+                                      ScaleTransition(scale: anim, child: child),
+                                  child: Icon(
+                                    isSaved
+                                        ? Icons.bookmark_rounded
+                                        : Icons.bookmark_border_rounded,
+                                    key: ValueKey<bool>(isSaved),
+                                    size: 19,
+                                    color: isSaved
+                                        ? AppColors.brandBlue
+                                        : AppColors.textSecondary,
+                                  ),
                                 ),
                               ),
                             ),

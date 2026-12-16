@@ -26,6 +26,7 @@ class _PressableScaleState extends State<PressableScale> {
 
   @override
   Widget build(BuildContext context) {
+    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: widget.onTap == null ? null : (_) => _set(true),
@@ -33,8 +34,8 @@ class _PressableScaleState extends State<PressableScale> {
       onTapCancel: () => _set(false),
       onTap: widget.onTap,
       child: AnimatedScale(
-        scale: _pressed ? widget.pressedScale : 1.0,
-        duration: const Duration(milliseconds: 140),
+        scale: (!reduced && _pressed) ? widget.pressedScale : 1.0,
+        duration: reduced ? Duration.zero : const Duration(milliseconds: 140),
         curve: Curves.easeOut,
         child: widget.child,
       ),

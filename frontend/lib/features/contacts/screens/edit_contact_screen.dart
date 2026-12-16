@@ -31,7 +31,6 @@ class _EditContactScreenState extends State<EditContactScreen> {
   late TextEditingController _cityController;
   late TextEditingController _stateController;
   late TextEditingController _countryController;
-  late TextEditingController _gstController;
   late TextEditingController _servicesController;
   late TextEditingController _notesController;
 
@@ -52,7 +51,6 @@ class _EditContactScreenState extends State<EditContactScreen> {
     _cityController = TextEditingController(text: c.city);
     _stateController = TextEditingController(text: c.state);
     _countryController = TextEditingController(text: c.country);
-    _gstController = TextEditingController(text: c.gstNumber);
     _servicesController = TextEditingController(text: c.servicesOffered);
     _notesController = TextEditingController(text: c.notes);
   }
@@ -70,7 +68,6 @@ class _EditContactScreenState extends State<EditContactScreen> {
     _cityController.dispose();
     _stateController.dispose();
     _countryController.dispose();
-    _gstController.dispose();
     _servicesController.dispose();
     _notesController.dispose();
     super.dispose();
@@ -96,7 +93,6 @@ class _EditContactScreenState extends State<EditContactScreen> {
       city: _cityController.text.trim(),
       state: _stateController.text.trim(),
       country: _countryController.text.trim(),
-      gstNumber: _gstController.text.trim(),
       servicesOffered: _servicesController.text.trim(),
       notes: _notesController.text.trim(),
     );
@@ -198,13 +194,7 @@ class _EditContactScreenState extends State<EditContactScreen> {
               ),
               const SizedBox(height: 14),
 
-              Row(
-                children: [
-                  Expanded(child: CustomTextField(controller: _countryController, label: 'Country')),
-                  const SizedBox(width: 12),
-                  Expanded(child: CustomTextField(controller: _gstController, label: 'GST Number')),
-                ],
-              ),
+              CustomTextField(controller: _countryController, label: 'Country'),
               const SizedBox(height: 14),
 
               CustomTextField(controller: _notesController, label: 'Notes', maxLines: 2),
